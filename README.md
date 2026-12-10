@@ -1,0 +1,218 @@
+# Application intelligente de gestion des parcours d'emploi et d'insertion professionnelle — FNE
+
+## 1. Présentation générale
+
+L'application FNE est une plateforme numérique dédiée à la modernisation et à la simplification des services du Fonds National de l'Emploi (FNE).
+
+Elle s'appuie sur les technologies et services d'intelligence artificielle développés par **SkillWokz** afin d'accompagner les chercheurs d'emploi, d'assister les conseillers, de faciliter l'évaluation des compétences et d'améliorer le suivi des parcours d'insertion professionnelle.
+
+L'objectif est de proposer un environnement numérique centralisé permettant de gérer le parcours d'un bénéficiaire, depuis sa première inscription jusqu'à son orientation, sa formation ou son insertion professionnelle.
+
+L'application est conçue pour compléter et renforcer les dispositifs existants de la FNE, et non pour les remplacer.
+
+## 2. Objectifs principaux
+
+- Dématérialiser les démarches administratives des chercheurs d'emploi.
+- Simplifier la constitution, le traitement et le suivi des dossiers.
+- Réduire les tâches répétitives des agents et conseillers.
+- Améliorer l'identification et l'évaluation des compétences.
+- Faciliter l'orientation professionnelle et la mise en relation avec les opportunités.
+- Renforcer les mécanismes de vérification et de prévention des fraudes.
+- Améliorer le suivi des bénéficiaires et la mesure des résultats des programmes d'insertion.
+- Fournir aux responsables des outils de pilotage et d'aide à la décision.
+
+## 3. Les profils utilisateurs
+
+L'application prend en charge plusieurs catégories d'utilisateurs :
+
+1. **Chercheurs d'emploi :** inscription, constitution du dossier, entretiens, évaluations, orientation et suivi.
+2. **Entreprises et recruteurs :** création de profils, publication d'offres, recherche de candidats et suivi des recrutements.
+3. **Conseillers et agents FNE :** gestion des bénéficiaires, consultation des dossiers, accompagnement et suivi.
+4. **Centres de formation :** gestion des parcours de formation, suivi des apprenants et remontée des résultats.
+5. **Responsables régionaux et directeurs d'agence :** supervision des activités, suivi des dossiers et analyse des performances.
+6. **Administrateurs centraux :** pilotage global, statistiques nationales et suivi des programmes.
+
+## 4. Fonctionnalités principales de l'application
+
+### 4.1. Gestion numérique des bénéficiaires
+
+- Inscription et création de comptes.
+- Constitution et mise à jour des dossiers professionnels.
+- Dépôt des pièces justificatives.
+- Extraction automatique des informations des documents.
+- Contrôle de complétude et détection des incohérences.
+- Consultation et suivi de l'état d'avancement des dossiers.
+
+### 4.2. Vérification d'identité et sécurisation des dossiers
+
+- Vérification des informations d'identité.
+- Analyse des documents soumis.
+- Vérification biométrique par comparaison faciale.
+- Contrôle de présence réelle devant la caméra.
+- Détection des dossiers potentiellement dupliqués.
+- Signalement des anomalies nécessitant une vérification humaine.
+
+### 4.3. Entretiens et diagnostic professionnel
+
+- Entretiens conversationnels assistés par intelligence artificielle.
+- Collecte des informations sur les parcours et expériences.
+- Identification des compétences et objectifs professionnels.
+- Génération automatique de comptes rendus.
+- Production de rapports de diagnostic destinés aux conseillers.
+
+### 4.4. Évaluation des compétences
+
+- Tests de connaissances et QCM.
+- Évaluations techniques et pratiques.
+- Entretiens de mise en situation.
+- Identification des compétences démontrées.
+- Analyse des écarts entre compétences disponibles et compétences recherchées.
+- Génération de rapports d'évaluation.
+
+### 4.5. Orientation et accompagnement professionnel
+
+- Recommandations de métiers.
+- Orientation vers des formations adaptées.
+- Identification des besoins de reconversion.
+- Mise en relation avec les offres d'emploi.
+- Recommandations de parcours professionnels.
+- Suivi de la progression des bénéficiaires.
+
+### 4.6. Gestion des entreprises et des opportunités
+
+- Enregistrement des entreprises.
+- Création et gestion des offres d'emploi.
+- Analyse des besoins en compétences.
+- Recherche et présélection de candidats.
+- Mise en relation entre entreprises et chercheurs d'emploi.
+- Suivi des candidatures et des recrutements.
+- Contrôles de cohérence et signalement des offres suspectes.
+
+### 4.7. Assistance intelligente aux agents FNE
+
+- Assistant conversationnel dédié aux conseillers.
+- Recherche intelligente dans les dossiers.
+- Synthèse automatique des profils.
+- Préparation des comptes rendus.
+- Identification des dossiers incomplets ou en attente.
+- Assistance à l'orientation des bénéficiaires.
+- Détection et remontée des anomalies.
+- Automatisation de certaines opérations administratives autorisées.
+
+### 4.8. Suivi post-formation et post-insertion
+
+- Suivi des bénéficiaires après leur formation.
+- Suivi des certifications obtenues.
+- Vérification des déclarations d'insertion.
+- Suivi de la situation professionnelle.
+- Collecte des retours des bénéficiaires et des entreprises.
+- Production d'indicateurs sur les résultats des programmes.
+
+### 4.9. Tableaux de bord et pilotage institutionnel
+
+- Statistiques sur les bénéficiaires.
+- Suivi des dossiers et des demandes.
+- Indicateurs de formation et d'insertion.
+- Suivi des performances des agences.
+- Analyse des besoins en compétences.
+- Détection des anomalies administratives.
+- Rapports d'activité et indicateurs d'aide à la décision.
+
+## 5. Les services SkillWokz intégrés
+
+L'application FNE s'appuie sur plusieurs briques technologiques issues de l'infrastructure SkillWokz.
+
+| Service SkillWokz | Rôle dans l'application FNE |
+|---|---|
+| **Suzan AI** | Assistant conversationnel et vocal destiné aux bénéficiaires et aux agents, entretiens intelligents et assistance métier. |
+| **SkillWokz Matching** | Correspondance entre compétences, profils, formations, métiers et offres d'emploi. |
+| **SkillWokz Assessment** | Évaluation des compétences, tests techniques et génération de rapports. |
+| **SkillWokz Identity** | Vérification d'identité, comparaison faciale et contrôles de présence réelle. |
+| **SkillWokz Intelligence** | Analyse des données, détection d'anomalies et assistance à la décision. |
+| **SkillWokz Analytics** | Tableaux de bord, suivi des indicateurs et mesure des résultats d'insertion. |
+
+Ces services sont intégrés à travers une architecture commune permettant leur utilisation dans l'application FNE tout en conservant leur capacité à être exploités dans d'autres environnements SkillWokz.
+
+## 6. Suzan AI : l'assistant intelligent au cœur de l'application
+
+Suzan constitue l'une des principales composantes de l'application FNE.
+
+Il intervient auprès de deux grandes catégories d'utilisateurs.
+
+### Pour les bénéficiaires
+
+- Information sur les services et procédures de la FNE.
+- Assistance à l'inscription et à la constitution du dossier.
+- Accompagnement dans la vérification d'identité.
+- Réalisation d'entretiens professionnels.
+- Identification des compétences et des besoins.
+- Orientation vers les métiers, formations et opportunités.
+- Suivi des démarches et notifications.
+
+### Pour les agents et conseillers
+
+- Consultation intelligente des dossiers.
+- Synthèse des informations des bénéficiaires.
+- Préparation des entretiens et comptes rendus.
+- Assistance dans l'orientation professionnelle.
+- Recherche de profils et d'opportunités.
+- Identification des dossiers nécessitant une intervention.
+- Remontée des anomalies et assistance administrative.
+
+Suzan dispose d'un environnement de connaissances adapté aux procédures, aux services, aux programmes et aux différents profils utilisateurs de la FNE.
+
+Ses actions sont encadrées par des droits d'accès et des permissions spécifiques. Les décisions administratives sensibles restent sous la responsabilité des agents habilités.
+
+## 7. Prévention des fraudes et détection des anomalies
+
+L'application intègre des mécanismes de contrôle visant à renforcer la fiabilité des informations et à limiter les risques de fraude.
+
+Les principaux contrôles concernent :
+
+- La détection des identités et dossiers potentiellement dupliqués.
+- La vérification biométrique et la prévention de l'usurpation d'identité.
+- Le contrôle de cohérence des documents et informations déclarées.
+- La détection de qualifications et justificatifs nécessitant une vérification.
+- L'identification des offres d'emploi et entreprises présentant des anomalies.
+- Le contrôle des déclarations de formation et d'insertion.
+- La détection d'opérations administratives inhabituelles.
+
+Les anomalies identifiées sont transmises aux agents compétents pour vérification. Les alertes automatisées ne constituent pas, à elles seules, une preuve de fraude ni une décision de rejet.
+
+## 8. Architecture générale et interopérabilité
+
+L'application est conçue autour d'une architecture modulaire reposant sur les services SkillWokz.
+
+Elle permet :
+
+- L'intégration des services d'intelligence artificielle.
+- La connexion aux systèmes d'information existants de la FNE, selon les interfaces et autorisations disponibles.
+- La centralisation des informations nécessaires au suivi des bénéficiaires.
+- La gestion des permissions selon les rôles et responsabilités.
+- La séparation des environnements et des données.
+- L'évolution progressive des fonctionnalités.
+- L'intégration future de nouveaux services et dispositifs institutionnels.
+
+L'objectif est de permettre à la FNE de bénéficier d'une infrastructure évolutive, sans devoir reconstruire indépendamment chaque composante technologique.
+
+## 9. Résultats attendus pour la FNE
+
+La mise en place de cette application vise notamment à :
+
+1. Réduire les déplacements et les démarches administratives des bénéficiaires.
+2. Accélérer la constitution et le traitement des dossiers.
+3. Améliorer la qualité et la fiabilité des informations collectées.
+4. Réduire les tâches répétitives des agents et conseillers.
+5. Renforcer l'évaluation et la valorisation des compétences.
+6. Améliorer l'orientation et la mise en relation avec les opportunités professionnelles.
+7. Renforcer les mécanismes de prévention des fraudes.
+8. Améliorer le suivi des formations et des parcours d'insertion.
+9. Donner aux responsables des outils de pilotage plus performants.
+
+## 10. Vision du projet
+
+L'ambition est de faire de cette application un environnement numérique intelligent permettant à la FNE de renforcer l'efficacité de ses services et d'accompagner plus efficacement les chercheurs d'emploi.
+
+En combinant les capacités de conversation, d'analyse, d'évaluation, de matching et de suivi développées par SkillWokz, la plateforme vise à faire évoluer le parcours traditionnel du chercheur d'emploi vers un parcours davantage dématérialisé, individualisé, mesurable et sécurisé.
+
+**L'objectif final : permettre à la FNE de mieux connaître les compétences des chercheurs d'emploi, de mieux accompagner leurs parcours et de faciliter leur insertion professionnelle grâce à l'intelligence artificielle.**
