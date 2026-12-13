@@ -1,5 +1,48 @@
 # Application intelligente de gestion des parcours d'emploi et d'insertion professionnelle — FNE
 
+## Développement local : base de données et authentification
+
+L'application utilise Neon PostgreSQL via Drizzle ORM et Better Auth pour
+l'inscription par e-mail/mot de passe et la connexion Google.
+
+1. Copier `.env.example` vers `.env` et renseigner `DATABASE_URL` avec l'URL de
+   connexion Neon. Générer une valeur aléatoire d'au moins 32 caractères pour
+   `BETTER_AUTH_SECRET`; définir `BETTER_AUTH_URL` sur l'URL de l'application.
+2. Créer un client OAuth Web dans Google Cloud et renseigner
+   `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`. Ajouter
+   `http://localhost:3000/api/auth/callback/google` comme URI de redirection
+   autorisée. Sans ces deux variables, le bouton Google reste désactivé.
+3. Générer puis appliquer le schéma d'authentification :
+
+   ```sh
+   npm run db:generate
+   npm run db:migrate
+   ```
+
+Les variables réelles restent dans `.env`, qui est ignoré par Git. Les mots de
+passe utilisent l'inscription et la connexion natives de Better Auth. L'envoi
+d'e-mails de vérification ou de réinitialisation devra être configuré avec un
+fournisseur d'e-mail avant d'activer ces fonctions.
+
+## Onboarding des profils FNE
+
+Après une inscription ou une connexion réussie, la personne arrive sur
+`/onboarding`. En trois étapes, elle choisit son profil (bénéficiaire, agent
+FNE, recruteur, centre de formation, responsable régional ou administration
+centrale), renseigne les informations adaptées à son rôle, puis confirme ses
+priorités et les informations à partager. Les réponses sont enregistrées au fil
+du parcours dans la table `onboarding_profile`, afin de pouvoir reprendre un
+brouillon.
+
+La sélection d’un profil interne ou partenaire ne confère pas d’habilitation :
+les droits d’accès doivent être attribués ou vérifiés séparément. Les décisions
+de dossier restent réservées aux agents habilités.
+
+Après toute évolution du schéma Drizzle, générer et appliquer la migration avec
+`npm run db:generate` puis `npm run db:migrate`. Le dépôt de CV et de pièces
+justificatives reste à connecter à un service de stockage avant de proposer un
+téléversement.
+
 ## 1. Présentation générale
 
 L'application FNE est une plateforme numérique dédiée à la modernisation et à la simplification des services du Fonds National de l'Emploi (FNE).

@@ -1,16 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import type { FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { authClient } from "@/lib/auth-client";
+import Link from "next/link";
 
 type AuthPageProps = {
   mode: "login" | "signup";
+  googleEnabled: boolean;
 };
 
 const authContent = {
@@ -56,36 +60,113 @@ const authContent = {
   }
 >;
 
-export function AuthPage({ mode }: AuthPageProps) {
+export function AuthPage({ mode, googleEnabled }: AuthPageProps) {
   const content = authContent[mode];
+  const router = useRouter();
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [notice, setNotice] = useState(
-    "L’authentification n’est pas encore configurée. Rien n’est envoyé."
+    googleEnabled
+      ? ""
+      : "La connexion Google sera disponible après la configuration des identifiants OAuth."
   );
+  const [isPending, setIsPending] = useState(false);
+
+  async function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice("");
+    setIsPending(true);
+
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") ?? "");
+    const password = String(formData.get("password") ?? "");
+    const name = String(formData.get("name") ?? "");
+
+    try {
+      const result =
+        mode === "signup"
+          ? await authClient.signUp.email({
+              name,
+              email,
+              password,
+              callbackURL: "/onboarding",
+            })
+          : await authClient.signIn.email({
+              email,
+              password,
+              callbackURL: "/onboarding",
+            });
+
+      if (result.error) {
+        setNotice(result.error.message ?? "L’authentification a échoué.");
+        return;
+      }
+
+      router.replace("/onboarding");
+      router.refresh();
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Une erreur inattendue a empêché l’authentification."
+      );
+    } finally {
+      setIsPending(false);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    if (!googleEnabled) return;
+
+    setNotice("");
+    setIsPending(true);
+
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/onboarding",
+      });
+
+      if (result.error) {
+        setNotice(result.error.message ?? "La connexion Google a échoué.");
+      }
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "La connexion avec Google a échoué."
+      );
+    } finally {
+      setIsPending(false);
+    }
+  }
 
   return (
     <main className="fne-oauth-background relative flex min-h-screen items-center justify-center px-5 py-10 md:px-8">
-      <Link
-        href="/"
-        aria-label="Retour à l’accueil"
-        className="absolute top-5 left-5 inline-flex size-11 items-center justify-center rounded-full border border-white/60 bg-white text-[#123b25] shadow-sm transition-colors hover:bg-[#e7f8ee] md:top-8 md:left-8"
-      >
-        <ArrowLeft aria-hidden="true" size={20} />
-      </Link>
-
       <section className="w-full max-w-md rounded-2xl border border-white/70 bg-white p-7 shadow-[0_24px_80px_rgba(0,25,15,0.3)] md:p-9">
-        <Link
-          href="/"
-          aria-label="Accueil FNE"
-          className="mb-6 inline-flex"
-        >
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => {
+              if (window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/");
+              }
+            }}
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#d8e2da] bg-white px-3 text-sm font-medium text-[#31513d] transition-colors hover:bg-[#f0f7f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087a49]"
+          >
+            <ArrowLeft aria-hidden="true" size={17} />
+            <span>Retour</span>
+          </button>
           <Image
             src="/logo.jpg"
             alt="FNE"
             width={204}
             height={246}
-            className="h-16 w-auto object-contain"
+            className="h-12 w-auto object-contain"
+            preload
           />
-        </Link>
+        </div>
         <p className="text-sm font-medium text-[#087a49]">{content.eyebrow}</p>
         <h1 className="mt-2 text-3xl font-normal tracking-tight text-[#10291b]">
           {content.title}
@@ -97,11 +178,8 @@ export function AuthPage({ mode }: AuthPageProps) {
         <Button
           type="button"
           variant="outline"
-          onClick={() =>
-            setNotice(
-              "La connexion Google n’est pas encore configurée. Aucun compte n’a été contacté."
-            )
-          }
+          onClick={() => void handleGoogleSignIn()}
+          disabled={!googleEnabled || isPending}
           className="mt-7 h-11 w-full rounded-md border-[#d8d8d4] bg-white font-medium text-[#27332b] hover:bg-[#f5f7f5]"
         >
           <GoogleIcon />
@@ -115,17 +193,15 @@ export function AuthPage({ mode }: AuthPageProps) {
         </div>
 
         <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            setNotice(
-              "L’authentification n’est pas encore configurée. Aucune donnée n’a été envoyée."
-            );
-          }}
+          onSubmit={handleEmailSubmit}
           className="space-y-4"
           aria-label={content.title}
         >
           {content.fields.map((field) => (
-            <div key={field.id} className="space-y-2">
+            <div
+              key={field.id}
+              className={`space-y-2 ${field.id === "password" ? "relative" : ""}`}
+            >
               <Label htmlFor={field.id}>{field.label}</Label>
               <Input
                 autoComplete={
@@ -135,19 +211,47 @@ export function AuthPage({ mode }: AuthPageProps) {
                       : "new-password"
                     : field.id
                 }
-                className="h-11 rounded-md border-[#d8d8d4] bg-white px-3"
+                className={`h-11 rounded-md border-[#d8d8d4] bg-white px-3 ${
+                  field.id === "password" ? "pr-11" : ""
+                }`}
                 id={field.id}
                 name={field.id}
-                type={field.type}
+                type={
+                  field.id === "password" && passwordVisible
+                    ? "text"
+                    : field.type
+                }
+                minLength={field.id === "password" ? 8 : undefined}
+                maxLength={field.id === "password" ? 128 : undefined}
                 required
               />
+              {field.id === "password" && (
+                <button
+                  type="button"
+                  aria-label={
+                    passwordVisible
+                      ? "Masquer le mot de passe"
+                      : "Afficher le mot de passe"
+                  }
+                  aria-pressed={passwordVisible}
+                  onClick={() => setPasswordVisible((visible) => !visible)}
+                  className="absolute right-3 bottom-0 flex h-11 items-center text-[#65736a] transition-colors hover:text-[#087a49] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087a49]"
+                >
+                  {passwordVisible ? (
+                    <EyeOff aria-hidden="true" size={19} />
+                  ) : (
+                    <Eye aria-hidden="true" size={19} />
+                  )}
+                </button>
+              )}
             </div>
           ))}
           <Button
             type="submit"
+            disabled={isPending}
             className="h-11 w-full rounded-md bg-[#42dc82] font-medium text-[#082c19] hover:bg-[#6be79d]"
           >
-            {content.submitLabel}
+            {isPending ? "Patiente un instant…" : content.submitLabel}
           </Button>
         </form>
 

@@ -8,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function SignupPage() {
-  return <AuthPage mode="signup" />;
+  const googleEnabled = Boolean(
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
+  );
+
+  return <AuthPage mode="signup" googleEnabled={googleEnabled} />;
 }

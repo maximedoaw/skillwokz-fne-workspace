@@ -1,0 +1,41 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fd4608a6-a18a-4140-8f55-afca23f1abbe",
+  "prevIds": [
+    "ee90e3ae-f915-497f-9ae7-c27f7f7840aa"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_profile"
+      ],
+      "writes": [
+        "s|tbl|public.beneficiary_profile",
+        "n|tbl|public.beneficiary_profile",
+        "n|rel|public.beneficiary_profile",
+        "n|type|public.beneficiary_profile",
+        "s|tbl|public.onboarding_profile",
+        "n|tbl|public.onboarding_profile",
+        "n|rel|public.onboarding_profile",
+        "n|type|public.onboarding_profile"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"public\",\"beneficiary_profile\"]",
+      "set": {
+        "name": "onboarding_profile"
+      }
+    }
+  ]
+}

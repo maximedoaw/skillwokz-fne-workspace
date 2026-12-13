@@ -1,0 +1,1 @@
+ALTER TABLE "beneficiary_profile" RENAME TO "onboarding_profile";
