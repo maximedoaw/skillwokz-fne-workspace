@@ -53,14 +53,47 @@ des démarches de son parcours. Cette route est réservée aux comptes connecté
 ayant terminé l’onboarding avec ce profil. Les autres espaces de profil seront
 définis au fur et à mesure de leur implémentation. Pour modifier un profil déjà
 validé, l’espace propose un retour à l’onboarding en mode édition.
+Les parcours cibles après onboarding pour les trois profils sont détaillés dans
+[`docs/parcours-post-onboarding.md`](./docs/parcours-post-onboarding.md).
 
 Les profils proposés dans l’onboarding ne comprennent pas les rôles internes
 FNE. Les décisions de dossier et les habilitations restent hors de ce parcours.
 
-Après toute évolution du schéma Drizzle, générer et appliquer la migration avec
-`npm run db:generate` puis `npm run db:migrate`. Le dépôt de CV et de pièces
-justificatives reste à connecter à un service de stockage avant de proposer un
-téléversement.
+### Espace chercheur d’emploi et dépôt du CV
+
+Après l’onboarding, le parcours chercheur d’emploi reste dans un espace protégé
+sous `/espace/chercheur-emploi`. La navigation interne couvre le dossier, les
+le diagnostic avec Suzan, la validation par un agent FNE, les propositions et
+le suivi. Les contrôles d’identité font partie de la constitution du dossier.
+Les pages qui attendent encore une intégration l’indiquent explicitement et ne
+prétendent pas avoir exécuté de vérification ou de recommandation.
+
+Le CV peut être déposé ou remplacé au format PDF, jusqu’à 8 Mo. Sur l’offre
+UploadThing gratuite, il est stocké avec l’accès public par défaut : toute
+personne possédant son URL peut le consulter. L’interface demande une
+confirmation avant l’envoi. Le lien du CV est aussi servi via `/api/cv`, qui
+nécessite une session, mais ce contrôle ne rend pas l’URL UploadThing privée.
+Configurer `UPLOADTHING_TOKEN` dans `.env` (ne pas commiter la valeur) et
+conserver l’ACL par défaut publique.
+
+La pièce d’identité, facultative tant que le FNE ne la demande pas, est
+publique en développement pour permettre les tests avec l’offre gratuite.
+L’interface exige une confirmation et demande d’utiliser exclusivement un
+document fictif : toute personne possédant l’URL peut l’ouvrir. En production,
+son upload reste désactivé et l’ACL est privée; UploadThing réserve les
+fichiers privés aux offres payantes. Pour activer le dépôt privé en production,
+utiliser une offre compatible et activer **Allow Overriding ACL** dans
+**Regions and ACL**, ou migrer vers un autre stockage privé. Voir la
+[documentation UploadThing sur les ACL privées](https://docs.uploadthing.com/concepts/regions-acl).
+L’endpoint d’upload est `/api/uploadthing`; les téléchargements passent par
+`/api/cv` et `/api/identity-document`. Les métadonnées de la pièce d’identité
+sont conservées séparément dans `beneficiary_identity_document`; aucun numéro
+de pièce ni résultat de vérification n’est extrait ou stocké.
+
+Les tables `beneficiary_cv` et `beneficiary_identity_document` sont déclarées
+dans le schéma Drizzle. Après toute évolution du schéma, générer puis appliquer
+la migration avec `npm run db:generate` puis `npm run db:migrate`; appliquer les
+migrations à Neon avant le dépôt de fichier.
 
 ## 1. Présentation générale
 

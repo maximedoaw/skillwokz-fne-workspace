@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fbadeda7-a506-43b7-83e6-254f6623dccb",
+  "prevIds": [
+    "3e0a0d68-e9cd-4502-b225-5c44b74e2c16"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_identity_document",
+        "file_url"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_identity_document.file_url",
+        "n|col|public.beneficiary_identity_document.file_url",
+        "e|col|public.beneficiary_identity_document.file_url"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_identity_document",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_identity_document",
+        "name": "file_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -159,7 +159,7 @@ export function AuthPage({ mode, googleEnabled }: AuthPageProps) {
             <span>Retour</span>
           </button>
           <Image
-            src="/logo.jpg"
+            src="/logo.png"
             alt="FNE"
             width={204}
             height={246}

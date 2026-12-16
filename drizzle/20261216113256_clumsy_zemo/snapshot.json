@@ -1,0 +1,192 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "11450adf-c03c-4b03-ad75-d5fdb246a652",
+  "prevIds": [
+    "4534c58b-00db-4ed0-82c2-8c9882e41294"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_identity_document"
+      ],
+      "writes": [
+        "s|tbl|public.beneficiary_identity_document",
+        "n|tbl|public.beneficiary_identity_document",
+        "e|tbl|public.beneficiary_identity_document",
+        "n|rel|public.beneficiary_identity_document",
+        "n|type|public.beneficiary_identity_document",
+        "n|rel|public.beneficiary_identity_document_pkey",
+        "n|rel|public.beneficiary_identity_document_file_key_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_identity_document"
+      ],
+      "writes": [
+        "s|fk|public.beneficiary_identity_document.beneficiary_identity_document_user_id_user_id_fkey",
+        "n|fk|public.beneficiary_identity_document.beneficiary_identity_document_user_id_user_id_fkey",
+        "e|fk|public.beneficiary_identity_document.beneficiary_identity_document_user_id_user_id_fkey",
+        "n|con|public.beneficiary_identity_document.beneficiary_identity_document_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_identity_document",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.beneficiary_identity_document.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "beneficiary_identity_document",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_identity_document",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_identity_document",
+        "name": "file_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_identity_document",
+        "name": "file_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_identity_document",
+        "name": "file_size",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_identity_document",
+        "name": "uploaded_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_identity_document",
+        "name": "beneficiary_identity_document_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_identity_document",
+        "name": "beneficiary_identity_document_pkey",
+        "columns": [
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_identity_document",
+        "name": "beneficiary_identity_document_file_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "file_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

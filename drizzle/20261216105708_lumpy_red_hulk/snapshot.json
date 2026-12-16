@@ -1,0 +1,192 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4534c58b-00db-4ed0-82c2-8c9882e41294",
+  "prevIds": [
+    "fd4608a6-a18a-4140-8f55-afca23f1abbe"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_cv"
+      ],
+      "writes": [
+        "s|tbl|public.beneficiary_cv",
+        "n|tbl|public.beneficiary_cv",
+        "e|tbl|public.beneficiary_cv",
+        "n|rel|public.beneficiary_cv",
+        "n|type|public.beneficiary_cv",
+        "n|rel|public.beneficiary_cv_pkey",
+        "n|rel|public.beneficiary_cv_file_key_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_cv"
+      ],
+      "writes": [
+        "s|fk|public.beneficiary_cv.beneficiary_cv_user_id_user_id_fkey",
+        "n|fk|public.beneficiary_cv.beneficiary_cv_user_id_user_id_fkey",
+        "e|fk|public.beneficiary_cv.beneficiary_cv_user_id_user_id_fkey",
+        "n|con|public.beneficiary_cv.beneficiary_cv_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_cv",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.beneficiary_cv.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "beneficiary_cv",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "file_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "file_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "file_size",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "uploaded_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "beneficiary_cv_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "beneficiary_cv_pkey",
+        "columns": [
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "beneficiary_cv_file_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "file_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import {
   boolean,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -86,5 +87,30 @@ export const onboardingProfile = pgTable("onboarding_profile", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+export const beneficiaryCv = pgTable("beneficiary_cv", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  fileKey: text("file_key").notNull().unique(),
+  fileUrl: text("file_url"),
+  fileName: text("file_name").notNull(),
+  fileSize: integer("file_size").notNull(),
+  uploadedAt: timestamp("uploaded_at").notNull().defaultNow(),
+});
+
+export const beneficiaryIdentityDocument = pgTable(
+  "beneficiary_identity_document",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    fileKey: text("file_key").notNull().unique(),
+    fileUrl: text("file_url"),
+    fileName: text("file_name").notNull(),
+    fileSize: integer("file_size").notNull(),
+    uploadedAt: timestamp("uploaded_at").notNull().defaultNow(),
+  },
+);
 
 export const authSchema = { user, session, account, verification };

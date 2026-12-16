@@ -12,7 +12,7 @@ export function SiteFooter() {
             className="inline-flex"
           >
             <Image
-              src="/logo.jpg"
+              src="/logo.png"
               alt="FNE"
               width={204}
               height={246}

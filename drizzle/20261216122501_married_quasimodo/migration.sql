@@ -1,0 +1,1 @@
+ALTER TABLE "beneficiary_identity_document" ADD COLUMN "file_url" text;

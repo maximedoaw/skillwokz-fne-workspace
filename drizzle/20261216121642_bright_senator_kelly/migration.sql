@@ -1,0 +1,1 @@
+ALTER TABLE "beneficiary_cv" ADD COLUMN "file_url" text;

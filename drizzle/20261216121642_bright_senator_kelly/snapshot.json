@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3e0a0d68-e9cd-4502-b225-5c44b74e2c16",
+  "prevIds": [
+    "11450adf-c03c-4b03-ad75-d5fdb246a652"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_cv",
+        "file_url"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_cv.file_url",
+        "n|col|public.beneficiary_cv.file_url",
+        "e|col|public.beneficiary_cv.file_url"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_cv",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "file_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

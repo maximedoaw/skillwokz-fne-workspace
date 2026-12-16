@@ -21,7 +21,7 @@ export function SiteHeader({ activePage }: { activePage: ActivePage }) {
           className="flex shrink-0 items-center"
         >
           <Image
-            src="/logo.jpg"
+            src="/logo.png"
             alt="FNE"
             width={204}
             height={246}
