@@ -6,15 +6,12 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
-  BriefcaseBusiness,
   Building2,
   Check,
-  GraduationCap,
   Languages,
   Plus,
-  ShieldCheck,
+  Sprout,
   UserRound,
-  Users,
   X,
 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -25,11 +22,27 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  isOnboardingComplete,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  beneficiaryGoals,
+  beneficiaryTargetRoles,
+  entrepreneurStages,
+  focusOptions,
+  getOnboardingResumeStep,
+  onboardingCompletionSchema,
+  onboardingStepOneSchema,
+  onboardingStepTwoSchema,
   type BeneficiarySituation,
+  type EntrepreneurStage,
   type OnboardingDraft,
   type ProfileType,
 } from "@/lib/onboarding";
+import { workspacePaths } from "@/lib/routes";
 
 type OnboardingWizardProps = {
   initialData: OnboardingDraft;
@@ -48,48 +61,29 @@ const profileOptions: {
   {
     value: "beneficiary",
     label: "Chercheur ou chercheuse d’emploi",
-    description: "Préparer mon dossier, mon diagnostic et mon parcours.",
+    description:
+      "Jeune diplômé, en recherche d’emploi, en reconversion ou de retour au Cameroun.",
     Icon: UserRound,
   },
   {
-    value: "fne_advisor",
-    label: "Conseiller ou agent FNE",
-    description: "Examiner les dossiers et accompagner les bénéficiaires.",
-    Icon: ShieldCheck,
+    value: "entrepreneur",
+    label: "Porteur ou porteuse de projet entrepreneurial",
+    description:
+      "Lancer une activité, développer une micro-entreprise ou viser l’auto-emploi.",
+    Icon: Sprout,
   },
   {
     value: "recruiter",
     label: "Entreprise ou recruteur",
     description: "Présenter mes besoins et suivre les recrutements.",
-    Icon: BriefcaseBusiness,
-  },
-  {
-    value: "training_center",
-    label: "Centre de formation",
-    description: "Présenter mes formations et suivre les apprenants.",
-    Icon: GraduationCap,
-  },
-  {
-    value: "agency_manager",
-    label: "Responsable d’agence ou régional",
-    description: "Piloter l’activité et suivre les indicateurs de mon périmètre.",
     Icon: Building2,
-  },
-  {
-    value: "central_admin",
-    label: "Administration centrale",
-    description: "Gérer les référentiels, les programmes et le pilotage national.",
-    Icon: Users,
   },
 ];
 
 const profileLabels: Record<ProfileType, string> = {
-  beneficiary: "Bénéficiaire FNE",
-  fne_advisor: "Agent ou conseiller FNE",
+  beneficiary: "Chercheur ou chercheuse d’emploi",
+  entrepreneur: "Porteur ou porteuse de projet",
   recruiter: "Entreprise ou recruteur",
-  training_center: "Centre de formation",
-  agency_manager: "Responsable d’agence ou régional",
-  central_admin: "Administration centrale",
 };
 
 const situationOptions: {
@@ -100,110 +94,80 @@ const situationOptions: {
   {
     value: "young_graduate",
     label: "Étudiant ou jeune diplômé",
-    description: "Je cherche un premier emploi ou un stage",
+    description: "Je cherche un premier emploi ou une première expérience.",
+  },
+  {
+    value: "first_job",
+    label: "Primo-demandeur d’emploi",
+    description: "Je débute et j’ai peu ou pas d’expérience professionnelle.",
   },
   {
     value: "job_seeker",
     label: "En recherche d’emploi",
-    description: "J’ai de l’expérience, je cherche un poste",
+    description: "Je cherche un emploi, avec ou sans expérience.",
   },
   {
     value: "career_change",
-    label: "En reconversion",
-    description: "Je veux changer de métier",
+    label: "En reconversion professionnelle",
+    description: "Je souhaite changer de métier ou de secteur.",
+  },
+  {
+    value: "experienced_professional",
+    label: "Cadre ou technicien supérieur",
+    description: "Je cherche une opportunité correspondant à mon expérience.",
+  },
+  {
+    value: "returning_diaspora",
+    label: "De retour de l’étranger",
+    description: "Je souhaite valoriser mon expérience ou mes diplômes au Cameroun.",
+  },
+  {
+    value: "rural_job_seeker",
+    label: "Projet professionnel en milieu rural",
+    description: "Agriculture, élevage, pêche ou sylviculture.",
+  },
+  {
+    value: "adapted_support",
+    label: "Je souhaite un accompagnement spécifique",
+    description:
+      "Un parcours PAIRPPEV peut être envisagé; aucun motif médical n’est demandé ici.",
   },
 ];
 
-const beneficiaryGoals = [
-  "Trouver un emploi",
-  "Trouver un stage",
-  "Suivre une formation",
-  "Me reconvertir",
-  "Autre",
-];
-
-const focusOptions: Record<Exclude<ProfileType, "beneficiary">, string[]> = {
-  fne_advisor: [
-    "Examen des dossiers",
-    "Diagnostic et entretiens",
-    "Orientation professionnelle",
-    "Suivi de l’insertion",
-  ],
-  recruiter: [
-    "Recrutement en CDI ou CDD",
-    "Stages et alternance",
-    "Présélection de candidats",
-    "Suivi des recrutements",
-  ],
-  training_center: [
-    "Formations qualifiantes",
-    "Certifications",
-    "Apprentissage",
-    "Suivi des apprenants",
-  ],
-  agency_manager: [
-    "Délais de traitement",
-    "Résultats d’insertion",
-    "Répartition de l’activité",
-    "Suivi des programmes",
-  ],
-  central_admin: [
-    "Référentiels métiers et formations",
-    "Programmes nationaux",
-    "Indicateurs nationaux",
-    "Rôles et permissions",
-  ],
-};
-
 const skillLabels: Record<ProfileType, string> = {
-  beneficiary: "Compétences repérées",
-  fne_advisor: "Domaines d’accompagnement",
+  beneficiary: "Compétences à valoriser",
+  entrepreneur: "Compétences ou appuis utiles au projet",
   recruiter: "Compétences recherchées",
-  training_center: "Domaines de formation",
-  agency_manager: "Axes de pilotage",
-  central_admin: "Périmètres d’intervention",
 };
 
 const skillSuggestions: Record<ProfileType, string[]> = {
   beneficiary: ["Communication", "Bureautique", "Vente", "Informatique"],
-  fne_advisor: ["Accueil", "Orientation", "Entretiens", "Suivi de dossiers"],
+  entrepreneur: ["Gestion", "Comptabilité", "Vente", "Agriculture"],
   recruiter: ["Relation client", "Commerce", "Logistique", "Informatique"],
-  training_center: ["Informatique", "Gestion", "Logistique", "Langues"],
-  agency_manager: ["Traitement des dossiers", "Formation", "Insertion", "Délais"],
-  central_admin: ["Programmes", "Référentiels", "Statistiques", "Permissions"],
 };
 
 const actorJourneys: Record<ProfileType, string[]> = {
   beneficiary: [
-    "Compléter progressivement mon dossier FNE.",
-    "Faire mon diagnostic avec Suzan, en texte ou à l’oral.",
-    "Échanger avec un agent, puis consulter mes pistes et mon suivi.",
+    "Compléter mon dossier et préciser mes compétences et mon projet.",
+    "Faire un diagnostic avec Suzan (facultative) ou un conseiller FNE.",
+    "Explorer les offres, formations et dispositifs adaptés à ma situation.",
   ],
-  fne_advisor: [
-    "Examiner les dossiers et les pièces de mon périmètre.",
-    "Demander un complément ou préparer un entretien.",
-    "Décider et orienter le bénéficiaire avec un suivi humain.",
+  entrepreneur: [
+    "Préciser l’avancement de mon projet et les appuis dont j’ai besoin.",
+    "Être orienté, selon mon projet, vers les dispositifs FNE pertinents.",
+    "Préparer la création ou le développement de mon activité avec un suivi.",
   ],
   recruiter: [
     "Décrire les besoins et publier les offres de mon entreprise.",
     "Examiner les profils accessibles selon les permissions.",
     "Suivre les candidatures et renseigner les résultats.",
   ],
-  training_center: [
-    "Présenter les formations, prérequis et compétences visées.",
-    "Recevoir les orientations ou inscriptions concernées.",
-    "Suivre les apprenants et transmettre les résultats utiles.",
-  ],
-  agency_manager: [
-    "Consulter les indicateurs de mon agence ou de ma région.",
-    "Repérer les retards, blocages et besoins opérationnels.",
-    "Organiser le suivi sans remplacer l’agent dans ses décisions.",
-  ],
-  central_admin: [
-    "Gérer les programmes, rôles, permissions et référentiels.",
-    "Superviser les intégrations et le fonctionnement des services.",
-    "Suivre les indicateurs nationaux et auditer les accès.",
-  ],
+};
+
+const entrepreneurStageLabels: Record<EntrepreneurStage, string> = {
+  idea: "J’ai une idée et je souhaite lancer une activité",
+  preparing: "Je prépare la création ou le démarrage",
+  operating: "Mon activité existe et je souhaite la développer",
 };
 
 const emptyDraft: OnboardingDraft = {
@@ -220,14 +184,32 @@ export function OnboardingWizard({
   const router = useRouter();
   const audioRef = useRef<HTMLAudioElement>(null);
   const fallbackName = userName.trim().split(/\s+/);
-  const [draft, setDraft] = useState<OnboardingDraft>({
-    ...emptyDraft,
-    ...initialData,
-    firstName: initialData.firstName ?? fallbackName[0] ?? "",
-    lastName: initialData.lastName ?? fallbackName.slice(1).join(" "),
-  });
-  const [step, setStep] = useState<OnboardingStep>(
-    initialData.step ?? (initialData.profileType ? 2 : 1),
+  const initialDraft: OnboardingDraft = (() => {
+    const legacyTargetRole =
+      initialData.targetRole &&
+      !beneficiaryTargetRoles.some((role) => role === initialData.targetRole)
+        ? initialData.targetRole
+        : undefined;
+    const legacyGoal =
+      initialData.goal &&
+      !beneficiaryGoals.some((goal) => goal === initialData.goal)
+        ? initialData.goal
+        : undefined;
+
+    return {
+      ...emptyDraft,
+      ...initialData,
+      firstName: initialData.firstName ?? fallbackName[0] ?? "",
+      lastName: initialData.lastName ?? fallbackName.slice(1).join(" "),
+      targetRole: legacyTargetRole ? "Autre" : initialData.targetRole,
+      customTargetRole: initialData.customTargetRole ?? legacyTargetRole,
+      goal: legacyGoal ? "Autre" : initialData.goal,
+      customGoal: initialData.customGoal ?? legacyGoal,
+    };
+  })();
+  const [draft, setDraft] = useState<OnboardingDraft>(initialDraft);
+  const [step, setStep] = useState<OnboardingStep>(() =>
+    getOnboardingResumeStep(initialDraft),
   );
   const [isComplete, setIsComplete] = useState(initialCompleted);
   const [isSaving, setIsSaving] = useState(false);
@@ -244,7 +226,7 @@ export function OnboardingWizard({
     audio.currentTime = 0;
     void audio.play().then(
       () => setSoundError(""),
-      () => setSoundError("Le son de sélection n’a pas pu être lu."),
+      () => setSoundError("Le son du clic n’a pas pu être lu."),
     );
   }
 
@@ -252,7 +234,7 @@ export function OnboardingWizard({
     const target = event.target;
     if (
       target instanceof Element &&
-      target.closest('button, [role="button"], [role="checkbox"], a[data-click-sound]')
+      target.closest('button, [role="button"], [role="checkbox"], a[href]')
     ) {
       playClick();
     }
@@ -345,8 +327,9 @@ export function OnboardingWizard({
   }
 
   async function continueToProfile() {
-    if (!profileType) {
-      setError("Choisis le profil qui correspond à ton rôle.");
+    const validation = onboardingStepOneSchema.safeParse(draft);
+    if (!validation.success) {
+      setError(validation.error.issues[0]?.message ?? "Vérifie ton profil.");
       return;
     }
 
@@ -354,33 +337,10 @@ export function OnboardingWizard({
   }
 
   async function continueToJourney() {
-    if (
-      !draft.firstName?.trim() ||
-      !draft.lastName?.trim() ||
-      !draft.city?.trim()
-    ) {
-      setError("Renseigne ton prénom, ton nom et ta ville.");
+    const validation = onboardingStepTwoSchema.safeParse(draft);
+    if (!validation.success) {
+      setError(validation.error.issues[0]?.message ?? "Vérifie les champs obligatoires.");
       return;
-    }
-
-    if (profileType && profileType !== "beneficiary") {
-      if (!draft.organizationName?.trim() || !draft.position?.trim()) {
-        setError("Renseigne ton organisation et ta fonction.");
-        return;
-      }
-
-      if (
-        (profileType === "recruiter" || profileType === "training_center") &&
-        !draft.sector?.trim()
-      ) {
-        setError("Précise le secteur d’activité de ton organisation.");
-        return;
-      }
-
-      if (profileType === "agency_manager" && !draft.region?.trim()) {
-        setError("Précise la région suivie.");
-        return;
-      }
     }
 
     if (await saveDraft(false, 3)) setStep(3);
@@ -389,16 +349,23 @@ export function OnboardingWizard({
   async function completeOnboarding(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!isOnboardingComplete(draft)) {
+    const validation = onboardingCompletionSchema.safeParse(draft);
+    if (!validation.success) {
       setError(
-        profileType === "beneficiary"
-          ? "Complète ta situation, ton objectif, ta langue et ton accord de partage."
-          : "Sélectionne tes priorités et confirme les informations avant de terminer.",
+        validation.error.issues[0]?.message ??
+          "Vérifie les informations requises avant de terminer.",
       );
       return;
     }
 
-    if (await saveDraft(true, 3)) router.refresh();
+    if (!(await saveDraft(true, 3))) return;
+
+    if (draft.profileType === "beneficiary") {
+      router.replace(workspacePaths.beneficiary);
+      return;
+    }
+
+    router.refresh();
   }
 
   function updateProfileType(value: ProfileType) {
@@ -410,11 +377,15 @@ export function OnboardingWizard({
       profileType: value,
       step: 1,
       situation: keepLegacyBeneficiaryData ? current.situation : undefined,
+      entrepreneurStage: undefined,
       goal: keepLegacyBeneficiaryData ? current.goal : undefined,
       customGoal: keepLegacyBeneficiaryData ? current.customGoal : undefined,
       language: keepLegacyBeneficiaryData ? current.language : undefined,
       diploma: keepLegacyBeneficiaryData ? current.diploma : undefined,
       targetRole: keepLegacyBeneficiaryData ? current.targetRole : undefined,
+      customTargetRole: keepLegacyBeneficiaryData
+        ? current.customTargetRole
+        : undefined,
       organizationName: undefined,
       position: undefined,
       sector: undefined,
@@ -423,26 +394,29 @@ export function OnboardingWizard({
       focusAreas: [],
       consent: false,
     }));
+    setStep(1);
     setIsComplete(false);
     setSavedNotice("");
     setError("");
   }
 
   const selectedGoal = draft.goal === "Autre" ? draft.customGoal : draft.goal;
+  const selectedTargetRole =
+    draft.targetRole === "Autre"
+      ? draft.customTargetRole
+      : draft.targetRole;
   const isBeneficiary = profileType === "beneficiary";
-  const organizationLabel =
-    profileType === "fne_advisor" || profileType === "agency_manager"
-      ? "Agence"
-      : profileType === "central_admin"
-        ? "Direction ou service"
-        : "Organisation";
   const roleJourneys = profileType ? actorJourneys[profileType] : [];
   const consentCopy = isBeneficiary
     ? "J’accepte que mon profil et mon diagnostic soient partagés avec mon agent FNE pour m’accompagner."
-    : "Je confirme être autorisé(e) à renseigner ces informations. Je comprends que le choix de ce profil ne donne pas automatiquement accès aux fonctions internes ou aux dossiers.";
+    : profileType === "entrepreneur"
+      ? "Je confirme que les informations fournies sur mon projet sont exactes et j’accepte leur utilisation pour me proposer un accompagnement adapté."
+      : "Je confirme être autorisé(e) à renseigner les informations de cette entreprise et j’accepte leur utilisation pour le suivi des recrutements.";
   const completionMessage = isBeneficiary
     ? "Ton profil est prêt à démarrer le dossier FNE. Suzan pourra te guider dans les démarches et le diagnostic, si tu choisis d’utiliser son aide."
-    : "Ton profil est enregistré. Les accès partenaires ou les habilitations internes devront être vérifiés et attribués séparément.";
+    : profileType === "entrepreneur"
+      ? "Ton projet est enregistré. Un conseiller pourra t’orienter vers les dispositifs correspondant à ta situation et à ton activité."
+      : "Le profil de ton entreprise est enregistré pour préparer le suivi de ses recrutements.";
 
   return (
     <main
@@ -454,7 +428,7 @@ export function OnboardingWizard({
         <header className="flex items-center justify-between gap-4">
           <Link href="/" aria-label="Retour à l’accueil FNE">
             <Image
-              src="/logo.jpg"
+              src="/logo.png"
               alt="FNE"
               width={102}
               height={123}
@@ -473,20 +447,35 @@ export function OnboardingWizard({
           <>
             <div
               className="mt-6 grid grid-cols-3 gap-2"
-              aria-label={`Étape ${step} sur 3`}
-              role="progressbar"
-              aria-valuemin={1}
-              aria-valuemax={3}
-              aria-valuenow={step}
+              role="group"
+              aria-label={`Progression de l’onboarding : étape ${step} sur 3`}
             >
-              {[1, 2, 3].map((segment) => (
-                <span
-                  key={segment}
-                  className={`h-1.5 rounded-full ${
-                    segment <= step ? "bg-[#27c768]" : "bg-[#deded9]"
-                  }`}
-                />
-              ))}
+              {([1, 2, 3] as const).map((progressStep) => {
+                const isReached = step >= progressStep;
+                return (
+                  <div
+                    key={progressStep}
+                    className="h-1.5 overflow-hidden rounded-full bg-[#deded9]"
+                    role="progressbar"
+                    aria-label={`Étape ${progressStep} sur 3`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={isReached ? 100 : 0}
+                    aria-valuetext={
+                      progressStep < step
+                        ? "Terminée"
+                        : progressStep === step
+                          ? "En cours"
+                          : "À venir"
+                    }
+                  >
+                    <span
+                      className="block h-full rounded-full bg-[#27c768] transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                      style={{ width: isReached ? "100%" : "0%" }}
+                    />
+                  </div>
+                );
+              })}
             </div>
 
             <div className="mt-8 flex-1">
@@ -515,7 +504,7 @@ export function OnboardingWizard({
                         onClick={() => updateProfileType(value)}
                         className={`flex min-h-28 w-full items-start gap-3 rounded-lg border-2 p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d] ${
                           profileType === value
-                            ? "border-[#111111] bg-[#e7f8ed]"
+                          ? "border-[#20ae5a] bg-[#e7f8ed]"
                             : "border-[#d3d8df] bg-white hover:border-[#42dc82]"
                         }`}
                       >
@@ -619,13 +608,67 @@ export function OnboardingWizard({
                           required={false}
                           maxLength={150}
                         />
-                        <div className="sm:col-span-2">
-                          <Field
-                            id="targetRole"
-                            label="Métier visé (facultatif)"
-                            value={draft.targetRole}
-                            onChange={(value) => updateDraft("targetRole", value)}
-                          />
+                        <div className="space-y-2 sm:col-span-2">
+                          <Label htmlFor="targetRole">Poste recherché</Label>
+                          <Select
+                            value={draft.targetRole ?? null}
+                            onValueChange={(value) => {
+                              const selectedRole = beneficiaryTargetRoles.find(
+                                (role) => role === value,
+                              );
+                              if (!selectedRole) return;
+
+                              updateDraft("targetRole", selectedRole);
+                              if (selectedRole !== "Autre") {
+                                updateDraft("customTargetRole", "");
+                              }
+                            }}
+                          >
+                            <SelectTrigger
+                              id="targetRole"
+                              aria-required="true"
+                              className="h-12 w-full rounded-md border-[#d3d8df] bg-white focus-visible:border-[#20ae5a] focus-visible:ring-[#20ae5a]/20"
+                            >
+                              <SelectValue placeholder="Choisis le poste qui t’intéresse" />
+                            </SelectTrigger>
+                            <SelectContent
+                              align="start"
+                              className="bg-white text-[#111111]"
+                            >
+                              {beneficiaryTargetRoles.map((role) => (
+                                <SelectItem
+                                  key={role}
+                                  value={role}
+                                  className="focus:bg-[#e7f8ed] focus:text-[#17643d]"
+                                >
+                                  {role}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {draft.targetRole === "Autre" && (
+                            <div className="space-y-2 pt-2">
+                              <Label htmlFor="customTargetRole">
+                                Précise le métier recherché
+                              </Label>
+                              <Input
+                                id="customTargetRole"
+                                value={draft.customTargetRole ?? ""}
+                                maxLength={120}
+                                onChange={(event) =>
+                                  updateDraft(
+                                    "customTargetRole",
+                                    event.target.value,
+                                  )
+                                }
+                                className="h-12 border-[#d3d8df] bg-white"
+                                required
+                              />
+                            </div>
+                          )}
+                          <p className="text-sm text-[#666965]">
+                            Choisis un métier proposé aux bénéficiaires de la FNE.
+                          </p>
                         </div>
                       </>
                     ) : (
@@ -633,39 +676,83 @@ export function OnboardingWizard({
                         <Field
                           id="organizationName"
                           label={
-                            profileType === "recruiter" ||
-                            profileType === "training_center"
-                              ? "Nom de l’organisation"
-                              : `${organizationLabel} de rattachement`
+                            profileType === "entrepreneur"
+                              ? "Nom de l’activité (facultatif)"
+                              : "Nom de l’entreprise"
                           }
                           value={draft.organizationName}
                           onChange={(value) =>
                             updateDraft("organizationName", value)
                           }
                           maxLength={160}
+                          required={profileType !== "entrepreneur"}
                         />
-                        <Field
-                          id="position"
-                          label="Ta fonction"
-                          value={draft.position}
-                          onChange={(value) => updateDraft("position", value)}
-                        />
-                        {(profileType === "recruiter" ||
-                          profileType === "training_center") && (
-                          <Field
-                            id="sector"
-                            label="Secteur d’activité"
-                            value={draft.sector}
-                            onChange={(value) => updateDraft("sector", value)}
-                          />
-                        )}
-                        {profileType === "agency_manager" && (
-                          <Field
-                            id="region"
-                            label="Région suivie"
-                            value={draft.region}
-                            onChange={(value) => updateDraft("region", value)}
-                          />
+                        {profileType === "entrepreneur" ? (
+                          <>
+                            <div className="space-y-2">
+                              <Label htmlFor="entrepreneurStage">
+                                Où en es-tu dans ton projet ?
+                              </Label>
+                              <Select
+                                value={draft.entrepreneurStage ?? null}
+                                onValueChange={(value) => {
+                                  const selectedStage = entrepreneurStages.find(
+                                    (stage) => stage === value,
+                                  );
+                                  if (selectedStage) {
+                                    updateDraft(
+                                      "entrepreneurStage",
+                                      selectedStage,
+                                    );
+                                  }
+                                }}
+                              >
+                                <SelectTrigger
+                                  id="entrepreneurStage"
+                                  aria-required="true"
+                                  className="h-12 w-full rounded-md border-[#d3d8df] bg-white focus-visible:border-[#20ae5a] focus-visible:ring-[#20ae5a]/20"
+                                >
+                                  <SelectValue placeholder="Choisis l’avancement de ton activité" />
+                                </SelectTrigger>
+                                <SelectContent
+                                  align="start"
+                                  className="bg-white text-[#111111]"
+                                >
+                                  {entrepreneurStages.map((stage) => (
+                                    <SelectItem
+                                      key={stage}
+                                      value={stage}
+                                      className="focus:bg-[#e7f8ed] focus:text-[#17643d]"
+                                    >
+                                      {entrepreneurStageLabels[stage]}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <Field
+                              id="sector"
+                              label="Secteur envisagé"
+                              value={draft.sector}
+                              onChange={(value) => updateDraft("sector", value)}
+                              placeholder="Ex. agriculture, élevage, services…"
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <Field
+                              id="position"
+                              label="Ta fonction"
+                              value={draft.position}
+                              onChange={(value) => updateDraft("position", value)}
+                            />
+                            <Field
+                              id="sector"
+                              label="Secteur d’activité"
+                              value={draft.sector}
+                              onChange={(value) => updateDraft("sector", value)}
+                            />
+                          </>
                         )}
                       </>
                     )}
@@ -826,7 +913,7 @@ export function OnboardingWizard({
                         <legend className="mb-3 text-lg font-medium">
                           Ta situation actuelle
                         </legend>
-                        <div className="grid gap-3">
+                        <div className="grid gap-3 sm:grid-cols-2">
                           {situationOptions.map(({ value, label, description }) => (
                             <button
                               key={value}
@@ -835,7 +922,7 @@ export function OnboardingWizard({
                               onClick={() => updateDraft("situation", value)}
                               className={`flex min-h-16 w-full items-center gap-3 rounded-lg border-2 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d] ${
                                 draft.situation === value
-                                  ? "border-[#111111] bg-[#e7f8ed]"
+                                  ? "border-[#20ae5a] bg-[#e7f8ed]"
                                   : "border-[#d3d8df] bg-white hover:border-[#42dc82]"
                               }`}
                             >
@@ -877,7 +964,7 @@ export function OnboardingWizard({
                               }}
                               className={`min-h-10 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d] ${
                                 draft.goal === goal
-                                  ? "border-[#111111] bg-[#111111] text-white"
+                                  ? "border-[#20ae5a] bg-[#e4f8eb] text-[#17643d]"
                                   : "border-[#d3d8df] bg-white hover:border-[#42dc82]"
                               }`}
                             >
@@ -921,7 +1008,7 @@ export function OnboardingWizard({
                               onClick={() => updateDraft("language", value)}
                               className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border-2 px-3 text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d] ${
                                 draft.language === value
-                                  ? "border-[#111111] bg-[#e7f8ed]"
+                                  ? "border-[#20ae5a] bg-[#e7f8ed]"
                                   : "border-[#d3d8df] bg-white hover:border-[#42dc82]"
                               }`}
                             >
@@ -977,15 +1064,12 @@ export function OnboardingWizard({
                       à comprendre les étapes et conduire ton diagnostic. Tu
                       pourras relire et corriger sa synthèse avant le partage.
                     </div>
-                  ) : profileType === "fne_advisor" ||
-                    profileType === "agency_manager" ||
-                    profileType === "central_admin" ? (
-                    <div className="mt-6 rounded-lg border border-[#d3d8df] bg-white p-4 text-sm leading-6 text-[#4f5550]">
-                      Suzan peut assister les agents sur les informations
-                      auxquelles ils sont autorisés à accéder. Ses synthèses et
-                      alertes restent à vérifier; les décisions sensibles
-                      restent humaines. Le profil choisi ne t’accorde pas
-                      d’habilitation.
+                  ) : profileType === "entrepreneur" ? (
+                    <div className="mt-6 rounded-lg border border-[#b8e9c9] bg-[#eaf9ef] p-4 text-sm leading-6 text-[#31513d]">
+                      Suzan peut t’aider à clarifier ton idée et les prochaines
+                      étapes. L’orientation vers CIIEJ, MICROPAR, PADER ou un
+                      autre dispositif dépendra de ton projet et des critères
+                      vérifiés avec un conseiller FNE.
                     </div>
                   ) : null}
 
@@ -1086,8 +1170,25 @@ export function OnboardingWizard({
               <div className="mt-8 rounded-xl border border-[#d9ddd8] bg-white p-5 text-left">
                 <h2 className="font-semibold">{profileLabels[profileType]}</h2>
                 <p className="mt-1 text-[#5b625e]">
-                  {isBeneficiary ? selectedGoal || "Objectif à préciser" : draft.organizationName}
+                  {isBeneficiary
+                    ? selectedTargetRole || "Poste à préciser"
+                    : profileType === "entrepreneur"
+                      ? draft.organizationName ||
+                        (draft.entrepreneurStage
+                          ? entrepreneurStageLabels[draft.entrepreneurStage]
+                          : "Projet à préciser")
+                      : draft.organizationName}
                 </p>
+                {profileType === "entrepreneur" && draft.sector && (
+                  <p className="mt-1 text-sm text-[#666965]">
+                    Secteur : {draft.sector}
+                  </p>
+                )}
+                {isBeneficiary && selectedGoal && (
+                  <p className="mt-1 text-sm text-[#666965]">
+                    Objectif : {selectedGoal}
+                  </p>
+                )}
                 {draft.city && (
                   <p className="mt-1 text-sm text-[#666965]">
                     {draft.city}
@@ -1110,7 +1211,7 @@ export function OnboardingWizard({
                 </Button>
                 {isBeneficiary ? (
                   <Link
-                    href="/parcours-fne"
+                    href={workspacePaths.beneficiary}
                     data-click-sound
                     className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#111111] px-5 text-sm font-medium text-white hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d]"
                   >
@@ -1160,6 +1261,7 @@ function Field({
   onChange,
   required = true,
   maxLength = 120,
+  placeholder,
 }: {
   id: string;
   label: string;
@@ -1167,6 +1269,7 @@ function Field({
   onChange: (value: string) => void;
   required?: boolean;
   maxLength?: number;
+  placeholder?: string;
 }) {
   return (
     <div className="space-y-2">
@@ -1178,6 +1281,7 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         maxLength={maxLength}
         required={required}
+        placeholder={placeholder}
         className="h-12 border-[#d3d8df] bg-white"
       />
     </div>

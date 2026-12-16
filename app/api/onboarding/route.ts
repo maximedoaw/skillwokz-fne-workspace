@@ -5,8 +5,10 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { onboardingProfile } from "@/lib/db/schema";
 import {
-  isOnboardingComplete,
-  validateOnboardingDraft,
+  onboardingCompletionSchema,
+  onboardingStepOneSchema,
+  onboardingStepTwoSchema,
+  onboardingUpdateRequestSchema,
 } from "@/lib/onboarding";
 
 export async function GET() {
@@ -42,41 +44,82 @@ export async function PUT(request: Request) {
     return Response.json({ error: "Requête JSON invalide." }, { status: 400 });
   }
 
-  if (
-    typeof body !== "object" ||
-    body === null ||
-    !("data" in body) ||
-    !("complete" in body) ||
-    typeof body.complete !== "boolean" ||
-    !validateOnboardingDraft(body.data)
-  ) {
-    return Response.json({ error: "Les informations du profil sont invalides." }, { status: 400 });
+  const parsedRequest = onboardingUpdateRequestSchema.safeParse(body);
+  if (!parsedRequest.success) {
+    return Response.json(
+      {
+        error:
+          parsedRequest.error.issues[0]?.message ??
+          "Les informations du profil sont invalides.",
+      },
+      { status: 400 },
+    );
   }
 
-  if (body.complete && !isOnboardingComplete(body.data)) {
+  const { data, complete } = parsedRequest.data;
+
+  if (complete && data.step !== 3) {
     return Response.json(
-      { error: "Complète les champs obligatoires et donne ton consentement." },
+      { error: "Termine les étapes précédentes avant de valider ton profil." },
       { status: 422 },
     );
   }
 
-  const completedAt = body.complete ? new Date() : null;
+  if (
+    data.step &&
+    data.step >= 2 &&
+    !onboardingStepOneSchema.safeParse(data).success
+  ) {
+    return Response.json(
+      { error: "Choisis un profil avant de poursuivre." },
+      { status: 422 },
+    );
+  }
+
+  const stepTwoValidation =
+    data.step === 3 ? onboardingStepTwoSchema.safeParse(data) : null;
+  if (stepTwoValidation && !stepTwoValidation.success) {
+    return Response.json(
+      {
+        error:
+          stepTwoValidation.error.issues[0]?.message ??
+          "Complète les informations de ton profil avant de poursuivre.",
+      },
+      { status: 422 },
+    );
+  }
+
+  const completionValidation = complete
+    ? onboardingCompletionSchema.safeParse(data)
+    : null;
+  if (completionValidation && !completionValidation.success) {
+    return Response.json(
+      {
+        error:
+          completionValidation.error.issues[0]?.message ??
+          "Complète les informations obligatoires avant de terminer.",
+      },
+      { status: 422 },
+    );
+  }
+
+  const completedAt = complete ? new Date() : null;
 
   await db
     .insert(onboardingProfile)
     .values({
       userId: session.user.id,
-      data: body.data,
+      data,
       completedAt,
     })
     .onConflictDoUpdate({
       target: onboardingProfile.userId,
       set: {
-        data: body.data,
+        data,
         completedAt,
         updatedAt: new Date(),
       },
     });
 
-  return Response.json({ data: body.data, completedAt });
+  return Response.json({ data, completedAt });
 }

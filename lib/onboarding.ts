@@ -1,194 +1,260 @@
+import { z } from "zod";
+
 export const profileTypes = [
   "beneficiary",
-  "fne_advisor",
+  "entrepreneur",
   "recruiter",
-  "training_center",
-  "agency_manager",
-  "central_admin",
 ] as const;
 
 export const situations = [
   "young_graduate",
+  "first_job",
   "job_seeker",
   "career_change",
+  "experienced_professional",
+  "returning_diaspora",
+  "rural_job_seeker",
+  "adapted_support",
 ] as const;
+
+export const entrepreneurStages = ["idea", "preparing", "operating"] as const;
+
+export const beneficiaryTargetRoles = [
+  "Assistant administratif",
+  "Agriculteur ou technicien agricole",
+  "Comptable",
+  "Commercial",
+  "Chauffeur ou livreur",
+  "Cuisinier ou personnel hôtelier",
+  "Développeur web",
+  "Enseignant ou formateur",
+  "Magasinier ou agent logistique",
+  "Ouvrier qualifié du BTP",
+  "Personnel de santé ou d’action sociale",
+  "Technicien de maintenance",
+  "Technicien informatique",
+  "Vendeur ou conseiller clientèle",
+  "Autre",
+] as const;
+
+export const beneficiaryGoals = [
+  "Trouver un emploi",
+  "Trouver un stage",
+  "Suivre une formation",
+  "Me reconvertir",
+  "Autre",
+] as const;
+
+export const focusOptions = {
+  entrepreneur: [
+    "Structurer une idée de projet (CIIEJ)",
+    "Créer ou formaliser une micro-entreprise",
+    "Développer une activité existante (MICROPAR)",
+    "Auto-emploi rural : agriculture, élevage, pêche ou sylviculture (PADER)",
+    "Trouver une formation ou un accompagnement adapté",
+  ],
+  recruiter: [
+    "Recrutement en CDI ou CDD",
+    "Stages et alternance",
+    "Présélection de candidats",
+    "Suivi des recrutements",
+  ],
+} as const satisfies Record<
+  Exclude<ProfileType, "beneficiary">,
+  readonly string[]
+>;
 
 export type ProfileType = (typeof profileTypes)[number];
 export type BeneficiarySituation = (typeof situations)[number];
+export type EntrepreneurStage = (typeof entrepreneurStages)[number];
 export type PreferredLanguage = "fr" | "en";
 
-export type OnboardingDraft = {
-  step?: 1 | 2 | 3;
-  profileType?: ProfileType;
-  situation?: BeneficiarySituation;
-  goal?: string;
-  customGoal?: string;
-  language?: PreferredLanguage;
-  firstName?: string;
-  lastName?: string;
-  city?: string;
-  diploma?: string;
-  targetRole?: string;
-  organizationName?: string;
-  position?: string;
-  sector?: string;
-  region?: string;
-  skills?: string[];
-  focusAreas?: string[];
-  consent?: boolean;
-};
+const optionalText = (max: number) =>
+  z.string().trim().max(max, `Maximum ${max} caractères.`).optional();
 
-const textLimits: Partial<Record<keyof OnboardingDraft, number>> = {
-  goal: 100,
-  customGoal: 100,
-  firstName: 80,
-  lastName: 80,
-  city: 100,
-  diploma: 150,
-  targetRole: 120,
-  organizationName: 160,
-  position: 120,
-  sector: 120,
-  region: 100,
-};
+export const onboardingDraftSchema = z
+  .object({
+    step: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+    profileType: z.enum(profileTypes).optional(),
+    situation: z.enum(situations).optional(),
+    entrepreneurStage: z.enum(entrepreneurStages).optional(),
+    goal: z.enum(beneficiaryGoals).optional(),
+    customGoal: optionalText(100),
+    language: z.enum(["fr", "en"]).optional(),
+    firstName: optionalText(80),
+    lastName: optionalText(80),
+    city: optionalText(100),
+    diploma: optionalText(150),
+    targetRole: z.enum(beneficiaryTargetRoles).optional(),
+    customTargetRole: optionalText(120),
+    organizationName: optionalText(160),
+    position: optionalText(120),
+    sector: optionalText(120),
+    region: optionalText(100),
+    skills: z
+      .array(z.string().trim().min(1).max(40))
+      .max(12)
+      .refine((skills) => new Set(skills.map((skill) => skill.toLowerCase())).size === skills.length)
+      .optional(),
+    focusAreas: z
+      .array(z.string().trim().min(1).max(80))
+      .max(8)
+      .refine(
+        (areas) =>
+          new Set(areas.map((area) => area.toLocaleLowerCase())).size ===
+          areas.length,
+      )
+      .optional(),
+    consent: z.boolean().optional(),
+  })
+  .strict();
 
-export function validateOnboardingDraft(
-  value: unknown,
-): value is OnboardingDraft {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
-  }
+export type OnboardingDraft = z.infer<typeof onboardingDraftSchema>;
 
-  const draft = value as Record<string, unknown>;
-  const allowedFields = new Set([
-    "step",
-    "profileType",
-    "situation",
-    "goal",
-    "customGoal",
-    "language",
-    "firstName",
-    "lastName",
-    "city",
-    "diploma",
-    "targetRole",
-    "organizationName",
-    "position",
-    "sector",
-    "region",
-    "skills",
-    "focusAreas",
-    "consent",
-  ]);
-
-  if (Object.keys(draft).some((key) => !allowedFields.has(key))) return false;
-
-  if (
-    "step" in draft &&
-    draft.step !== 1 &&
-    draft.step !== 2 &&
-    draft.step !== 3
-  ) {
-    return false;
-  }
-
-  if (
-    "profileType" in draft &&
-    !profileTypes.includes(draft.profileType as ProfileType)
-  ) {
-    return false;
-  }
-
-  if (
-    "situation" in draft &&
-    !situations.includes(draft.situation as BeneficiarySituation)
-  ) {
-    return false;
-  }
-
-  if (
-    "language" in draft &&
-    draft.language !== "fr" &&
-    draft.language !== "en"
-  ) {
-    return false;
-  }
-
-  if ("consent" in draft && typeof draft.consent !== "boolean") {
-    return false;
-  }
-
-  for (const [field, maxLength] of Object.entries(textLimits)) {
-    const text = draft[field];
-    if (
-      text !== undefined &&
-      (typeof text !== "string" || text.trim().length > maxLength)
-    ) {
-      return false;
-    }
-  }
-
-  if (
-    !validateStringList(draft, "skills", 12, 40) ||
-    !validateStringList(draft, "focusAreas", 8, 80)
-  ) {
-    return false;
-  }
-
-  return true;
-}
-
-function validateStringList(
-  draft: Record<string, unknown>,
-  field: string,
-  maxItems: number,
-  maxLength: number,
+function requireText(
+  value: string | undefined,
+  field: keyof OnboardingDraft,
+  label: string,
+  ctx: z.RefinementCtx,
 ) {
-  if (!(field in draft)) return true;
-
-  const values = draft[field];
-  return (
-    Array.isArray(values) &&
-    values.length <= maxItems &&
-    values.every(
-      (value) =>
-        typeof value === "string" &&
-        value.trim().length > 0 &&
-        value.trim().length <= maxLength,
-    )
-  );
+  if (!value?.trim()) {
+    ctx.addIssue({
+      code: "custom",
+      path: [field],
+      message: `${label} est obligatoire.`,
+    });
+  }
 }
 
-export function isOnboardingComplete(draft: OnboardingDraft) {
-  const hasContact =
-    Boolean(draft.firstName?.trim()) &&
-    Boolean(draft.lastName?.trim()) &&
-    Boolean(draft.city?.trim()) &&
-    draft.consent === true;
+function requireProfileBasics(
+  draft: OnboardingDraft,
+  ctx: z.RefinementCtx,
+) {
+  if (!draft.profileType) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["profileType"],
+      message: "Choisis le profil qui correspond à ton rôle.",
+    });
+    return;
+  }
 
-  if (!hasContact || !draft.profileType) return false;
+  requireText(draft.firstName, "firstName", "Le prénom", ctx);
+  requireText(draft.lastName, "lastName", "Le nom", ctx);
+  requireText(draft.city, "city", "La ville", ctx);
 
   if (draft.profileType === "beneficiary") {
-    return Boolean(
-      draft.situation &&
-        draft.goal &&
-        (draft.goal !== "Autre" || draft.customGoal?.trim()) &&
-        draft.language,
+    requireText(draft.targetRole, "targetRole", "Le métier recherché", ctx);
+    if (draft.targetRole === "Autre") {
+      requireText(
+        draft.customTargetRole,
+        "customTargetRole",
+        "Le métier recherché",
+        ctx,
+      );
+    }
+    return;
+  }
+
+  if (draft.profileType === "entrepreneur") {
+    requireText(
+      draft.entrepreneurStage,
+      "entrepreneurStage",
+      "L’avancement de ton projet",
+      ctx,
     );
+    requireText(draft.sector, "sector", "Le secteur d’activité", ctx);
+  } else {
+    requireText(draft.organizationName, "organizationName", "L’entreprise", ctx);
+    requireText(draft.position, "position", "La fonction", ctx);
+    requireText(draft.sector, "sector", "Le secteur d’activité", ctx);
   }
 
-  const hasOrganization =
-    Boolean(draft.organizationName?.trim()) &&
-    Boolean(draft.position?.trim()) &&
-    Boolean(draft.focusAreas?.length);
+  const allowedFocusAreas = focusOptions[draft.profileType];
+  if (
+    draft.focusAreas?.some(
+      (area) => !allowedFocusAreas.some((allowedArea) => allowedArea === area),
+    )
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["focusAreas"],
+      message: "Un des sujets sélectionnés n’est pas valide pour ce profil.",
+    });
+  }
+}
 
-  if (draft.profileType === "recruiter" || draft.profileType === "training_center") {
-    return hasOrganization && Boolean(draft.sector?.trim());
+export const onboardingStepOneSchema = z.object({
+  profileType: z.enum(profileTypes),
+});
+
+export const onboardingStepTwoSchema = onboardingDraftSchema.superRefine(
+  requireProfileBasics,
+);
+
+export const onboardingCompletionSchema = onboardingDraftSchema.superRefine(
+  (draft, ctx) => {
+    requireProfileBasics(draft, ctx);
+
+    if (draft.profileType === "beneficiary") {
+      if (!draft.situation) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["situation"],
+          message: "Indique ta situation actuelle.",
+        });
+      }
+
+      requireText(draft.goal, "goal", "L’objectif professionnel", ctx);
+      if (draft.goal === "Autre") {
+        requireText(draft.customGoal, "customGoal", "Ton objectif", ctx);
+      }
+
+      if (!draft.language) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["language"],
+          message: "Choisis la langue préférée pour ton accompagnement.",
+        });
+      }
+    } else if (draft.profileType && !draft.focusAreas?.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["focusAreas"],
+        message: "Choisis au moins un sujet à suivre.",
+      });
+    }
+
+    if (draft.consent !== true) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["consent"],
+        message: "Confirme les informations et les modalités de partage.",
+      });
+    }
+  },
+);
+
+export const onboardingUpdateRequestSchema = z
+  .object({
+    data: onboardingDraftSchema,
+    complete: z.boolean(),
+  })
+  .strict();
+
+export function isOnboardingComplete(draft: OnboardingDraft) {
+  return onboardingCompletionSchema.safeParse(draft).success;
+}
+
+export function getOnboardingResumeStep(draft: OnboardingDraft) {
+  if (!onboardingStepOneSchema.safeParse(draft).success) return 1;
+
+  if (
+    draft.step === 3 &&
+    !onboardingStepTwoSchema.safeParse(draft).success
+  ) {
+    return 2;
   }
 
-  if (draft.profileType === "agency_manager") {
-    return hasOrganization && Boolean(draft.region?.trim());
-  }
-
-  return hasOrganization;
+  return draft.step ?? 2;
 }

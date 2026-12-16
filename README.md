@@ -27,16 +27,35 @@ fournisseur d'e-mail avant d'activer ces fonctions.
 ## Onboarding des profils FNE
 
 Après une inscription ou une connexion réussie, la personne arrive sur
-`/onboarding`. En trois étapes, elle choisit son profil (bénéficiaire, agent
-FNE, recruteur, centre de formation, responsable régional ou administration
-centrale), renseigne les informations adaptées à son rôle, puis confirme ses
-priorités et les informations à partager. Les réponses sont enregistrées au fil
-du parcours dans la table `onboarding_profile`, afin de pouvoir reprendre un
-brouillon.
+`/onboarding`. En trois étapes, elle choisit entre chercheur ou chercheuse
+d’emploi, porteur ou porteuse de projet entrepreneurial, et entreprise ou
+recruteur, puis renseigne les informations adaptées à son parcours. Les
+situations proposées aux chercheurs d’emploi couvrent notamment les jeunes
+diplômés et primo-demandeurs, les cadres et techniciens, les personnes en
+reconversion, les Camerounais de retour de l’étranger, les projets ruraux et les
+personnes souhaitant un parcours d’insertion adapté. Le parcours entrepreneurial
+permet de préciser si le projet est à l’idée, en préparation ou déjà en activité.
 
-La sélection d’un profil interne ou partenaire ne confère pas d’habilitation :
-les droits d’accès doivent être attribués ou vérifiés séparément. Les décisions
-de dossier restent réservées aux agents habilités.
+Ces profils s’inspirent des publics présentés par le FNE, notamment les
+[chercheurs d’emploi](https://fnecm.org/chercheurs-emploi), le
+[CIIEJ](https://fnecm.org/programme/ciiej), [MICROPAR](https://fnecm.org/programme/micropar),
+[PADER](https://fnecm.org/programme/pader), [PAIRPPEV](https://fnecm.org/programme/pairppev),
+[PEJ](https://fnecm.org/programme/pej), [PED](https://fnecm.org/programme/ped) et
+[PARIC](https://fnecm.org/programme/paric). Ce choix de profil sert à adapter
+l’expérience et ne vaut pas confirmation d’éligibilité à un programme. Les
+réponses sont enregistrées au fil du parcours dans la table
+`onboarding_profile`, afin de pouvoir reprendre un brouillon. Les champs et
+transitions sont validés avec Zod côté interface et côté API.
+
+Après la validation du profil « chercheur ou chercheuse d’emploi », la personne
+est redirigée vers `/espace/chercheur-emploi`, première étape de présentation
+des démarches de son parcours. Cette route est réservée aux comptes connectés
+ayant terminé l’onboarding avec ce profil. Les autres espaces de profil seront
+définis au fur et à mesure de leur implémentation. Pour modifier un profil déjà
+validé, l’espace propose un retour à l’onboarding en mode édition.
+
+Les profils proposés dans l’onboarding ne comprennent pas les rôles internes
+FNE. Les décisions de dossier et les habilitations restent hors de ce parcours.
 
 Après toute évolution du schéma Drizzle, générer et appliquer la migration avec
 `npm run db:generate` puis `npm run db:migrate`. Le dépôt de CV et de pièces

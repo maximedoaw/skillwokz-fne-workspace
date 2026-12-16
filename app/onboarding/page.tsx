@@ -9,21 +9,30 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { onboardingProfile } from "@/lib/db/schema";
 import { isOnboardingComplete } from "@/lib/onboarding";
+import { workspacePaths } from "@/lib/routes";
 
 export const metadata: Metadata = {
   title: "Créer ton espace — FNE",
   description: "Prépare ton espace FNE en fonction de ton profil et de ton rôle.",
 };
 
-export default function OnboardingPage() {
+type OnboardingPageProps = {
+  searchParams: Promise<{ mode?: string | string[] }>;
+};
+
+export default function OnboardingPage({ searchParams }: OnboardingPageProps) {
   return (
     <Suspense fallback={<OnboardingLoading />}>
-      <OnboardingContent />
+      <OnboardingContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function OnboardingContent() {
+async function OnboardingContent({
+  searchParams,
+}: OnboardingPageProps) {
+  const { mode } = await searchParams;
+  const isEditing = mode === "edit";
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session) {
@@ -39,10 +48,20 @@ async function OnboardingContent() {
     .where(eq(onboardingProfile.userId, session.user.id))
     .limit(1);
 
+  if (
+    !isEditing &&
+    profile?.completedAt &&
+    profile.data.profileType === "beneficiary" &&
+    isOnboardingComplete(profile.data)
+  ) {
+    redirect(workspacePaths.beneficiary);
+  }
+
   return (
     <OnboardingWizard
       initialData={profile?.data ?? {}}
       initialCompleted={
+        !isEditing &&
         Boolean(
           profile?.completedAt &&
             profile &&
