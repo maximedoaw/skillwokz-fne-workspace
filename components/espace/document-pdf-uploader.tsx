@@ -25,6 +25,8 @@ type DocumentPdfUploaderProps = {
 };
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
+const IDENTITY_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png"];
+const IDENTITY_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 
 export function DocumentPdfUploader({
   endpoint,
@@ -39,6 +41,7 @@ export function DocumentPdfUploader({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [warning, setWarning] = useState("");
   const [publicAccessConfirmed, setPublicAccessConfirmed] = useState(false);
   const { startUpload, isUploading } = useUploadThing(endpoint, {
     onUploadProgress: setUploadProgress,
@@ -47,7 +50,7 @@ export function DocumentPdfUploader({
   const isIdentityDocument = documentName === "pièce d’identité";
   const possessiveName = isIdentityDocument ? "ta pièce d’identité" : "ton CV";
   const uploadLabel = isIdentityDocument
-    ? "Choisir ma pièce d’identité (PDF)"
+    ? "Choisir ma pièce d’identité (PDF, JPG ou PNG)"
     : "Choisir mon CV (PDF)";
   const replaceLabel = isIdentityDocument
     ? "Remplacer ma pièce d’identité"
@@ -60,9 +63,25 @@ export function DocumentPdfUploader({
 
     setNotice("");
     setError("");
+    setWarning("");
 
-    if (!file.name.toLowerCase().endsWith(".pdf")) {
-      setError("Choisis un document au format PDF.");
+    const extension = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
+    const allowedExtensions = isIdentityDocument
+      ? IDENTITY_EXTENSIONS
+      : [".pdf"];
+    const allowedMimeTypes = isIdentityDocument
+      ? IDENTITY_MIME_TYPES
+      : ["application/pdf"];
+
+    if (
+      !allowedExtensions.includes(extension) ||
+      (file.type && !allowedMimeTypes.includes(file.type))
+    ) {
+      setError(
+        isIdentityDocument
+          ? "Choisis un fichier PDF, JPG/JPEG ou PNG."
+          : "Choisis un document au format PDF.",
+      );
       return;
     }
 
@@ -78,6 +97,8 @@ export function DocumentPdfUploader({
       }
 
       const cleanupWarning = uploadedFiles[0].serverData?.cleanupWarning;
+      const identifySyncWarning =
+        uploadedFiles[0].serverData?.identifySyncWarning;
       setNotice(
         cleanupWarning ??
           (isIdentityDocument
@@ -88,6 +109,9 @@ export function DocumentPdfUploader({
               ? "Ton CV a été remplacé."
               : "Ton CV a bien été ajouté."),
       );
+      if (identifySyncWarning) {
+        setWarning(identifySyncWarning);
+      }
       router.refresh();
     } catch (caughtError) {
       setError(
@@ -159,7 +183,10 @@ export function DocumentPdfUploader({
                   : "Ton CV est à ajouter"}
               </p>
               <p className="mt-1 text-sm leading-5 text-[#845d36]">
-                {description} Un fichier PDF de 8 Mo maximum est accepté.
+                {description}{" "}
+                {isIdentityDocument
+                  ? "Un fichier PDF, JPG/JPEG ou PNG de 8 Mo maximum est accepté."
+                  : "Un fichier PDF de 8 Mo maximum est accepté."}
               </p>
             </div>
           </div>
@@ -191,7 +218,11 @@ export function DocumentPdfUploader({
           </span>
           <input
             type="file"
-            accept="application/pdf,.pdf"
+            accept={
+              isIdentityDocument
+                ? "application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png"
+                : "application/pdf,.pdf"
+            }
             className="sr-only"
             disabled={isUploading || !canUpload}
             onChange={(event) => void handleFileChange(event)}
@@ -239,6 +270,19 @@ export function DocumentPdfUploader({
             aria-hidden="true"
           />
           {error}
+        </p>
+      )}
+      {warning && (
+        <p
+          role="status"
+          className="flex items-start gap-2 rounded-md border border-[#f1d49e] bg-[#fff9ed] p-3 text-sm leading-5 text-[#77400f]"
+        >
+          <AlertCircle
+            size={17}
+            className="mt-0.5 shrink-0"
+            aria-hidden="true"
+          />
+          {warning}
         </p>
       )}
     </div>

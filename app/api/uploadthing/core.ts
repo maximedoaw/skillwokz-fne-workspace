@@ -10,6 +10,7 @@ import {
   onboardingProfile,
 } from "@/lib/db/schema";
 import { isOnboardingComplete } from "@/lib/onboarding";
+import { syncIdentifyDocument } from "@/lib/skillwokz-identify";
 
 const upload = createUploadthing();
 const identityUploadAcl =
@@ -113,17 +114,34 @@ export const uploadRouter = {
           },
         });
 
+      const identifySyncWarning = await syncIdentifyDocument({
+        candidateId: metadata.userId,
+        documentType: "CV",
+        fileKey: file.key,
+        fileName: file.name,
+        fileSize: file.size,
+      });
       const cleanupWarning = await deletePreviousFile(
         previousFile?.fileKey,
         file.key,
         metadata.userId,
       );
 
-      return { fileName: file.name, cleanupWarning };
+      return { fileName: file.name, cleanupWarning, identifySyncWarning };
     }),
   identityUploader: upload(
     {
       pdf: {
+        maxFileSize: "8MB",
+        maxFileCount: 1,
+        ...identityUploadAcl,
+      },
+      "image/jpeg": {
+        maxFileSize: "8MB",
+        maxFileCount: 1,
+        ...identityUploadAcl,
+      },
+      "image/png": {
         maxFileSize: "8MB",
         maxFileCount: 1,
         ...identityUploadAcl,
@@ -161,13 +179,20 @@ export const uploadRouter = {
           },
         });
 
+      const identifySyncWarning = await syncIdentifyDocument({
+        candidateId: metadata.userId,
+        documentType: "NATIONAL_ID",
+        fileKey: file.key,
+        fileName: file.name,
+        fileSize: file.size,
+      });
       const cleanupWarning = await deletePreviousFile(
         previousFile?.fileKey,
         file.key,
         metadata.userId,
       );
 
-      return { fileName: file.name, cleanupWarning };
+      return { fileName: file.name, cleanupWarning, identifySyncWarning };
     }),
 } satisfies FileRouter;
 

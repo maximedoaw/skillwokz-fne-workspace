@@ -76,8 +76,19 @@ nécessite une session, mais ce contrôle ne rend pas l’URL UploadThing privé
 Configurer `UPLOADTHING_TOKEN` dans `.env` (ne pas commiter la valeur) et
 conserver l’ACL par défaut publique.
 
-La pièce d’identité, facultative tant que le FNE ne la demande pas, est
-publique en développement pour permettre les tests avec l’offre gratuite.
+En développement, les nouveaux documents sont aussi déclarés dans le socle
+SkillWokz Identify après leur dépôt dans FNE. Démarrer l’API Identify avec
+`APP_ENV=development`, appliquer sa migration et définir dans le `.env` FNE :
+`SKILLWOKZ_API_URL=http://localhost:8010` et `SKILLWOKZ_API_KEY` avec la même
+clé serveur que `SKILLWOKZ_API_KEY` côté API. Cette clé n’est utilisée que côté
+serveur.
+Si l’API n’est pas joignable, le dépôt FNE reste enregistré et l’interface
+signale que la synchronisation Identify a échoué. Utiliser uniquement des
+documents fictifs : le stockage de développement reste public.
+
+La pièce d’identité, facultative tant que le FNE ne la demande pas, accepte les
+formats PDF, JPG/JPEG et PNG (8 Mo maximum). Elle est publique en développement
+pour permettre les tests avec l’offre gratuite.
 L’interface exige une confirmation et demande d’utiliser exclusivement un
 document fictif : toute personne possédant l’URL peut l’ouvrir. En production,
 son upload reste désactivé et l’ACL est privée; UploadThing réserve les
@@ -94,6 +105,22 @@ Les tables `beneficiary_cv` et `beneficiary_identity_document` sont déclarées
 dans le schéma Drizzle. Après toute évolution du schéma, générer puis appliquer
 la migration avec `npm run db:generate` puis `npm run db:migrate`; appliquer les
 migrations à Neon avant le dépôt de fichier.
+
+La page « Vérifications » démarre séparément un parcours de capture en direct
+Smile ID : la personne photographie sa CNI et réalise un selfie avec contrôle
+de présence active. Le SDK transmet directement les captures à Smile ID; le
+fichier déjà déposé dans FNE n’est pas envoyé à ce prestataire. La Gateway
+retient uniquement le statut, un code de motif et l’horodatage/version du
+consentement; tout résultat final reste à examiner par un agent FNE.
+
+Pour activer l’étape, configurer dans `api/.env` les variables `SMILE_ID_*`
+indiquées dans `skillwokz-intelligence-platform/api/.env.example`, ainsi que
+`PUBLIC_API_URL` en HTTPS, et enregistrer
+`<PUBLIC_API_URL>/v1/identify/webhooks/smileid` dans le dashboard Smile ID.
+Garder `SMILE_ID_ENVIRONMENT=sandbox` et utiliser des données fictives. La
+capture ne s’active pas sans identifiants, logo public et URL HTTPS d’une notice
+de confidentialité publiée et validée. Ne pas activer la production avant la
+validation juridique, contractuelle, de rétention et de sécurité par la FNE.
 
 ## 1. Présentation générale
 

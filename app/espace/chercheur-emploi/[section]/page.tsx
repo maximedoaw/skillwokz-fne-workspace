@@ -11,7 +11,13 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { IdentityVerification } from "@/components/espace/identity-verification";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  getIdentifyVerificationConfig,
+  IdentifySyncError,
+  type IdentifyVerificationConfig,
+} from "@/lib/skillwokz-identify";
 import { workspacePaths } from "@/lib/routes";
 
 const sections = {
@@ -150,6 +156,23 @@ export default async function BeneficiarySectionPage({
     notFound();
   }
 
+  let verificationConfig: IdentifyVerificationConfig | null = null;
+  let verificationConfigUnavailable = false;
+  if (section === "verifications") {
+    try {
+      verificationConfig = await getIdentifyVerificationConfig();
+    } catch (error) {
+      if (!(error instanceof IdentifySyncError)) {
+        throw error;
+      }
+      verificationConfigUnavailable = true;
+      console.error("Could not load Identify verification configuration.", {
+        reason: error.reason,
+        statusCode: error.statusCode,
+      });
+    }
+  }
+
   const Icon = content.icon;
 
   return (
@@ -183,30 +206,37 @@ export default async function BeneficiarySectionPage({
         </div>
       ) : null}
 
-      <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
-        <CardHeader className="flex flex-row items-start gap-3 px-4 pt-5 sm:px-6 sm:pt-6">
-          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#edfaf1] text-[#087a49]">
-            <Icon size={21} aria-hidden="true" />
-          </span>
-          <div className="space-y-1">
-            <CardTitle className="text-lg font-semibold text-[#22372a]">
-              État de cette étape
-            </CardTitle>
-            <p className="text-sm leading-5 text-[#657168]">
-              Cette page présente le parcours prévu sans laisser croire qu’un
-              service non connecté a déjà effectué une action.
+      {section === "verifications" ? (
+        <IdentityVerification
+          config={verificationConfig}
+          configUnavailable={verificationConfigUnavailable}
+        />
+      ) : (
+        <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
+          <CardHeader className="flex flex-row items-start gap-3 px-4 pt-5 sm:px-6 sm:pt-6">
+            <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#edfaf1] text-[#087a49]">
+              <Icon size={21} aria-hidden="true" />
+            </span>
+            <div className="space-y-1">
+              <CardTitle className="text-lg font-semibold text-[#22372a]">
+                État de cette étape
+              </CardTitle>
+              <p className="text-sm leading-5 text-[#657168]">
+                Cette page présente le parcours prévu sans laisser croire qu’un
+                service non connecté a déjà effectué une action.
+              </p>
+            </div>
+          </CardHeader>
+          <CardContent className="p-4 pt-4 sm:p-6 sm:pt-4">
+            <p
+              role="status"
+              className="rounded-md border border-[#e4e6df] bg-[#f7f7f3] p-4 text-sm leading-6 text-[#4f5c53]"
+            >
+              {content.status}
             </p>
-          </div>
-        </CardHeader>
-        <CardContent className="p-4 pt-4 sm:p-6 sm:pt-4">
-          <p
-            role="status"
-            className="rounded-md border border-[#e4e6df] bg-[#f7f7f3] p-4 text-sm leading-6 text-[#4f5c53]"
-          >
-            {content.status}
-          </p>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Link
