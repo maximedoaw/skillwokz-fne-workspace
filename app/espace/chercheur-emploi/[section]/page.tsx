@@ -11,12 +11,12 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { IdentityVerification } from "@/components/espace/identity-verification";
+import { OpenSourceIdentityVerification } from "@/components/espace/open-source-identity-verification";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  getIdentifyVerificationConfig,
+  getLocalBiometricStatus,
   IdentifySyncError,
-  type IdentifyVerificationConfig,
+  type LocalBiometricStatus,
 } from "@/lib/skillwokz-identify";
 import { workspacePaths } from "@/lib/routes";
 
@@ -25,9 +25,9 @@ const sections = {
     step: "ÉTAPE 1 SUR 5 · MON DOSSIER",
     title: "Vérifier les éléments de mon dossier",
     description:
-      "Vérifie les informations reprises de ton profil et prépare les justificatifs qui pourront être demandés par la FNE.",
+      "Vérifie les informations de ton dossier. Un prototype expérimental de comparaison faciale est disponible uniquement en développement.",
     status:
-      "Les contrôles d’identité et l’analyse automatisée de documents ne sont pas encore activés dans cet espace. Aucune vérification n’est lancée depuis cette page.",
+      "Aucun contrôle automatique ne valide ou ne rejette un dossier FNE.",
     icon: ShieldCheck,
     previous: {
       label: "Retour à mon dossier",
@@ -156,20 +156,25 @@ export default async function BeneficiarySectionPage({
     notFound();
   }
 
-  let verificationConfig: IdentifyVerificationConfig | null = null;
-  let verificationConfigUnavailable = false;
+  let localBiometricStatus: LocalBiometricStatus | null = null;
+  let localBiometricConfigurationUnavailable = false;
   if (section === "verifications") {
-    try {
-      verificationConfig = await getIdentifyVerificationConfig();
-    } catch (error) {
-      if (!(error instanceof IdentifySyncError)) {
-        throw error;
+    if (
+      process.env.NODE_ENV === "development" &&
+      process.env.OPEN_SOURCE_BIOMETRIC_PILOT === "true"
+    ) {
+      try {
+        localBiometricStatus = await getLocalBiometricStatus();
+      } catch (error) {
+        if (!(error instanceof IdentifySyncError)) {
+          throw error;
+        }
+        localBiometricConfigurationUnavailable = true;
+        console.error("Could not load local biometric pilot status.", {
+          reason: error.reason,
+          statusCode: error.statusCode,
+        });
       }
-      verificationConfigUnavailable = true;
-      console.error("Could not load Identify verification configuration.", {
-        reason: error.reason,
-        statusCode: error.statusCode,
-      });
     }
   }
 
@@ -207,9 +212,13 @@ export default async function BeneficiarySectionPage({
       ) : null}
 
       {section === "verifications" ? (
-        <IdentityVerification
-          config={verificationConfig}
-          configUnavailable={verificationConfigUnavailable}
+        <OpenSourceIdentityVerification
+          enabled={localBiometricStatus?.enabled ?? false}
+          unavailableReason={
+            localBiometricConfigurationUnavailable
+              ? "configuration"
+              : localBiometricStatus?.reason ?? "disabled"
+          }
         />
       ) : (
         <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">

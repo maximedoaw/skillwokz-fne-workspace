@@ -106,21 +106,32 @@ dans le schéma Drizzle. Après toute évolution du schéma, générer puis appl
 la migration avec `npm run db:generate` puis `npm run db:migrate`; appliquer les
 migrations à Neon avant le dépôt de fichier.
 
-La page « Vérifications » démarre séparément un parcours de capture en direct
-Smile ID : la personne photographie sa CNI et réalise un selfie avec contrôle
-de présence active. Le SDK transmet directement les captures à Smile ID; le
-fichier déjà déposé dans FNE n’est pas envoyé à ce prestataire. La Gateway
-retient uniquement le statut, un code de motif et l’horodatage/version du
-consentement; tout résultat final reste à examiner par un agent FNE.
+La page « Vérifications » propose un prototype open source, explicitement
+désactivé par défaut et limité au développement. Il compare le portrait d’une
+image CNI à un selfie avec OpenCV SFace et vérifie que trois captures
+correspondent à un défi aléatoire de mouvements avec YuNet. Ce défi ne constitue
+pas une détection anti-spoof certifiée : une vidéo préparée peut le tromper.
 
-Pour activer l’étape, configurer dans `api/.env` les variables `SMILE_ID_*`
-indiquées dans `skillwokz-intelligence-platform/api/.env.example`, ainsi que
-`PUBLIC_API_URL` en HTTPS, et enregistrer
-`<PUBLIC_API_URL>/v1/identify/webhooks/smileid` dans le dashboard Smile ID.
-Garder `SMILE_ID_ENVIRONMENT=sandbox` et utiliser des données fictives. La
-capture ne s’active pas sans identifiants, logo public et URL HTTPS d’une notice
-de confidentialité publiée et validée. Ne pas activer la production avant la
-validation juridique, contractuelle, de rétention et de sécurité par la FNE.
+Pour l’essayer, installer les dépendances de
+`skillwokz-intelligence-platform/api/requirements.txt`, télécharger les modèles
+avec `python scripts\download_biometric_models.py` depuis le dossier `api`,
+puis définir `IDENTIFY_LOCAL_BIOMETRIC_ENABLED=true` dans `api/.env` et
+`OPEN_SOURCE_BIOMETRIC_PILOT=true` dans `.env.local` de FNE. Les deux
+applications doivent être en mode développement. Seuls des fichiers choisis
+pour ce test transitent par la Gateway; aucun enregistrement métier n’est créé.
+Des buffers temporaires de requête peuvent toutefois être utilisés pendant le
+traitement.
+La protection anti-rejeu du défi repose sur une mémoire locale au processus;
+ce prototype n’est donc pas adapté à une API multi-worker ou multi-instance.
+N’utiliser que des images fictives ou explicitement consenties : le stockage
+UploadThing de développement des pièces déjà déposées reste public.
+
+Le code SFace et son modèle sont distribués sous Apache-2.0; YuNet est sous MIT
+(licence permissive, avec avis à conserver). Les résultats de similarité et de
+mouvement ne sont que des indicateurs de test : aucune décision n’est prise
+automatiquement. Cela ne remplace ni une validation anti-spoof, ni la revue
+humaine, ni les vérifications juridiques et de sécurité avant toute mise en
+production.
 
 ## 1. Présentation générale
 

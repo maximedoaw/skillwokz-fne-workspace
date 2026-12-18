@@ -229,32 +229,39 @@ Responsabilités :
 - Comparaison des informations déclarées et extraites.
 - Vérification des champs d'identité.
 - Contrôles documentaires spécialisés si disponibles.
-- Vérification biométrique 1:1 avec Smile ID Document Verification : capture
-  directe de la pièce, comparaison avec le selfie et contrôle de présence
-  active (liveness).
+- Comparaison faciale 1:1 expérimentale avec un modèle open source.
+- Défi aléatoire de mouvements de tête pour tester une présence interactive.
 
 L'OCR ne prouve pas l'authenticité d'une pièce d'identité.
 
-Le parcours d’intégration est protégé par défaut : il utilise l’environnement
-Smile ID sandbox et ne démarre pas sans configuration complète, une URL HTTPS
-publique, un logo et une notice de confidentialité. L’utilisateur donne son
-consentement explicite avant l’ouverture du SDK. La clé Smile ID n’est jamais
-envoyée au navigateur; seul un jeton de courte durée y est transmis.
+Le prototype utilise OpenCV Zoo SFace pour produire un score de similarité et
+YuNet pour détecter les visages et les repères nécessaires au défi de mouvement.
+Les images de référence et les captures sont envoyées à l’API SkillWokz; aucun
+enregistrement métier n’est créé, mais des buffers temporaires de requête
+peuvent être utilisés pendant le traitement. Une case de consentement explicite
+est requise. Le service est désactivé par défaut, limité à
+`APP_ENV=development` et doit également être activé par le portail FNE.
 
-Le webhook signé est la seule source du résultat. Sa signature HMAC-SHA256 et
-son horodatage (fenêtre de cinq minutes) sont vérifiés avant traitement. Le
-payload brut, les images, les champs extraits de la CNI et les liens Smile ID
-temporaires ne sont ni journalisés ni persistés. Identify conserve les
-identifiants de corrélation, le statut, un code de motif limité, ainsi que la
-date et la version du consentement. Les résultats `clear`, `attention` et
-`block` mènent tous à une revue humaine; une erreur technique permet une
-nouvelle tentative et ne constitue pas un rejet.
+Le défi de mouvement est une **preuve de concept**, pas un contrôle anti-spoof
+robuste : il ne garantit pas la présence d’une personne en direct et peut être
+trompé par des enregistrements ou des attaques plus élaborées. Le seuil de
+similarité fourni par SFace n’est pas validé pour la population camerounaise,
+les CNI FNE ou l’ensemble des appareils. Les deux signaux sont affichés comme
+résultats techniques et imposent une revue humaine; ils ne valident ni ne
+rejettent automatiquement le dossier.
 
-Avant tout passage en production, la FNE doit valider la notice, le fondement et
-les modalités du traitement, les conditions contractuelles de Smile ID, les
-lieux et durées de conservation, la sécurité ainsi qu’une solution de
-remplacement par revue humaine. Les tests de développement utilisent
-exclusivement des données fictives.
+Le modèle SFace utilisé est sous Apache-2.0 et YuNet sous MIT; les avis des
+licences doivent être conservés. Les restrictions d’utilisation de modèles
+tiers ne doivent pas être contournées. Avant toute production : vérifier les
+licences et la provenance des modèles, évaluer les erreurs et biais sur un
+protocole approuvé, sécuriser les fichiers CNI (le stockage UploadThing public
+de développement est impropre aux données réelles), et valider le traitement
+biométrique, la notice, la rétention, les contrôles d’accès et l’alternative
+humaine. Aucun enregistrement métier n’est créé, mais des buffers temporaires
+de requête peuvent être utilisés pendant le traitement. Les tests actuels
+doivent se limiter à des images fictives ou explicitement consenties. Le
+marquage anti-rejeu du défi est conservé dans la mémoire du processus : ce
+prototype n’est pas conçu pour une API multi-worker ou multi-instance.
 
 ## 5.4. Consistency Engine
 

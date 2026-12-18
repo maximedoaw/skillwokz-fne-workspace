@@ -43,6 +43,32 @@ export type IdentifyVerificationSessionStatus = {
   completedAt: string | null;
 };
 
+export type LocalBiometricStatus = {
+  enabled: boolean;
+  environment: "development-only";
+  modelsAvailable: boolean;
+  reason: "disabled" | "models_missing" | "configuration" | null;
+};
+
+export type LocalBiometricChallenge = {
+  token: string;
+  firstDirection: "left" | "right";
+  expiresAt: number;
+};
+
+export type LocalBiometricEvaluation = {
+  faceSimilarity: number;
+  faceMatchSignal: boolean;
+  configuredThreshold: number;
+  presenceSignal:
+    | "MOVEMENT_CHALLENGE_COMPLETED"
+    | "MOVEMENT_CHALLENGE_INCONCLUSIVE";
+  movementChallengePassed: boolean;
+  reviewRequired: true;
+  automaticDecision: false;
+  storage: "not_persisted";
+};
+
 export class IdentifySyncError extends Error {
   constructor(
     public readonly reason: "configuration" | "unavailable" | "http",
@@ -50,6 +76,62 @@ export class IdentifySyncError extends Error {
   ) {
     super("SkillWokz Identify synchronization failed.");
     this.name = "IdentifySyncError";
+  }
+}
+
+export async function getLocalBiometricStatus(): Promise<LocalBiometricStatus> {
+  const { apiUrl, apiKey } = getApiConfig();
+  return identifyRequest<LocalBiometricStatus>(
+    apiUrl,
+    apiKey,
+    "/local-biometric/status",
+    "GET",
+  );
+}
+
+export async function createLocalBiometricChallenge(): Promise<LocalBiometricChallenge> {
+  const { apiUrl, apiKey } = getApiConfig();
+  return identifyRequest<LocalBiometricChallenge>(
+    apiUrl,
+    apiKey,
+    "/local-biometric/challenge",
+    "GET",
+  );
+}
+
+export async function evaluateLocalBiometricCapture(
+  formData: FormData,
+): Promise<LocalBiometricEvaluation> {
+  const { apiUrl, apiKey } = getApiConfig();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45_000);
+
+  try {
+    const response = await fetch(
+      `${apiUrl}/v1/identify/local-biometric/evaluate`,
+      {
+        method: "POST",
+        headers: { "X-SkillWokz-Key": apiKey },
+        body: formData,
+        cache: "no-store",
+        signal: controller.signal,
+      },
+    );
+    if (!response.ok) {
+      throw new IdentifySyncError("http", response.status);
+    }
+
+    return (await response.json()) as LocalBiometricEvaluation;
+  } catch (error) {
+    if (error instanceof IdentifySyncError) {
+      throw error;
+    }
+    if (error instanceof TypeError || error instanceof DOMException) {
+      throw new IdentifySyncError("unavailable");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
