@@ -1,6 +1,7 @@
 export const workspacePaths = {
   beneficiary: "/espace/chercheur-emploi",
-  beneficiaryVerifications: "/espace/chercheur-emploi/verifications",
+  beneficiaryIdentityVerification:
+    "/espace/chercheur-emploi#identity-verification",
   beneficiaryDiagnostic: "/espace/chercheur-emploi/diagnostic",
   beneficiaryAgentReview: "/espace/chercheur-emploi/validation-agent",
   beneficiaryProposals: "/espace/chercheur-emploi/propositions",

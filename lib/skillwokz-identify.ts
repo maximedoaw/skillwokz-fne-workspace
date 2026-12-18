@@ -56,6 +56,20 @@ export type LocalBiometricChallenge = {
   expiresAt: number;
 };
 
+export type LocalBiometricPreviewStart = {
+  referenceFacePreview: string;
+  expiresAt: number;
+};
+
+export type LocalBiometricPreviewFrame = {
+  faceDetected: boolean;
+  faceSimilarity: number | null;
+  faceMatchSignal: boolean | null;
+  configuredThreshold: number;
+  reviewRequired: true;
+  automaticDecision: false;
+};
+
 export type LocalBiometricEvaluation = {
   faceSimilarity: number;
   faceMatchSignal: boolean;
@@ -97,6 +111,84 @@ export async function createLocalBiometricChallenge(): Promise<LocalBiometricCha
     "/local-biometric/challenge",
     "GET",
   );
+}
+
+export async function startLocalBiometricPreview(
+  formData: FormData,
+): Promise<LocalBiometricPreviewStart> {
+  return localBiometricPreviewRequest<LocalBiometricPreviewStart>(
+    "/preview/start",
+    formData,
+  );
+}
+
+export async function compareLocalBiometricPreviewFrame(
+  formData: FormData,
+): Promise<LocalBiometricPreviewFrame> {
+  return localBiometricPreviewRequest<LocalBiometricPreviewFrame>(
+    "/preview/frame",
+    formData,
+  );
+}
+
+export async function stopLocalBiometricPreview(
+  formData: FormData,
+): Promise<void> {
+  const { apiUrl, apiKey } = getApiConfig();
+  try {
+    const response = await fetch(
+      `${apiUrl}/v1/identify/local-biometric/preview/stop`,
+      {
+        method: "POST",
+        headers: { "X-SkillWokz-Key": apiKey },
+        body: formData,
+        cache: "no-store",
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    if (!response.ok) {
+      throw new IdentifySyncError("http", response.status);
+    }
+  } catch (error) {
+    if (error instanceof IdentifySyncError) {
+      throw error;
+    }
+    if (error instanceof TypeError || error instanceof DOMException) {
+      throw new IdentifySyncError("unavailable");
+    }
+    throw error;
+  }
+}
+
+async function localBiometricPreviewRequest<T>(
+  path: string,
+  formData: FormData,
+): Promise<T> {
+  const { apiUrl, apiKey } = getApiConfig();
+  try {
+    const response = await fetch(
+      `${apiUrl}/v1/identify/local-biometric${path}`,
+      {
+        method: "POST",
+        headers: { "X-SkillWokz-Key": apiKey },
+        body: formData,
+        cache: "no-store",
+        signal: AbortSignal.timeout(20_000),
+      },
+    );
+    if (!response.ok) {
+      throw new IdentifySyncError("http", response.status);
+    }
+    return (await response.json()) as T;
+  } catch (error) {
+    if (error instanceof IdentifySyncError) {
+      throw error;
+    }
+    if (error instanceof TypeError || error instanceof DOMException) {
+      throw new IdentifySyncError("unavailable");
+    }
+    throw error;
+  }
 }
 
 export async function evaluateLocalBiometricCapture(

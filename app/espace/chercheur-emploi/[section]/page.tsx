@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,33 +11,10 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { OpenSourceIdentityVerification } from "@/components/espace/open-source-identity-verification";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  getLocalBiometricStatus,
-  IdentifySyncError,
-  type LocalBiometricStatus,
-} from "@/lib/skillwokz-identify";
 import { workspacePaths } from "@/lib/routes";
 
 const sections = {
-  verifications: {
-    step: "ÉTAPE 1 SUR 5 · MON DOSSIER",
-    title: "Vérifier les éléments de mon dossier",
-    description:
-      "Vérifie les informations de ton dossier. Un prototype expérimental de comparaison faciale est disponible uniquement en développement.",
-    status:
-      "Aucun contrôle automatique ne valide ou ne rejette un dossier FNE.",
-    icon: ShieldCheck,
-    previous: {
-      label: "Retour à mon dossier",
-      href: workspacePaths.beneficiary,
-    },
-    next: {
-      label: "Préparer mon diagnostic",
-      href: workspacePaths.beneficiaryDiagnostic,
-    },
-  },
   diagnostic: {
     step: "ÉTAPE 2 SUR 5",
     title: "Préparer mon diagnostic avec Suzan",
@@ -47,8 +24,8 @@ const sections = {
       "L’entretien avec Suzan et la génération du diagnostic ne sont pas encore disponibles dans cet espace. Tu peux déjà vérifier ton dossier et ajouter ton CV.",
     icon: MessageCircle,
     previous: {
-      label: "Revoir les vérifications",
-      href: workspacePaths.beneficiaryVerifications,
+      label: "Revoir mon dossier et la vérification",
+      href: workspacePaths.beneficiaryIdentityVerification,
     },
     next: {
       label: "Voir la validation par un agent FNE",
@@ -148,34 +125,15 @@ export default async function BeneficiarySectionPage({
   params: Promise<{ section: string }>;
 }) {
   const { section } = await params;
+  if (section === "verifications") {
+    redirect(workspacePaths.beneficiaryIdentityVerification);
+  }
   const content = Object.entries(sections).find(
     ([key]) => key === section,
   )?.[1];
 
   if (!content) {
     notFound();
-  }
-
-  let localBiometricStatus: LocalBiometricStatus | null = null;
-  let localBiometricConfigurationUnavailable = false;
-  if (section === "verifications") {
-    if (
-      process.env.NODE_ENV === "development" &&
-      process.env.OPEN_SOURCE_BIOMETRIC_PILOT === "true"
-    ) {
-      try {
-        localBiometricStatus = await getLocalBiometricStatus();
-      } catch (error) {
-        if (!(error instanceof IdentifySyncError)) {
-          throw error;
-        }
-        localBiometricConfigurationUnavailable = true;
-        console.error("Could not load local biometric pilot status.", {
-          reason: error.reason,
-          statusCode: error.statusCode,
-        });
-      }
-    }
   }
 
   const Icon = content.icon;
@@ -211,41 +169,30 @@ export default async function BeneficiarySectionPage({
         </div>
       ) : null}
 
-      {section === "verifications" ? (
-        <OpenSourceIdentityVerification
-          enabled={localBiometricStatus?.enabled ?? false}
-          unavailableReason={
-            localBiometricConfigurationUnavailable
-              ? "configuration"
-              : localBiometricStatus?.reason ?? "disabled"
-          }
-        />
-      ) : (
-        <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
-          <CardHeader className="flex flex-row items-start gap-3 px-4 pt-5 sm:px-6 sm:pt-6">
-            <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#edfaf1] text-[#087a49]">
-              <Icon size={21} aria-hidden="true" />
-            </span>
-            <div className="space-y-1">
-              <CardTitle className="text-lg font-semibold text-[#22372a]">
-                État de cette étape
-              </CardTitle>
-              <p className="text-sm leading-5 text-[#657168]">
-                Cette page présente le parcours prévu sans laisser croire qu’un
-                service non connecté a déjà effectué une action.
-              </p>
-            </div>
-          </CardHeader>
-          <CardContent className="p-4 pt-4 sm:p-6 sm:pt-4">
-            <p
-              role="status"
-              className="rounded-md border border-[#e4e6df] bg-[#f7f7f3] p-4 text-sm leading-6 text-[#4f5c53]"
-            >
-              {content.status}
+      <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
+        <CardHeader className="flex flex-row items-start gap-3 px-4 pt-5 sm:px-6 sm:pt-6">
+          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#edfaf1] text-[#087a49]">
+            <Icon size={21} aria-hidden="true" />
+          </span>
+          <div className="space-y-1">
+            <CardTitle className="text-lg font-semibold text-[#22372a]">
+              État de cette étape
+            </CardTitle>
+            <p className="text-sm leading-5 text-[#657168]">
+              Cette page présente le parcours prévu sans laisser croire qu’un
+              service non connecté a déjà effectué une action.
             </p>
-          </CardContent>
-        </Card>
-      )}
+          </div>
+        </CardHeader>
+        <CardContent className="p-4 pt-4 sm:p-6 sm:pt-4">
+          <p
+            role="status"
+            className="rounded-md border border-[#e4e6df] bg-[#f7f7f3] p-4 text-sm leading-6 text-[#4f5c53]"
+          >
+            {content.status}
+          </p>
+        </CardContent>
+      </Card>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Link

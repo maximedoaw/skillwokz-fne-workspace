@@ -230,16 +230,23 @@ Responsabilités :
 - Vérification des champs d'identité.
 - Contrôles documentaires spécialisés si disponibles.
 - Comparaison faciale 1:1 expérimentale avec un modèle open source.
-- Défi aléatoire de mouvements de tête pour tester une présence interactive.
+- Défi interactif aléatoire de mouvements de tête; il ne prouve pas une
+  présence réelle et ne constitue pas un contrôle anti-usurpation.
 
 L'OCR ne prouve pas l'authenticité d'une pièce d'identité.
 
 Le prototype utilise OpenCV Zoo SFace pour produire un score de similarité et
 YuNet pour détecter les visages et les repères nécessaires au défi de mouvement.
-Les images de référence et les captures sont envoyées à l’API SkillWokz; aucun
-enregistrement métier n’est créé, mais des buffers temporaires de requête
-peuvent être utilisés pendant le traitement. Une case de consentement explicite
-est requise. Le service est désactivé par défaut, limité à
+L’API renvoie un recadrage du portrait CNI pour l’aperçu, conserve temporairement
+son seul vecteur facial en mémoire de processus et compare les instantanés
+caméra JPEG, envoyés environ toutes les 1,2 seconde. L’interface capture
+automatiquement les trois positions du défi. Ce fonctionnement est quasi temps
+réel par images fixes, pas un flux vidéo. Le vecteur est supprimé à l’arrêt ou
+à expiration du défi (au plus trois minutes). Les images de référence et les
+captures sont envoyées à l’API SkillWokz; aucun enregistrement métier n’est
+créé, mais des buffers temporaires de requête peuvent être utilisés pendant le
+traitement. Une case de consentement explicite est requise. Le service est
+désactivé par défaut, limité à
 `APP_ENV=development` et doit également être activé par le portail FNE.
 
 Le défi de mouvement est une **preuve de concept**, pas un contrôle anti-spoof

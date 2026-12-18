@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   useEffect,
   useRef,
@@ -8,7 +9,6 @@ import {
 } from "react";
 import {
   AlertCircle,
-  Camera,
   CheckCircle2,
   LoaderCircle,
   ShieldCheck,
@@ -21,6 +21,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type {
   LocalBiometricChallenge,
   LocalBiometricEvaluation,
+  LocalBiometricPreviewFrame,
+  LocalBiometricPreviewStart,
 } from "@/lib/skillwokz-identify";
 
 type CaptureStep = "center" | "first-direction" | "opposite-direction";
@@ -30,6 +32,13 @@ type Props = {
   enabled: boolean;
   unavailableReason: "disabled" | "models_missing" | "configuration" | null;
 };
+
+const maxIdentityDocumentBytes = 8 * 1024 * 1024;
+const allowedIdentityDocumentTypes = new Set([
+  "image/jpeg",
+  "image/png",
+  "application/pdf",
+]);
 
 const captureSteps: CaptureStep[] = [
   "center",
@@ -42,17 +51,29 @@ export function OpenSourceIdentityVerification({
   unavailableReason,
 }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [document, setDocument] = useState<File | null>(null);
+  const captureFrameRef = useRef<() => Promise<void>>(async () => undefined);
+  const previewCleanupTimeoutRef = useRef<number | null>(null);
+  const [identityDocument, setIdentityDocument] = useState<File | null>(null);
+  const [identityDocumentPreviewUrl, setIdentityDocumentPreviewUrl] = useState<
+    string | null
+  >(null);
   const [consent, setConsent] = useState(false);
   const [consentAt, setConsentAt] = useState<string | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const [previewStarted, setPreviewStarted] = useState(false);
+  const [referenceFacePreview, setReferenceFacePreview] = useState<
+    string | null
+  >(null);
+  const [livePreview, setLivePreview] =
+    useState<LocalBiometricPreviewFrame | null>(null);
   const [challenge, setChallenge] = useState<LocalBiometricChallenge | null>(
     null,
   );
   const [step, setStep] = useState<CaptureStep | null>(null);
+  const [captureCountdown, setCaptureCountdown] = useState(3);
   const [captures, setCaptures] = useState<Captures>({});
   const [stage, setStage] = useState<
-    "idle" | "starting" | "capturing" | "ready" | "evaluating" | "completed"
+    "idle" | "starting" | "capturing" | "evaluating" | "completed"
   >("idle");
   const [result, setResult] = useState<LocalBiometricEvaluation | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -70,6 +91,105 @@ export function OpenSourceIdentityVerification({
     };
   }, [stream]);
 
+  useEffect(() => {
+    return () => {
+      if (identityDocumentPreviewUrl) {
+        URL.revokeObjectURL(identityDocumentPreviewUrl);
+      }
+    };
+  }, [identityDocumentPreviewUrl]);
+
+  useEffect(() => {
+    if (stage !== "capturing" || !step) {
+      return;
+    }
+
+    const countdownInterval = window.setInterval(() => {
+      setCaptureCountdown((countdown) => Math.max(1, countdown - 1));
+    }, 1000);
+    const captureTimeout = window.setTimeout(() => {
+      void captureFrameRef.current();
+    }, 3000);
+
+    return () => {
+      window.clearInterval(countdownInterval);
+      window.clearTimeout(captureTimeout);
+    };
+  }, [stage, step]);
+
+  useEffect(() => {
+    if (!previewStarted || !challenge || !consentAt) {
+      return;
+    }
+
+    if (previewCleanupTimeoutRef.current !== null) {
+      window.clearTimeout(previewCleanupTimeoutRef.current);
+      previewCleanupTimeoutRef.current = null;
+    }
+
+    let active = true;
+    const compareFrames = async () => {
+      while (active) {
+        const video = videoRef.current;
+        if (video && video.videoWidth > 0 && video.videoHeight > 0) {
+          try {
+            const frame = await captureVideoFrame(video);
+            const formData = new FormData();
+            formData.set("action", "frame");
+            formData.set("frame", frame, "live-frame.jpg");
+            formData.set("challengeToken", challenge.token);
+            formData.set("consentGrantedAt", consentAt);
+
+            const response = await fetch(
+              "/api/identify/local-biometric/preview",
+              { method: "POST", body: formData, cache: "no-store" },
+            );
+            const body = (await response.json()) as
+              | LocalBiometricPreviewFrame
+              | { error?: string };
+            if (!response.ok || !("faceDetected" in body)) {
+              throw new Error(
+                "error" in body
+                  ? body.error
+                  : "L’analyse en direct n’a pas abouti.",
+              );
+            }
+            if (active) {
+              setLivePreview(body);
+              setMessage(null);
+            }
+          } catch (error) {
+            if (active) {
+              setMessage(
+                error instanceof Error
+                  ? error.message
+                  : "L’analyse en direct est momentanément indisponible.",
+              );
+            }
+          }
+        }
+
+        await new Promise((resolve) => window.setTimeout(resolve, 1200));
+      }
+    };
+
+    void compareFrames();
+    return () => {
+      active = false;
+      previewCleanupTimeoutRef.current = window.setTimeout(() => {
+        const formData = new FormData();
+        formData.set("challengeToken", challenge.token);
+        void fetch("/api/identify/local-biometric/preview", {
+          method: "DELETE",
+          body: formData,
+          cache: "no-store",
+        }).catch((error: unknown) => {
+          console.error("Could not stop the live identity preview.", error);
+        });
+      }, 1000);
+    };
+  }, [previewStarted, challenge, consentAt]);
+
   const firstDirection = challenge?.firstDirection ?? "left";
   const oppositeDirection = firstDirection === "left" ? "right" : "left";
   const instruction =
@@ -82,7 +202,7 @@ export function OpenSourceIdentityVerification({
           : null;
 
   async function beginCapture() {
-    if (!document || !consent || !enabled || stage === "starting") {
+    if (!identityDocument || !consent || !enabled || stage === "starting") {
       return;
     }
 
@@ -91,7 +211,11 @@ export function OpenSourceIdentityVerification({
     setResult(null);
     setCaptures({});
     setChallenge(null);
+    setCaptureCountdown(3);
+    setReferenceFacePreview(null);
+    setLivePreview(null);
 
+    let cameraStream: MediaStream | null = null;
     try {
       const challengeResponse = await fetch(
         "/api/identify/local-biometric/challenge",
@@ -108,7 +232,7 @@ export function OpenSourceIdentityVerification({
         );
       }
 
-      const cameraStream = await navigator.mediaDevices.getUserMedia({
+      cameraStream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
           facingMode: "user",
@@ -116,12 +240,38 @@ export function OpenSourceIdentityVerification({
           height: { ideal: 720 },
         },
       });
+      const previewForm = new FormData();
+      previewForm.set("action", "start");
+      previewForm.set("document", identityDocument, identityDocument.name);
+      previewForm.set("challengeToken", challengeData.token);
+      previewForm.set("consentGrantedAt", consentAt ?? "");
+      const previewResponse = await fetch(
+        "/api/identify/local-biometric/preview",
+        { method: "POST", body: previewForm, cache: "no-store" },
+      );
+      const previewData = (await previewResponse.json()) as
+        | LocalBiometricPreviewStart
+        | { error?: string };
+      if (!previewResponse.ok || !("referenceFacePreview" in previewData)) {
+        throw new Error(
+          "error" in previewData
+            ? previewData.error
+            : "Le portrait de référence n’a pas pu être analysé.",
+        );
+      }
       setChallenge(challengeData);
       setStream(cameraStream);
       setStep(captureSteps[0]);
+      setReferenceFacePreview(previewData.referenceFacePreview);
+      setPreviewStarted(true);
       setStage("capturing");
       setMessage(null);
     } catch (error) {
+      cameraStream?.getTracks().forEach((track) => track.stop());
+      setStream(null);
+      setChallenge(null);
+      setStep(null);
+      setPreviewStarted(false);
       setStage("idle");
       setMessage(
         error instanceof Error
@@ -137,7 +287,6 @@ export function OpenSourceIdentityVerification({
       setMessage("La caméra n’est pas encore prête. Réessaie dans un instant.");
       return;
     }
-
     try {
       const blob = await captureVideoFrame(video);
       const captureKey =
@@ -152,40 +301,45 @@ export function OpenSourceIdentityVerification({
       const currentIndex = captureSteps.indexOf(step);
       const nextStep = captureSteps[currentIndex + 1];
       if (nextStep) {
+        setCaptureCountdown(3);
         setStep(nextStep);
         return;
       }
 
+      setPreviewStarted(false);
       stopCamera();
       setStep(null);
-      setStage("ready");
-      setMessage("Les trois captures sont prêtes pour l’analyse locale.");
+      setStage("evaluating");
+      setMessage("Analyse finale des captures par l’API SkillWokz…");
+      void evaluateCapture(updatedCaptures);
     } catch {
-      setMessage("La capture de l’image a échoué. Réessaie.");
+      setPreviewStarted(false);
+      stopCamera();
+      setMessage("La capture automatique a échoué. Recommence le défi.");
+      setStage("idle");
     }
   }
+  captureFrameRef.current = captureFrame;
 
-  async function evaluateCapture() {
+  async function evaluateCapture(captureSet: Captures) {
     if (
-      !document ||
+      !identityDocument ||
       !challenge ||
-      !captures.center ||
-      !captures.left ||
-      !captures.right ||
+      !captureSet.center ||
+      !captureSet.left ||
+      !captureSet.right ||
       !consent ||
       !consentAt
     ) {
       return;
     }
 
-    setStage("evaluating");
-    setMessage("Comparaison des visages et analyse du défi…");
     try {
       const formData = new FormData();
-      formData.set("document", document, document.name);
-      formData.set("centerFrame", captures.center, "center.jpg");
-      formData.set("leftFrame", captures.left, "left.jpg");
-      formData.set("rightFrame", captures.right, "right.jpg");
+      formData.set("document", identityDocument, identityDocument.name);
+      formData.set("centerFrame", captureSet.center, "center.jpg");
+      formData.set("leftFrame", captureSet.left, "left.jpg");
+      formData.set("rightFrame", captureSet.right, "right.jpg");
       formData.set("challengeToken", challenge.token);
       formData.set("firstDirection", challenge.firstDirection);
       formData.set("consentGrantedAt", consentAt);
@@ -211,7 +365,7 @@ export function OpenSourceIdentityVerification({
         "Analyse terminée. Ce prototype ne prend aucune décision sur ton dossier.",
       );
     } catch (error) {
-      setStage("ready");
+      setStage("idle");
       setMessage(
         error instanceof Error
           ? error.message
@@ -226,11 +380,14 @@ export function OpenSourceIdentityVerification({
   }
 
   function resetCapture() {
+    setPreviewStarted(false);
     stopCamera();
     setChallenge(null);
     setStep(null);
     setCaptures({});
     setResult(null);
+    setReferenceFacePreview(null);
+    setLivePreview(null);
     setStage("idle");
     setMessage(null);
   }
@@ -243,7 +400,7 @@ export function OpenSourceIdentityVerification({
         </span>
         <div className="space-y-1">
           <CardTitle className="text-lg font-semibold text-[#22372a]">
-            Prototype : comparaison du visage et présence
+            Prototype : comparaison faciale et défi interactif
           </CardTitle>
           <p className="text-sm leading-5 text-[#657168]">
             Un modèle open source compare le portrait de ta CNI à une capture,
@@ -259,13 +416,80 @@ export function OpenSourceIdentityVerification({
           un agent FNE : aucune validation ni aucun rejet automatique.
         </StatusMessage>
 
+        <section
+          aria-labelledby="biometric-test-steps"
+          className="rounded-md border border-[#dce2dc] p-4"
+        >
+          <h3
+            id="biometric-test-steps"
+            className="text-sm font-semibold text-[#26392d]"
+          >
+            Comment tester dans ce parcours
+          </h3>
+          <ol className="mt-2 list-inside list-decimal space-y-1 text-sm leading-5 text-[#4f5c53]">
+            <li>Choisis une image de test du recto de la CNI et vérifie son aperçu.</li>
+            <li>Lis l’information et accepte le traitement des images caméra en direct.</li>
+            <li>Autorise la caméra : les captures centre et deux côtés s’enchaînent automatiquement.</li>
+            <li>Observe le signal actualisé pendant le défi, puis le résultat technique final.</li>
+          </ol>
+          <p className="mt-2 text-xs leading-5 text-[#657168]">
+            Utilise localhost ou un environnement de développement sécurisé
+            avec caméra autorisée, et uniquement des données fictives ou
+            explicitement consenties.
+          </p>
+        </section>
+
+        <section
+          aria-labelledby="biometric-safeguards"
+          className="rounded-md border border-[#dce2dc] bg-[#f7f7f3] p-4"
+        >
+          <h3
+            id="biometric-safeguards"
+            className="text-sm font-semibold text-[#26392d]"
+          >
+            Garde-fous et limites anti-fraude
+          </h3>
+          <ul className="mt-2 list-inside list-disc space-y-1 text-sm leading-5 text-[#4f5c53]">
+            <li>
+              Le parcours exige une session authentifiée et un profil chercheur
+              d’emploi complet.
+            </li>
+            <li>
+              Le serveur signe le défi, le fait expirer après trois minutes et
+              refuse son second usage dans le même processus.
+            </li>
+            <li>
+              L’API vérifie les formats, la taille et la présence d’un seul
+              visage par image.
+            </li>
+            <li>
+              Les captures ne sont pas enregistrées dans les tables métier; le
+              traitement peut utiliser des buffers temporaires.
+            </li>
+          </ul>
+          <p className="mt-2 text-xs leading-5 text-[#657168]">
+            Ces contrôles ne prouvent pas qu’une personne est présente devant la
+            caméra : les images sont capturées séparément et une vidéo ou des
+            images préparées peuvent tromper le défi. Le suivi anti-rejeu en
+            mémoire n’est pas partagé entre plusieurs processus ou instances.
+          </p>
+          <p className="mt-2 border-t border-[#dce2dc] pt-2 text-xs leading-5 text-[#657168]">
+            Pour l’instant, le résultat reste affiché ici : il n’est ni
+            enregistré dans le dossier, ni transmis à un espace agent, et
+            aucune notification FNE n’est déclenchée. Une future revue agent
+            pourrait utiliser ces signaux comme aide au tri, jamais comme
+            décision automatique.
+          </p>
+        </section>
+
         <div className="rounded-md border border-[#e4e6df] bg-[#f7f7f3] p-4 text-sm leading-6 text-[#4f5c53]">
-          Les fichiers sont envoyés à l’API SkillWokz configurée pour
-          l’évaluation et traités le temps de la requête. Aucun enregistrement
-          métier n’est créé, mais des buffers temporaires peuvent être utilisés.
-          N’utilise que des images de test ou des images pour lesquelles tu as
-          un consentement explicite. L’accès à la caméra ne démarre qu’après
-          ton accord.
+          Après ton accord, la CNI est envoyée une fois à l’API SkillWokz.
+          Pendant le défi, un instantané caméra est envoyé environ toutes les
+          1,2 seconde pour actualiser le score. Aucun fichier ni résultat métier
+          n’est enregistré; le vecteur de référence reste temporairement en
+          mémoire serveur, au plus trois minutes. N’utilise que des images
+          fictives ou explicitement consenties. Le défi reste expérimental et
+          ne prouve pas une présence réelle.
         </div>
 
         {!enabled ? (
@@ -284,8 +508,29 @@ export function OpenSourceIdentityVerification({
                 type="file"
                 accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf"
                 onChange={(event) => {
-                  setDocument(event.currentTarget.files?.[0] ?? null);
                   resetCapture();
+                  const selectedFile = event.currentTarget.files?.[0] ?? null;
+                  setIdentityDocument(null);
+                  if (identityDocumentPreviewUrl) {
+                    URL.revokeObjectURL(identityDocumentPreviewUrl);
+                    setIdentityDocumentPreviewUrl(null);
+                  }
+                  if (!selectedFile) {
+                    return;
+                  }
+                  if (
+                    !allowedIdentityDocumentTypes.has(selectedFile.type) ||
+                    selectedFile.size > maxIdentityDocumentBytes
+                  ) {
+                    setMessage(
+                      "Choisis une CNI JPG, PNG ou PDF de 8 Mo maximum.",
+                    );
+                    return;
+                  }
+                  setIdentityDocument(selectedFile);
+                  setIdentityDocumentPreviewUrl(
+                    URL.createObjectURL(selectedFile),
+                  );
                 }}
                 disabled={stage === "starting" || stage === "capturing" || stage === "evaluating"}
                 className="min-h-11 rounded-md border border-[#dce2dc] bg-white p-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-[#edfaf1] file:px-3 file:py-1.5 file:font-semibold file:text-[#087a49] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d]"
@@ -295,6 +540,58 @@ export function OpenSourceIdentityVerification({
                 est analysée.
               </span>
             </label>
+
+            {identityDocument && identityDocumentPreviewUrl ? (
+              <section
+                aria-label="Aperçu de la pièce d’identité"
+                className="grid gap-3 rounded-md border border-[#dce2dc] bg-[#f7f7f3] p-3 sm:grid-cols-2"
+              >
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-[#26392d]">
+                    Pièce choisie · aperçu local
+                  </p>
+                  {identityDocument.type === "application/pdf" ? (
+                    <iframe
+                      title="Aperçu du document PDF"
+                      src={identityDocumentPreviewUrl}
+                      className="h-64 w-full rounded-md border border-[#dce2dc] bg-white"
+                    />
+                  ) : (
+                    <Image
+                      src={identityDocumentPreviewUrl}
+                      alt="Aperçu de la face avant de la pièce d’identité"
+                      width={640}
+                      height={480}
+                      unoptimized
+                      className="h-64 w-full rounded-md border border-[#dce2dc] bg-white object-contain"
+                    />
+                  )}
+                  <p className="text-xs text-[#657168]">
+                    L’aperçu reste local. Le fichier est transmis après ton
+                    accord et le démarrage du défi.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-[#26392d]">
+                    Portrait de référence détecté par SFace
+                  </p>
+                  {referenceFacePreview ? (
+                    <Image
+                      src={referenceFacePreview}
+                      alt="Portrait détecté et aligné depuis la pièce d’identité"
+                      width={640}
+                      height={480}
+                      unoptimized
+                      className="mx-auto h-64 w-full rounded-md border border-[#dce2dc] bg-white object-contain"
+                    />
+                  ) : (
+                    <div className="grid h-64 place-items-center rounded-md border border-dashed border-[#cbd6cc] bg-white px-5 text-center text-sm text-[#657168]">
+                      Le portrait recadré apparaîtra après l’analyse de la pièce.
+                    </div>
+                  )}
+                </div>
+              </section>
+            ) : null}
 
             <label className="flex cursor-pointer items-start gap-3 rounded-md border border-[#dce2dc] p-4 text-sm leading-6 text-[#36463a]">
               <Checkbox
@@ -308,55 +605,105 @@ export function OpenSourceIdentityVerification({
                 className="mt-1"
               />
               <span>
-                J’accepte que l’image de ma CNI et les captures de mon visage
-                soient traitées temporairement par le prototype SkillWokz pour
-                cette comparaison. Je comprends que ce contrôle expérimental ne
-                garantit pas l’identité ni la présence réelle.
+                J’accepte l’envoi de l’image de ma CNI puis d’images de mon
+                visage capturées environ toutes les 1,2 seconde à l’API
+                SkillWokz pendant ce défi, afin d’actualiser un score de
+                similarité. Je comprends que les images ne sont pas enregistrées
+                dans le dossier, que le vecteur de référence est gardé
+                temporairement en mémoire, et que ce prototype ne garantit pas
+                mon identité ni une présence réelle.
               </span>
             </label>
 
             {stage === "capturing" ? (
-              <div className="space-y-3 rounded-md border border-[#dce2dc] bg-[#f7f7f3] p-3">
-                <p className="text-sm font-semibold text-[#26392d]">
-                  Capture {captureSteps.indexOf(step ?? "center") + 1} sur 3
-                </p>
-                <p className="text-sm text-[#4f5c53]">{instruction}</p>
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  muted
-                  playsInline
-                  aria-label="Aperçu de la caméra"
-                  className="mx-auto max-h-80 w-full rounded-md bg-black object-contain"
-                />
-                <Button
-                  type="button"
-                  onClick={captureFrame}
-                  className="min-h-11 w-full rounded-md bg-[#087a49] text-white hover:bg-[#06663d]"
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2 rounded-md border border-[#dce2dc] bg-[#f7f7f3] p-3">
+                  <p className="text-sm font-semibold text-[#26392d]">
+                    Capture caméra en direct
+                  </p>
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    muted
+                    playsInline
+                    aria-label="Aperçu en direct de la caméra"
+                    className="h-64 w-full rounded-md bg-black object-contain"
+                  />
+                  <p className="text-sm text-[#4f5c53]">{instruction}</p>
+                  <p aria-live="polite" className="text-xs text-[#657168]">
+                    Capture automatique dans {captureCountdown}…
+                  </p>
+                  <div
+                    role="progressbar"
+                    aria-label="Progression avant capture automatique"
+                    aria-valuemin={0}
+                    aria-valuemax={3}
+                    aria-valuenow={3 - captureCountdown}
+                    className="h-1.5 overflow-hidden rounded-full bg-[#dfe8e0]"
+                  >
+                    <div
+                      className="h-full rounded-full bg-[#087a49] transition-[width] duration-1000"
+                      style={{
+                        width: `${((3 - captureCountdown) / 3) * 100}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+                <div
+                  aria-live="polite"
+                  className="space-y-3 rounded-md border border-[#dce2dc] p-4"
                 >
-                  <Camera aria-hidden="true" />
-                  Capturer
-                </Button>
-              </div>
-            ) : null}
-
-            {stage === "ready" ? (
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <Button
-                  type="button"
-                  onClick={evaluateCapture}
-                  className="min-h-11 w-full rounded-md bg-[#087a49] text-white hover:bg-[#06663d] sm:w-auto"
-                >
-                  Analyser les captures
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={resetCapture}
-                  className="min-h-11 w-full sm:w-auto"
-                >
-                  Recommencer le défi
-                </Button>
+                  <div>
+                    <p className="text-sm font-semibold text-[#26392d]">
+                      Comparaison actualisée par l’API
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-[#657168]">
+                      Le score compare un instantané webcam au portrait de
+                      référence. Il ne prouve pas une présence réelle.
+                    </p>
+                  </div>
+                  {livePreview?.faceDetected &&
+                  livePreview.faceSimilarity !== null ? (
+                    <>
+                      <p className="text-2xl font-semibold tabular-nums text-[#087a49]">
+                        {livePreview.faceSimilarity.toFixed(3)}
+                      </p>
+                      <p className="text-sm text-[#4f5c53]">
+                        {livePreview.faceMatchSignal
+                          ? "Similarité au-dessus du seuil expérimental"
+                          : "Similarité sous le seuil expérimental"}
+                      </p>
+                      <div
+                        role="progressbar"
+                        aria-label="Score de similarité faciale instantané, non décisionnel"
+                        aria-valuemin={0}
+                        aria-valuemax={1}
+                        aria-valuenow={Math.max(
+                          0,
+                          Math.min(1, livePreview.faceSimilarity),
+                        )}
+                        className="h-2 overflow-hidden rounded-full bg-[#e6ebe7]"
+                      >
+                        <div
+                          className="h-full rounded-full bg-[#20bb61] transition-[width]"
+                          style={{
+                            width: `${Math.max(0, Math.min(1, livePreview.faceSimilarity)) * 100}%`,
+                          }}
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-sm text-[#657168]">
+                      {livePreview
+                        ? "Aucun visage unique détecté sur le dernier instantané."
+                        : "En attente de la première analyse caméra…"}
+                    </p>
+                  )}
+                  <p className="text-xs text-[#657168]">
+                    Étape {captureSteps.indexOf(step ?? "center") + 1} sur 3 ·
+                    mise à jour toutes les 1,2 seconde environ
+                  </p>
+                </div>
               </div>
             ) : null}
 
@@ -426,12 +773,11 @@ export function OpenSourceIdentityVerification({
             ) : null}
 
             {stage !== "capturing" &&
-            stage !== "ready" &&
             stage !== "evaluating" &&
             stage !== "completed" ? (
               <Button
                 type="button"
-                disabled={!document || !consent || !enabled || stage === "starting"}
+                disabled={!identityDocument || !consent || !enabled || stage === "starting"}
                 onClick={beginCapture}
                 className="min-h-11 w-full rounded-md bg-[#087a49] text-white hover:bg-[#06663d] sm:w-auto"
               >
@@ -442,7 +788,7 @@ export function OpenSourceIdentityVerification({
                 )}
                 {stage === "starting"
                   ? "Préparation…"
-                  : "Démarrer le défi de présence"}
+                  : "Démarrer le défi de mouvements"}
               </Button>
             ) : null}
           </>

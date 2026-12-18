@@ -14,6 +14,7 @@ import {
   CvUploader,
   IdentityDocumentUploader,
 } from "@/components/espace/cv-uploader";
+import { OpenSourceIdentityVerification } from "@/components/espace/open-source-identity-verification";
 import {
   Card,
   CardContent,
@@ -23,6 +24,11 @@ import {
 } from "@/components/ui/card";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import {
+  getLocalBiometricStatus,
+  IdentifySyncError,
+  type LocalBiometricStatus,
+} from "@/lib/skillwokz-identify";
 import {
   beneficiaryCv,
   beneficiaryIdentityDocument,
@@ -67,6 +73,26 @@ export default async function BeneficiaryDossierPage() {
     .from(beneficiaryIdentityDocument)
     .where(eq(beneficiaryIdentityDocument.userId, session.user.id))
     .limit(1);
+
+  let localBiometricStatus: LocalBiometricStatus | null = null;
+  let localBiometricConfigurationUnavailable = false;
+  if (
+    process.env.NODE_ENV === "development" &&
+    process.env.OPEN_SOURCE_BIOMETRIC_PILOT === "true"
+  ) {
+    try {
+      localBiometricStatus = await getLocalBiometricStatus();
+    } catch (error) {
+      if (!(error instanceof IdentifySyncError)) {
+        throw error;
+      }
+      localBiometricConfigurationUnavailable = true;
+      console.error("Could not load local biometric pilot status.", {
+        reason: error.reason,
+        statusCode: error.statusCode,
+      });
+    }
+  }
 
   const targetRole =
     profile.data.targetRole === "Autre"
@@ -298,10 +324,10 @@ export default async function BeneficiaryDossierPage() {
                 l’identité ni l’éligibilité à un dispositif FNE.
               </p>
               <Link
-                href={workspacePaths.beneficiaryVerifications}
+                href={workspacePaths.beneficiaryIdentityVerification}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#111111] px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d]"
               >
-                Continuer mon parcours
+                Vérifier mon identité
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </CardContent>
@@ -316,6 +342,38 @@ export default async function BeneficiaryDossierPage() {
           </p>
         </aside>
       </div>
+
+      <section
+        id="identity-verification"
+        className="scroll-mt-24 space-y-3"
+        aria-labelledby="identity-verification-title"
+      >
+        <header className="space-y-1">
+          <p className="text-sm font-semibold tracking-wide text-[#087a49]">
+            ÉTAPE 1 · VÉRIFICATION EXPÉRIMENTALE
+          </p>
+          <h2
+            id="identity-verification-title"
+            className="text-xl font-semibold tracking-tight text-[#17231b] sm:text-2xl"
+          >
+            Vérification d’identité
+          </h2>
+          <p className="max-w-2xl text-sm leading-6 text-[#5b665e]">
+            Cette expérience de développement compare le portrait de ta pièce
+            à une capture caméra et analyse un défi de mouvements. Elle ne
+            confirme pas ton identité et n’est pas un contrôle anti-fraude
+            certifié.
+          </p>
+        </header>
+        <OpenSourceIdentityVerification
+          enabled={localBiometricStatus?.enabled ?? false}
+          unavailableReason={
+            localBiometricConfigurationUnavailable
+              ? "configuration"
+              : localBiometricStatus?.reason ?? "disabled"
+          }
+        />
+      </section>
     </main>
   );
 }
