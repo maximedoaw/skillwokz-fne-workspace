@@ -243,10 +243,13 @@ caméra JPEG, envoyés environ toutes les 1,2 seconde. L’interface capture
 automatiquement les trois positions du défi. Ce fonctionnement est quasi temps
 réel par images fixes, pas un flux vidéo. Le vecteur est supprimé à l’arrêt ou
 à expiration du défi (au plus trois minutes). Les images de référence et les
-captures sont envoyées à l’API SkillWokz; aucun enregistrement métier n’est
+captures sont envoyées à l’API SkillWokz. Avant le défi caméra, une photo
+supplémentaire JPG/PNG peut être comparée au portrait extrait, après un
+consentement distinct; ce contrôle statique ne teste pas la présence réelle et
+ne qualifie pas à lui seul un faux positif. Aucun enregistrement métier n’est
 créé, mais des buffers temporaires de requête peuvent être utilisés pendant le
-traitement. Une case de consentement explicite est requise. Le service est
-désactivé par défaut, limité à
+traitement. Des consentements explicites sont requis. Le service est désactivé
+par défaut, limité à
 `APP_ENV=development` et doit également être activé par le portail FNE.
 
 Le défi de mouvement est une **preuve de concept**, pas un contrôle anti-spoof

@@ -26,7 +26,10 @@ export async function POST(request: Request) {
 
   const contentLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > maxRequestBytes) {
-    return Response.json({ error: "Le fichier transmis est trop volumineux." }, { status: 413 });
+    return Response.json(
+      { error: "Le fichier transmis est trop volumineux." },
+      { status: 413 },
+    );
   }
 
   const candidateId = await getBeneficiaryCandidateId();
@@ -38,12 +41,18 @@ export async function POST(request: Request) {
   try {
     submitted = await request.formData();
   } catch {
-    return Response.json({ error: "Données d’aperçu invalides." }, { status: 400 });
+    return Response.json(
+      { error: "Données d’aperçu invalides." },
+      { status: 400 },
+    );
   }
 
   const action = submitted.get("action");
   const challengeToken = submitted.get("challengeToken");
-  const consentGrantedAt = submitted.get("consentGrantedAt");
+  const consentGrantedAt =
+    action === "photo"
+      ? submitted.get("photoConsentGrantedAt")
+      : submitted.get("consentGrantedAt");
   if (
     typeof challengeToken !== "string" ||
     typeof consentGrantedAt !== "string" ||
@@ -82,8 +91,8 @@ export async function POST(request: Request) {
       });
     }
 
-    if (action === "frame") {
-      const frame = submitted.get("frame");
+    if (action === "frame" || action === "photo") {
+      const frame = submitted.get(action === "photo" ? "photo" : "frame");
       if (
         !(frame instanceof File) ||
         !["image/jpeg", "image/png"].includes(frame.type) ||
@@ -91,7 +100,12 @@ export async function POST(request: Request) {
         frame.size > maxFrameBytes
       ) {
         return Response.json(
-          { error: "La capture caméra est invalide ou trop volumineuse." },
+          {
+            error:
+              action === "photo"
+                ? "Choisis une photo JPG ou PNG de 2 Mo maximum."
+                : "La capture caméra est invalide ou trop volumineuse.",
+          },
           { status: 422 },
         );
       }
@@ -112,7 +126,9 @@ export async function POST(request: Request) {
         {
           error:
             error.statusCode === 422
-              ? "Le visage ou la pièce est difficile à analyser. Vérifie le cadrage et recommence."
+              ? action === "photo"
+                ? "La photo ou le défi n’a pas pu être analysé. Réextrais le portrait et réessaie."
+                : "Le visage ou la pièce est difficile à analyser. Vérifie le cadrage et recommence."
               : "Le service d’analyse en direct est indisponible.",
         },
         { status: error.statusCode ?? 503 },
@@ -121,7 +137,10 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  return Response.json({ error: "Action d’aperçu non prise en charge." }, { status: 400 });
+  return Response.json(
+    { error: "Action d’aperçu non prise en charge." },
+    { status: 400 },
+  );
 }
 
 export async function DELETE(request: Request) {
@@ -141,11 +160,17 @@ export async function DELETE(request: Request) {
   try {
     submitted = await request.formData();
   } catch {
-    return Response.json({ error: "Données de fin d’aperçu invalides." }, { status: 400 });
+    return Response.json(
+      { error: "Données de fin d’aperçu invalides." },
+      { status: 400 },
+    );
   }
   const challengeToken = submitted.get("challengeToken");
   if (typeof challengeToken !== "string") {
-    return Response.json({ error: "Le défi de capture est manquant." }, { status: 422 });
+    return Response.json(
+      { error: "Le défi de capture est manquant." },
+      { status: 422 },
+    );
   }
 
   const apiForm = new FormData();

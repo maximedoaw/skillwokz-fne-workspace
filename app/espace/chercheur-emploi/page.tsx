@@ -248,8 +248,8 @@ export default async function BeneficiaryDossierPage() {
                 <p className="text-sm leading-5 text-[#5b665e]">
                   Le dépôt est facultatif tant que l’équipe FNE ne te l’a pas
                   demandé. Si le recto et le verso sont requis, regroupe-les
-                  dans un seul PDF. Le téléversement ne vérifie pas ton identité
-                  automatiquement.
+                  dans un seul PDF. Le téléversement seul ne vérifie pas ton
+                  identité.
                 </p>
                 <IdentityDocumentUploader
                   currentDocument={
@@ -259,6 +259,14 @@ export default async function BeneficiaryDossierPage() {
                           uploadedAt: identityDocument.uploadedAt.toISOString(),
                         }
                       : null
+                  }
+                />
+                <OpenSourceIdentityVerification
+                  enabled={localBiometricStatus?.enabled ?? false}
+                  unavailableReason={
+                    localBiometricConfigurationUnavailable
+                      ? "configuration"
+                      : localBiometricStatus?.reason ?? "disabled"
                   }
                 />
               </div>
@@ -343,37 +351,6 @@ export default async function BeneficiaryDossierPage() {
         </aside>
       </div>
 
-      <section
-        id="identity-verification"
-        className="scroll-mt-24 space-y-3"
-        aria-labelledby="identity-verification-title"
-      >
-        <header className="space-y-1">
-          <p className="text-sm font-semibold tracking-wide text-[#087a49]">
-            ÉTAPE 1 · VÉRIFICATION EXPÉRIMENTALE
-          </p>
-          <h2
-            id="identity-verification-title"
-            className="text-xl font-semibold tracking-tight text-[#17231b] sm:text-2xl"
-          >
-            Vérification d’identité
-          </h2>
-          <p className="max-w-2xl text-sm leading-6 text-[#5b665e]">
-            Cette expérience de développement compare le portrait de ta pièce
-            à une capture caméra et analyse un défi de mouvements. Elle ne
-            confirme pas ton identité et n’est pas un contrôle anti-fraude
-            certifié.
-          </p>
-        </header>
-        <OpenSourceIdentityVerification
-          enabled={localBiometricStatus?.enabled ?? false}
-          unavailableReason={
-            localBiometricConfigurationUnavailable
-              ? "configuration"
-              : localBiometricStatus?.reason ?? "disabled"
-          }
-        />
-      </section>
     </main>
   );
 }

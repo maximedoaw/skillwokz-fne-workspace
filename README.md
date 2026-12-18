@@ -112,9 +112,12 @@ d’une image CNI, l’API extrait son portrait avec SFace et renvoie un recadra
 pour l’aperçu. Une webcam affiche le visage en regard; des instantanés JPEG
 successifs, espacés d’environ 1,2 seconde, sont comparés au portrait et
 l’interface capture automatiquement les trois étapes d’un défi de mouvements.
-Il s’agit d’une comparaison quasi temps réel par images fixes, pas d’un flux
-vidéo ni d’une détection anti-spoof certifiée : une vidéo préparée peut tromper
-le défi.
+Avant le défi, une autre photo JPG/PNG peut être envoyée séparément avec un
+consentement dédié pour comparer sa similarité au portrait CNI. Ce test
+statique ne mesure pas le liveness et ne permet pas, seul, de conclure à un
+faux positif. Il s’agit d’une comparaison quasi temps réel par images fixes,
+pas d’un flux vidéo ni d’une détection anti-spoof certifiée : une vidéo
+préparée peut tromper le défi.
 
 Pour l’essayer, installer les dépendances de
 `skillwokz-intelligence-platform/api/requirements.txt`, télécharger les modèles
@@ -122,13 +125,13 @@ avec `python scripts\download_biometric_models.py` depuis le dossier `api`,
 puis définir `IDENTIFY_LOCAL_BIOMETRIC_ENABLED=true` dans `api/.env` et
 `OPEN_SOURCE_BIOMETRIC_PILOT=true` dans `.env.local` de FNE. Les deux
 applications doivent être en mode développement. Seuls des fichiers choisis
-pour ce test et les instantanés périodiques transitent par la Gateway; le
-vecteur facial de référence reste en mémoire du processus pendant le défi (au
-plus trois minutes), puis est supprimé à l’arrêt ou à expiration. Aucun
-enregistrement métier n’est créé. Des buffers temporaires de requête peuvent
-toutefois être utilisés pendant le traitement. Les captures finales restent
-soumises à une revue humaine; le prototype ne décide jamais de valider ou
-rejeter un dossier.
+pour ce test, la photo de comparaison explicitement consentie et les
+instantanés périodiques transitent par la Gateway; le vecteur facial de
+référence reste en mémoire du processus pendant le défi (au plus trois
+minutes), puis est supprimé à l’arrêt ou à expiration. Aucun enregistrement
+métier n’est créé. Des buffers temporaires de requête peuvent toutefois être
+utilisés pendant le traitement. Les captures finales restent soumises à une
+revue humaine; le prototype ne décide jamais de valider ou rejeter un dossier.
 La protection anti-rejeu du défi repose sur une mémoire locale au processus;
 ce prototype n’est donc pas adapté à une API multi-worker ou multi-instance.
 N’utiliser que des images fictives ou explicitement consenties : le stockage
