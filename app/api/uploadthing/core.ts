@@ -4,17 +4,11 @@ import { UTApi, UploadThingError } from "uploadthing/server";
 
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import {
-  beneficiaryCv,
-  beneficiaryIdentityDocument,
-  onboardingProfile,
-} from "@/lib/db/schema";
+import { beneficiaryCv, onboardingProfile } from "@/lib/db/schema";
 import { isOnboardingComplete } from "@/lib/onboarding";
 import { syncIdentifyDocument } from "@/lib/skillwokz-identify";
 
 const upload = createUploadthing();
-const identityUploadAcl =
-  process.env.NODE_ENV === "production" ? { acl: "private" as const } : {};
 
 async function requireBeneficiaryUserId(requestHeaders: Headers) {
   const session = await auth.api.getSession({ headers: requestHeaders });
@@ -117,71 +111,6 @@ export const uploadRouter = {
       const identifySyncWarning = await syncIdentifyDocument({
         candidateId: metadata.userId,
         documentType: "CV",
-        fileKey: file.key,
-        fileName: file.name,
-        fileSize: file.size,
-      });
-      const cleanupWarning = await deletePreviousFile(
-        previousFile?.fileKey,
-        file.key,
-        metadata.userId,
-      );
-
-      return { fileName: file.name, cleanupWarning, identifySyncWarning };
-    }),
-  identityUploader: upload(
-    {
-      pdf: {
-        maxFileSize: "8MB",
-        maxFileCount: 1,
-        ...identityUploadAcl,
-      },
-      "image/jpeg": {
-        maxFileSize: "8MB",
-        maxFileCount: 1,
-        ...identityUploadAcl,
-      },
-      "image/png": {
-        maxFileSize: "8MB",
-        maxFileCount: 1,
-        ...identityUploadAcl,
-      },
-    },
-    { awaitServerData: true },
-  )
-    .middleware(async ({ req }) => ({
-      userId: await requireBeneficiaryUserId(req.headers),
-    }))
-    .onUploadComplete(async ({ metadata, file }) => {
-      const [previousFile] = await db
-        .select({ fileKey: beneficiaryIdentityDocument.fileKey })
-        .from(beneficiaryIdentityDocument)
-        .where(eq(beneficiaryIdentityDocument.userId, metadata.userId))
-        .limit(1);
-
-      await db
-        .insert(beneficiaryIdentityDocument)
-        .values({
-          userId: metadata.userId,
-          fileKey: file.key,
-          fileUrl: file.ufsUrl,
-          fileName: file.name,
-          fileSize: file.size,
-        })
-        .onConflictDoUpdate({
-          target: beneficiaryIdentityDocument.userId,
-          set: {
-            fileKey: file.key,
-            fileUrl: file.ufsUrl,
-            fileName: file.name,
-            fileSize: file.size,
-            uploadedAt: new Date(),
-          },
-        });
-
-      const identifySyncWarning = await syncIdentifyDocument({
-        candidateId: metadata.userId,
-        documentType: "NATIONAL_ID",
         fileKey: file.key,
         fileName: file.name,
         fileSize: file.size,

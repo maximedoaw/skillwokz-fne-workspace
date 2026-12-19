@@ -29,7 +29,6 @@ type Props = {
 };
 
 const maxIdentityDocumentBytes = 8 * 1024 * 1024;
-const maxComparisonPhotoBytes = 2 * 1024 * 1024;
 const allowedIdentityDocumentTypes = new Set([
   "image/jpeg",
   "image/png",
@@ -48,21 +47,9 @@ export function OpenSourceIdentityVerification({
 }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const captureFrameRef = useRef<() => Promise<void>>(async () => undefined);
-  const comparisonPhotoInputRef = useRef<HTMLInputElement>(null);
   const previewCleanupTimeoutRef = useRef(new Map<string, number>());
   const [identityDocument, setIdentityDocument] = useState<File | null>(null);
   const [identityDocumentPreviewUrl, setIdentityDocumentPreviewUrl] = useState<
-    string | null
-  >(null);
-  const [comparisonPhoto, setComparisonPhoto] = useState<File | null>(null);
-  const [comparisonPhotoPreviewUrl, setComparisonPhotoPreviewUrl] = useState<
-    string | null
-  >(null);
-  const [photoConsentAt, setPhotoConsentAt] = useState<string | null>(null);
-  const [photoComparison, setPhotoComparison] =
-    useState<LocalBiometricPreviewFrame | null>(null);
-  const [isComparingPhoto, setIsComparingPhoto] = useState(false);
-  const [photoComparisonError, setPhotoComparisonError] = useState<
     string | null
   >(null);
   const [consent, setConsent] = useState(false);
@@ -106,14 +93,6 @@ export function OpenSourceIdentityVerification({
       }
     };
   }, [identityDocumentPreviewUrl]);
-
-  useEffect(() => {
-    return () => {
-      if (comparisonPhotoPreviewUrl) {
-        URL.revokeObjectURL(comparisonPhotoPreviewUrl);
-      }
-    };
-  }, [comparisonPhotoPreviewUrl]);
 
   useEffect(() => {
     if (stage !== "capturing" || !step) {
@@ -243,8 +222,6 @@ export function OpenSourceIdentityVerification({
     setCaptureCountdown(3);
     setReferenceFacePreview(null);
     setLivePreview(null);
-    setPhotoComparison(null);
-    setPhotoComparisonError(null);
     stopCamera();
 
     try {
@@ -284,7 +261,7 @@ export function OpenSourceIdentityVerification({
       setReferenceFacePreview(previewData.referenceFacePreview);
       setStage("prepared");
       setMessage(
-        "Portrait extrait. Tu peux tester une photo, puis lancer le défi caméra.",
+        "Portrait extrait. Tu peux maintenant commencer le défi de vivacité.",
       );
     } catch (error) {
       setChallenge(null);
@@ -342,55 +319,6 @@ export function OpenSourceIdentityVerification({
           ? error.message
           : "Impossible d’accéder à la caméra. Vérifie les autorisations du navigateur.",
       );
-    }
-  }
-
-  async function compareUploadedPhoto() {
-    if (
-      !comparisonPhoto ||
-      !photoConsentAt ||
-      !challenge ||
-      !enabled ||
-      stage !== "prepared" ||
-      isComparingPhoto
-    ) {
-      return;
-    }
-
-    setIsComparingPhoto(true);
-    setPhotoComparisonError(null);
-    setPhotoComparison(null);
-
-    try {
-      const formData = new FormData();
-      formData.set("action", "photo");
-      formData.set("photo", comparisonPhoto, comparisonPhoto.name);
-      formData.set("challengeToken", challenge.token);
-      formData.set("photoConsentGrantedAt", photoConsentAt);
-
-      const response = await fetch("/api/identify/local-biometric/preview", {
-        method: "POST",
-        body: formData,
-        cache: "no-store",
-      });
-      const body = (await response.json()) as
-        LocalBiometricPreviewFrame | { error?: string };
-      if (!response.ok || !("faceDetected" in body)) {
-        throw new Error(
-          "error" in body
-            ? body.error
-            : "La comparaison de la photo n’a pas abouti.",
-        );
-      }
-      setPhotoComparison(body);
-    } catch (error) {
-      setPhotoComparisonError(
-        error instanceof Error
-          ? error.message
-          : "La comparaison de la photo est momentanément indisponible.",
-      );
-    } finally {
-      setIsComparingPhoto(false);
     }
   }
 
@@ -507,14 +435,6 @@ export function OpenSourceIdentityVerification({
     setResult(null);
     setReferenceFacePreview(null);
     setLivePreview(null);
-    setComparisonPhoto(null);
-    setComparisonPhotoPreviewUrl(null);
-    setPhotoConsentAt(null);
-    setPhotoComparison(null);
-    setPhotoComparisonError(null);
-    if (comparisonPhotoInputRef.current) {
-      comparisonPhotoInputRef.current.value = "";
-    }
     setStage("idle");
     setMessage(null);
   }
@@ -527,7 +447,7 @@ export function OpenSourceIdentityVerification({
         </span>
         <div className="space-y-1">
           <CardTitle className="text-lg font-semibold text-[#22372a]">
-            Prototype : comparaison faciale et défi interactif
+            Prototype : comparaison faciale et défi de vivacité
           </CardTitle>
           <p className="text-sm leading-5 text-[#657168]">
             Un modèle open source compare le portrait de ta CNI à une capture,
@@ -560,12 +480,8 @@ export function OpenSourceIdentityVerification({
             </li>
             <li>Accepte le traitement et extrais le portrait de référence.</li>
             <li>
-              Facultatif : compare une autre photo avec un consentement
-              distinct.
-            </li>
-            <li>
-              Autorise ensuite la caméra : les captures du défi s’enchaînent
-              automatiquement.
+              Autorise ensuite la caméra et suis les consignes du défi de
+              vivacité; les captures s’enchaînent automatiquement.
             </li>
             <li>
               Observe les scores techniques; ils ne constituent pas une
@@ -675,8 +591,7 @@ export function OpenSourceIdentityVerification({
                 disabled={
                   stage === "starting" ||
                   stage === "capturing" ||
-                  stage === "evaluating" ||
-                  isComparingPhoto
+                  stage === "evaluating"
                 }
                 className="min-h-11 rounded-md border border-[#dce2dc] bg-white p-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-[#edfaf1] file:px-3 file:py-1.5 file:font-semibold file:text-[#087a49] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d]"
               />
@@ -753,172 +668,20 @@ export function OpenSourceIdentityVerification({
                 disabled={
                   stage === "starting" ||
                   stage === "capturing" ||
-                  stage === "evaluating" ||
-                  isComparingPhoto
+                  stage === "evaluating"
                 }
                 className="mt-1"
               />
               <span>
                 J’accepte l’envoi de l’image de ma CNI puis d’images de mon
                 visage capturées environ toutes les 1,2 seconde à l’API
-                SkillWokz pendant ce défi, afin d’actualiser un score de
-                similarité. Je comprends que les images ne sont pas enregistrées
-                dans le dossier, que le vecteur de référence est gardé
-                temporairement en mémoire, et que ce prototype ne garantit pas
-                mon identité ni une présence réelle.
+                SkillWokz pour la comparaison faciale et le défi de vivacité. Je
+                comprends que les images ne sont pas enregistrées dans le
+                dossier, que le vecteur de référence est gardé temporairement en
+                mémoire, et que ce prototype ne prouve pas mon identité ni une
+                présence réelle.
               </span>
             </label>
-
-            {stage === "prepared" ? (
-              <section
-                aria-labelledby="comparison-photo-title"
-                className="space-y-3 rounded-md border border-[#dce2dc] bg-[#f7f7f3] p-4"
-              >
-                <div>
-                  <h3
-                    id="comparison-photo-title"
-                    className="text-sm font-semibold text-[#26392d]"
-                  >
-                    Test facultatif avec une autre photo
-                  </h3>
-                  <p className="mt-1 text-xs leading-5 text-[#657168]">
-                    Cette comparaison teste uniquement la similarité statique
-                    entre deux visages. Elle ne teste pas le liveness et ne
-                    permet pas, à elle seule, de conclure à un faux positif.
-                    Utilise une photo de test ou une photo pour laquelle tu as
-                    l’autorisation.
-                  </p>
-                </div>
-                <label className="grid gap-2 text-sm font-medium text-[#36463a]">
-                  Photo à comparer avec le portrait de la CNI
-                  <input
-                    ref={comparisonPhotoInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,.jpg,.jpeg,.png"
-                    disabled={stage !== "prepared" || isComparingPhoto}
-                    onChange={(event) => {
-                      const selectedFile =
-                        event.currentTarget.files?.[0] ?? null;
-                      setPhotoConsentAt(null);
-                      setPhotoComparison(null);
-                      setPhotoComparisonError(null);
-                      setComparisonPhoto(null);
-                      setComparisonPhotoPreviewUrl(null);
-                      if (!selectedFile) {
-                        return;
-                      }
-                      if (
-                        !["image/jpeg", "image/png"].includes(
-                          selectedFile.type,
-                        ) ||
-                        selectedFile.size === 0 ||
-                        selectedFile.size > maxComparisonPhotoBytes
-                      ) {
-                        setPhotoComparisonError(
-                          "Choisis une photo JPG ou PNG de 2 Mo maximum.",
-                        );
-                        return;
-                      }
-                      setComparisonPhoto(selectedFile);
-                      setComparisonPhotoPreviewUrl(
-                        URL.createObjectURL(selectedFile),
-                      );
-                    }}
-                    className="min-h-11 rounded-md border border-[#dce2dc] bg-white p-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-[#edfaf1] file:px-3 file:py-1.5 file:font-semibold file:text-[#087a49] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d]"
-                  />
-                  <span className="font-normal text-[#657168]">
-                    JPG ou PNG, 2 Mo maximum. La photo est envoyée seulement
-                    après ton consentement dédié et le clic de comparaison.
-                  </span>
-                </label>
-
-                {comparisonPhoto && comparisonPhotoPreviewUrl ? (
-                  <Image
-                    src={comparisonPhotoPreviewUrl}
-                    alt="Aperçu local de la photo de comparaison"
-                    width={480}
-                    height={360}
-                    unoptimized
-                    className="h-48 w-full rounded-md border border-[#dce2dc] bg-white object-contain"
-                  />
-                ) : null}
-
-                <label className="flex cursor-pointer items-start gap-3 rounded-md border border-[#dce2dc] bg-white p-3 text-sm leading-5 text-[#36463a]">
-                  <Checkbox
-                    checked={photoConsentAt !== null}
-                    onCheckedChange={(checked) => {
-                      setPhotoConsentAt(
-                        checked === true ? new Date().toISOString() : null,
-                      );
-                      setPhotoComparison(null);
-                    }}
-                    disabled={!comparisonPhoto || isComparingPhoto}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    J’autorise l’envoi ponctuel de cette photo à l’API SkillWokz
-                    pour cette comparaison, sans enregistrement dans mon
-                    dossier.
-                  </span>
-                </label>
-
-                <Button
-                  type="button"
-                  onClick={compareUploadedPhoto}
-                  disabled={
-                    !comparisonPhoto ||
-                    !photoConsentAt ||
-                    isComparingPhoto ||
-                    !challenge
-                  }
-                  className="min-h-11 w-full rounded-md bg-[#087a49] text-white hover:bg-[#06663d] sm:w-auto"
-                >
-                  {isComparingPhoto ? (
-                    <LoaderCircle className="animate-spin" aria-hidden="true" />
-                  ) : null}
-                  {isComparingPhoto
-                    ? "Comparaison…"
-                    : "Comparer avec le portrait CNI"}
-                </Button>
-
-                {photoComparisonError ? (
-                  <StatusMessage>{photoComparisonError}</StatusMessage>
-                ) : null}
-                {photoComparison ? (
-                  <div
-                    role="status"
-                    className="rounded-md border border-[#dce2dc] bg-white p-3 text-sm text-[#4f5c53]"
-                  >
-                    {photoComparison.faceDetected &&
-                    photoComparison.faceSimilarity !== null ? (
-                      <>
-                        <p className="font-semibold text-[#26392d]">
-                          Score de similarité :{" "}
-                          {photoComparison.faceSimilarity.toFixed(3)}
-                        </p>
-                        <p className="mt-1">
-                          Seuil expérimental :{" "}
-                          {photoComparison.configuredThreshold.toFixed(3)} ·{" "}
-                          {photoComparison.faceMatchSignal
-                            ? "au-dessus du seuil"
-                            : "sous le seuil"}
-                        </p>
-                      </>
-                    ) : (
-                      <p>
-                        Aucun visage unique n’a été détecté dans cette photo;
-                        aucun score n’est disponible.
-                      </p>
-                    )}
-                    <p className="mt-2 text-xs leading-5 text-[#657168]">
-                      Un score au-dessus du seuil n’est pas une preuve
-                      d’identité ni une décision de faux positif. Le résultat
-                      doit être interprété comme un signal expérimental.
-                    </p>
-                  </div>
-                ) : null}
-              </section>
-            ) : null}
 
             {stage === "capturing" ? (
               <div className="grid gap-3 sm:grid-cols-2">
@@ -1090,12 +853,11 @@ export function OpenSourceIdentityVerification({
                   className="min-h-11 w-full rounded-md bg-[#087a49] text-white hover:bg-[#06663d] sm:w-auto"
                 >
                   <VideoOff aria-hidden="true" />
-                  Démarrer le défi de mouvements
+                  Démarrer le défi de vivacité
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={isComparingPhoto}
                   onClick={prepareReference}
                   className="min-h-11 w-full sm:w-auto"
                 >

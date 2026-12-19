@@ -12,6 +12,7 @@ import { useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import { workspacePaths } from "@/lib/routes";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 
 const journeySteps = [
   {
@@ -22,7 +23,7 @@ const journeySteps = [
   },
   {
     id: "diagnostic",
-    title: "Diagnostic avec Suzan",
+    title: "Diagnostic avec Sybil",
     description: "Compétences et objectifs",
     href: workspacePaths.beneficiaryDiagnostic,
   },
@@ -55,6 +56,7 @@ const workspaceLinks = [
 export function WorkspaceHeader({ userName }: { userName: string }) {
   const router = useRouter();
   const pathname = usePathname();
+  const isDiagnosticPage = pathname === workspacePaths.beneficiaryDiagnostic;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [error, setError] = useState("");
@@ -84,7 +86,11 @@ export function WorkspaceHeader({ userName }: { userName: string }) {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#e2e8e3] bg-white/95 backdrop-blur">
+    <header
+      className={`sticky top-0 z-30 border-b border-[#e2e8e3] bg-white/95 backdrop-blur ${
+        isDiagnosticPage ? "hidden lg:block" : ""
+      }`}
+    >
       <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href={workspacePaths.beneficiary}
@@ -272,5 +278,25 @@ export function WorkspaceStepper() {
         })}
       </ol>
     </nav>
+  );
+}
+
+export function WorkspaceStepperCard() {
+  const segment = useSelectedLayoutSegment();
+  const isDiagnosticPage = segment === "diagnostic";
+
+  return (
+    <Card
+      className={`gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0 ${
+        isDiagnosticPage ? "hidden lg:block" : ""
+      }`}
+    >
+      <CardHeader className="hidden border-b border-[#e8ece8] px-4 py-4 lg:grid">
+        <CardTitle className="text-xs font-semibold tracking-[0.12em] text-[#626b64] uppercase">
+          Mon parcours FNE
+        </CardTitle>
+      </CardHeader>
+      <WorkspaceStepper />
+    </Card>
   );
 }

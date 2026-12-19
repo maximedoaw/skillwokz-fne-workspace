@@ -12,16 +12,17 @@ import {
 import type { ReactNode } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BeneficiaryDiagnostic } from "@/components/espace/beneficiary-diagnostic";
 import { workspacePaths } from "@/lib/routes";
 
 const sections = {
   diagnostic: {
     step: "ÉTAPE 2 SUR 5",
-    title: "Préparer mon diagnostic avec Suzan",
+    title: "Préparer mon diagnostic avec Sybil",
     description:
-      "Le diagnostic doit aider à faire le point sur ton parcours, tes compétences et tes objectifs professionnels, puis à préparer une synthèse pour ton accompagnement.",
+      "Fais le point sur ton parcours, tes compétences et tes objectifs professionnels avant de préparer une synthèse pour ton accompagnement.",
     status:
-      "L’entretien avec Suzan et la génération du diagnostic ne sont pas encore disponibles dans cet espace. Tu peux déjà vérifier ton dossier et ajouter ton CV.",
+      "Le chat et la voix sont connectés à l’API SkillWokz. La conversation reste temporaire et la synthèse n’est pas encore enregistrée dans ton dossier.",
     icon: MessageCircle,
     previous: {
       label: "Revoir mon dossier et la vérification",
@@ -127,6 +128,9 @@ export default async function BeneficiarySectionPage({
   const { section } = await params;
   if (section === "verifications") {
     redirect(workspacePaths.beneficiaryIdentityVerification);
+  }
+  if (section === "diagnostic") {
+    return <BeneficiaryDiagnostic />;
   }
   const content = Object.entries(sections).find(
     ([key]) => key === section,

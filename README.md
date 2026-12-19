@@ -62,11 +62,18 @@ FNE. Les décisions de dossier et les habilitations restent hors de ce parcours.
 ### Espace chercheur d’emploi et dépôt du CV
 
 Après l’onboarding, le parcours chercheur d’emploi reste dans un espace protégé
-sous `/espace/chercheur-emploi`. La navigation interne couvre le dossier, les
-le diagnostic avec Suzan, la validation par un agent FNE, les propositions et
-le suivi. Les contrôles d’identité font partie de la constitution du dossier.
-Les pages qui attendent encore une intégration l’indiquent explicitement et ne
-prétendent pas avoir exécuté de vérification ou de recommandation.
+sous `/espace/chercheur-emploi`. La navigation interne couvre le dossier, le
+diagnostic avec Sybil, la validation par un agent FNE, les propositions et
+le suivi. L’étape de diagnostic propose un chat REST et un échange vocal
+temps réel via le client Pipecat, sans importer le SDK SkillWokz. Les routes
+serveur FNE protègent la clé API existante et vérifient la session du
+bénéficiaire. Le mode visio affiche uniquement un aperçu caméra local : seul
+le microphone est transmis au service vocal. La conversation est actuellement
+conservée en mémoire par l’API et peut disparaître au redémarrage du service;
+la synthèse n’est pas encore enregistrée dans le dossier et ne déclenche pas
+de revue humaine. Les autres pages qui attendent une intégration l’indiquent
+explicitement et ne prétendent pas avoir exécuté une vérification ou une
+recommandation.
 
 Le CV peut être déposé ou remplacé au format PDF, jusqu’à 8 Mo. Sur l’offre
 UploadThing gratuite, il est stocké avec l’accès public par défaut : toute
@@ -76,8 +83,8 @@ nécessite une session, mais ce contrôle ne rend pas l’URL UploadThing privé
 Configurer `UPLOADTHING_TOKEN` dans `.env` (ne pas commiter la valeur) et
 conserver l’ACL par défaut publique.
 
-En développement, les nouveaux documents sont aussi déclarés dans le socle
-SkillWokz Identify après leur dépôt dans FNE. Démarrer l’API Identify avec
+En développement, le CV est aussi déclaré dans le socle SkillWokz Identify
+après son dépôt dans FNE. Démarrer l’API Identify avec
 `APP_ENV=development`, appliquer sa migration et définir dans le `.env` FNE :
 `SKILLWOKZ_API_URL=http://localhost:8010` et `SKILLWOKZ_API_KEY` avec la même
 clé serveur que `SKILLWOKZ_API_KEY` côté API. Cette clé n’est utilisée que côté
@@ -86,25 +93,20 @@ Si l’API n’est pas joignable, le dépôt FNE reste enregistré et l’interf
 signale que la synchronisation Identify a échoué. Utiliser uniquement des
 documents fictifs : le stockage de développement reste public.
 
-La pièce d’identité, facultative tant que le FNE ne la demande pas, accepte les
-formats PDF, JPG/JPEG et PNG (8 Mo maximum). Elle est publique en développement
-pour permettre les tests avec l’offre gratuite.
-L’interface exige une confirmation et demande d’utiliser exclusivement un
-document fictif : toute personne possédant l’URL peut l’ouvrir. En production,
-son upload reste désactivé et l’ACL est privée; UploadThing réserve les
-fichiers privés aux offres payantes. Pour activer le dépôt privé en production,
-utiliser une offre compatible et activer **Allow Overriding ACL** dans
-**Regions and ACL**, ou migrer vers un autre stockage privé. Voir la
-[documentation UploadThing sur les ACL privées](https://docs.uploadthing.com/concepts/regions-acl).
-L’endpoint d’upload est `/api/uploadthing`; les téléchargements passent par
-`/api/cv` et `/api/identity-document`. Les métadonnées de la pièce d’identité
-sont conservées séparément dans `beneficiary_identity_document`; aucun numéro
-de pièce ni résultat de vérification n’est extrait ou stocké.
+Le parcours chercheur ne propose plus le dépôt de la CNI dans UploadThing. Le
+contrôle biométrique sélectionne la pièce localement, puis la transmet à l’API
+SkillWokz après consentement; il ne crée pas de fichier public ni de nouvel
+enregistrement documentaire FNE. Les anciens fichiers déposés via UploadThing
+peuvent toujours être publics en développement : ne pas y déposer de vraie
+pièce et migrer ou supprimer les anciens fichiers selon les besoins.
 
-Les tables `beneficiary_cv` et `beneficiary_identity_document` sont déclarées
-dans le schéma Drizzle. Après toute évolution du schéma, générer puis appliquer
-la migration avec `npm run db:generate` puis `npm run db:migrate`; appliquer les
-migrations à Neon avant le dépôt de fichier.
+La table `beneficiary_identity_document` peut encore contenir les métadonnées
+d’anciens dépôts; aucun numéro de pièce ni résultat de vérification n’est
+extrait ou stocké. Les tables `beneficiary_cv` et
+`beneficiary_identity_document` sont déclarées dans le schéma Drizzle. Après
+toute évolution du schéma, générer puis appliquer la migration avec
+`npm run db:generate` puis `npm run db:migrate`; appliquer les migrations à
+Neon avant le dépôt de fichier.
 
 Le parcours d’identité du chercheur propose un prototype open source,
 explicitement désactivé par défaut et limité au développement. Après le choix
@@ -112,26 +114,23 @@ d’une image CNI, l’API extrait son portrait avec SFace et renvoie un recadra
 pour l’aperçu. Une webcam affiche le visage en regard; des instantanés JPEG
 successifs, espacés d’environ 1,2 seconde, sont comparés au portrait et
 l’interface capture automatiquement les trois étapes d’un défi de mouvements.
-Avant le défi, une autre photo JPG/PNG peut être envoyée séparément avec un
-consentement dédié pour comparer sa similarité au portrait CNI. Ce test
-statique ne mesure pas le liveness et ne permet pas, seul, de conclure à un
-faux positif. Il s’agit d’une comparaison quasi temps réel par images fixes,
-pas d’un flux vidéo ni d’une détection anti-spoof certifiée : une vidéo
-préparée peut tromper le défi.
+Le défi de mouvements est un signal expérimental de vivacité; il ne garantit
+pas une présence réelle. Il s’agit d’une comparaison quasi temps réel par
+images fixes, pas d’un flux vidéo ni d’une détection anti-spoof certifiée : une
+vidéo préparée peut tromper le défi.
 
 Pour l’essayer, installer les dépendances de
 `skillwokz-intelligence-platform/api/requirements.txt`, télécharger les modèles
 avec `python scripts\download_biometric_models.py` depuis le dossier `api`,
 puis définir `IDENTIFY_LOCAL_BIOMETRIC_ENABLED=true` dans `api/.env` et
 `OPEN_SOURCE_BIOMETRIC_PILOT=true` dans `.env.local` de FNE. Les deux
-applications doivent être en mode développement. Seuls des fichiers choisis
-pour ce test, la photo de comparaison explicitement consentie et les
+applications doivent être en mode développement. La CNI choisie et les
 instantanés périodiques transitent par la Gateway; le vecteur facial de
-référence reste en mémoire du processus pendant le défi (au plus trois
-minutes), puis est supprimé à l’arrêt ou à expiration. Aucun enregistrement
-métier n’est créé. Des buffers temporaires de requête peuvent toutefois être
-utilisés pendant le traitement. Les captures finales restent soumises à une
-revue humaine; le prototype ne décide jamais de valider ou rejeter un dossier.
+référence reste en mémoire du processus pendant le défi (au plus trois minutes),
+puis est supprimé à l’arrêt ou à expiration. Aucun enregistrement métier n’est
+créé. Des buffers temporaires de requête peuvent toutefois être utilisés
+pendant le traitement. Les captures finales restent soumises à une revue
+humaine; le prototype ne décide jamais de valider ou rejeter un dossier.
 La protection anti-rejeu du défi repose sur une mémoire locale au processus;
 ce prototype n’est donc pas adapté à une API multi-worker ou multi-instance.
 N’utiliser que des images fictives ou explicitement consenties : le stockage
@@ -267,14 +266,14 @@ L'application prend en charge plusieurs catégories d'utilisateurs :
 
 L'application FNE s'appuie sur plusieurs briques technologiques issues de l'infrastructure SkillWokz.
 
-| Service SkillWokz | Rôle dans l'application FNE |
-|---|---|
-| **Suzan AI** | Assistant conversationnel et vocal destiné aux bénéficiaires et aux agents, entretiens intelligents et assistance métier. |
-| **SkillWokz Matching** | Correspondance entre compétences, profils, formations, métiers et offres d'emploi. |
-| **SkillWokz Assessment** | Évaluation des compétences, tests techniques et génération de rapports. |
-| **SkillWokz Identity** | Outils expérimentaux de comparaison faciale et défis de mouvement, avec revue humaine requise. |
-| **SkillWokz Intelligence** | Analyse des données, détection d'anomalies et assistance à la décision. |
-| **SkillWokz Analytics** | Tableaux de bord, suivi des indicateurs et mesure des résultats d'insertion. |
+| Service SkillWokz          | Rôle dans l'application FNE                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Suzan AI**               | Assistant conversationnel et vocal destiné aux bénéficiaires et aux agents, entretiens intelligents et assistance métier. |
+| **SkillWokz Matching**     | Correspondance entre compétences, profils, formations, métiers et offres d'emploi.                                        |
+| **SkillWokz Assessment**   | Évaluation des compétences, tests techniques et génération de rapports.                                                   |
+| **SkillWokz Identity**     | Outils expérimentaux de comparaison faciale et défis de mouvement, avec revue humaine requise.                            |
+| **SkillWokz Intelligence** | Analyse des données, détection d'anomalies et assistance à la décision.                                                   |
+| **SkillWokz Analytics**    | Tableaux de bord, suivi des indicateurs et mesure des résultats d'insertion.                                              |
 
 Ces services sont intégrés à travers une architecture commune permettant leur utilisation dans l'application FNE tout en conservant leur capacité à être exploités dans d'autres environnements SkillWokz.
 

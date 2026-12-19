@@ -10,10 +10,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import {
-  CvUploader,
-  IdentityDocumentUploader,
-} from "@/components/espace/cv-uploader";
+import { CvUploader } from "@/components/espace/cv-uploader";
 import { OpenSourceIdentityVerification } from "@/components/espace/open-source-identity-verification";
 import {
   Card,
@@ -99,14 +96,12 @@ export default async function BeneficiaryDossierPage() {
       ? profile.data.customTargetRole
       : profile.data.targetRole;
   const objective =
-    profile.data.goal === "Autre"
-      ? profile.data.customGoal
-      : profile.data.goal;
+    profile.data.goal === "Autre" ? profile.data.customGoal : profile.data.goal;
   const hasIdentity = Boolean(
     profile.data.firstName &&
-      profile.data.lastName &&
-      profile.data.city &&
-      session.user.email,
+    profile.data.lastName &&
+    profile.data.city &&
+    session.user.email,
   );
   const hasCareer = Boolean(profile.data.diploma || cv);
   const hasObjective = Boolean(
@@ -162,9 +157,7 @@ export default async function BeneficiaryDossierPage() {
                 <InfoItem label="Nom complet">
                   {profile.data.firstName} {profile.data.lastName}
                 </InfoItem>
-                <InfoItem label="Adresse e-mail">
-                  {session.user.email}
-                </InfoItem>
+                <InfoItem label="Adresse e-mail">{session.user.email}</InfoItem>
                 <InfoItem label="Ville">
                   {profile.data.city || "À préciser"}
                 </InfoItem>
@@ -239,34 +232,18 @@ export default async function BeneficiaryDossierPage() {
               title="Pièce d’identité"
               summary={
                 identityDocument
-                  ? `PDF ajouté le ${formatDate(identityDocument.uploadedAt)}`
-                  : "À fournir si elle est demandée"
+                  ? `Document déjà associé au dossier · ${formatDate(identityDocument.uploadedAt)}`
+                  : "Vérification à effectuer"
               }
               complete={hasIdentityDocument}
             >
               <div className="space-y-3">
-                <p className="text-sm leading-5 text-[#5b665e]">
-                  Le dépôt est facultatif tant que l’équipe FNE ne te l’a pas
-                  demandé. Si le recto et le verso sont requis, regroupe-les
-                  dans un seul PDF. Le téléversement seul ne vérifie pas ton
-                  identité.
-                </p>
-                <IdentityDocumentUploader
-                  currentDocument={
-                    identityDocument
-                      ? {
-                          ...identityDocument,
-                          uploadedAt: identityDocument.uploadedAt.toISOString(),
-                        }
-                      : null
-                  }
-                />
                 <OpenSourceIdentityVerification
                   enabled={localBiometricStatus?.enabled ?? false}
                   unavailableReason={
                     localBiometricConfigurationUnavailable
                       ? "configuration"
-                      : localBiometricStatus?.reason ?? "disabled"
+                      : (localBiometricStatus?.reason ?? "disabled")
                   }
                 />
               </div>
@@ -335,22 +312,27 @@ export default async function BeneficiaryDossierPage() {
                 href={workspacePaths.beneficiaryIdentityVerification}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#111111] px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d]"
               >
-                Vérifier mon identité
+                Suivant
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </CardContent>
           </Card>
 
-          <p className="px-1 text-xs leading-5 text-[#68736b]">
-            Ton CV est accessible publiquement à toute personne qui possède son
-            lien. En développement, la pièce d’identité est aussi publique :
-            utilise uniquement un document fictif. En production, son dépôt
-            reste désactivé tant qu’un stockage privé compatible n’est pas
-            disponible.
-          </p>
+          <div className="space-y-2 px-1 text-xs leading-5 text-[#68736b]">
+            <p>
+              Ton CV est accessible publiquement à toute personne qui possède
+              son lien.
+            </p>
+            {identityDocument ? (
+              <p>
+                Un ancien document d’identité est associé à ce dossier. Son
+                stockage peut être public en développement; n’utilise que des
+                données fictives.
+              </p>
+            ) : null}
+          </div>
         </aside>
       </div>
-
     </main>
   );
 }
@@ -407,13 +389,7 @@ function DossierSection({
   );
 }
 
-function InfoItem({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
+function InfoItem({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <p className="mb-1 text-xs font-medium tracking-wide text-[#6b756e] uppercase">

@@ -15,6 +15,7 @@ SkillWokz Identify est un service intelligent de constitution, d'analyse et de p
 Il intervient après l'onboarding du candidat et avant sa phase d'orientation avec l'agent conversationnel Suzan.
 
 Le candidat a déjà renseigné :
+
 - Ses informations personnelles et coordonnées.
 - Son parcours académique.
 - Ses diplômes et qualifications déclarés.
@@ -27,6 +28,7 @@ Identify lui permet de compléter son dossier avec les documents requis :
 2. CV.
 
 Le service doit automatiquement :
+
 - Recevoir et sécuriser les documents.
 - Contrôler leur qualité et leur exploitabilité.
 - Extraire les informations pertinentes.
@@ -48,6 +50,7 @@ Trois composants doivent rester indépendants.
 Responsable de la phase documentaire.
 
 Ses missions :
+
 - Gestion des dossiers documentaires.
 - Upload et stockage sécurisé.
 - OCR et extraction documentaire.
@@ -66,6 +69,7 @@ Suzan est l'agent conversationnel propre au parcours FNE.
 Il intervient après Identify.
 
 Ses missions :
+
 - Discussion d'orientation.
 - Compréhension des aspirations professionnelles.
 - Approfondissement du parcours académique et professionnel.
@@ -179,17 +183,17 @@ L'agent IA chargé de l'implémentation doit examiner :
 
 Pour chaque service Python existant, documenter :
 
-| Élément | Information attendue |
-|---|---|
-| Nom | Nom du service |
-| Fonction | Responsabilité réelle |
-| Technologie | Framework et bibliothèques |
-| Entrées | Format des données reçues |
-| Sorties | Format des résultats |
-| Communication | HTTP, RPC, queue ou appel interne |
-| Performance | Temps moyen de traitement |
-| Limites | Formats non pris en charge, erreurs connues |
-| Réutilisation | Comment Identify peut l'intégrer |
+| Élément       | Information attendue                        |
+| ------------- | ------------------------------------------- |
+| Nom           | Nom du service                              |
+| Fonction      | Responsabilité réelle                       |
+| Technologie   | Framework et bibliothèques                  |
+| Entrées       | Format des données reçues                   |
+| Sorties       | Format des résultats                        |
+| Communication | HTTP, RPC, queue ou appel interne           |
+| Performance   | Temps moyen de traitement                   |
+| Limites       | Formats non pris en charge, erreurs connues |
+| Réutilisation | Comment Identify peut l'intégrer            |
 
 Ne pas reconstruire un service déjà opérationnel sans raison démontrée.
 
@@ -202,6 +206,7 @@ Le service doit comporter cinq domaines.
 ## 5.1. Document Management
 
 Responsabilités :
+
 - Enregistrement des documents.
 - Upload sécurisé.
 - Classification.
@@ -215,6 +220,7 @@ Responsabilités :
 ## 5.2. Document Intelligence
 
 Responsabilités :
+
 - OCR.
 - Extraction des données d'identité.
 - Extraction des informations du CV.
@@ -226,6 +232,7 @@ Responsabilités :
 ## 5.3. Identity Verification
 
 Responsabilités :
+
 - Comparaison des informations déclarées et extraites.
 - Vérification des champs d'identité.
 - Contrôles documentaires spécialisés si disponibles.
@@ -241,15 +248,13 @@ L’API renvoie un recadrage du portrait CNI pour l’aperçu, conserve temporai
 son seul vecteur facial en mémoire de processus et compare les instantanés
 caméra JPEG, envoyés environ toutes les 1,2 seconde. L’interface capture
 automatiquement les trois positions du défi. Ce fonctionnement est quasi temps
-réel par images fixes, pas un flux vidéo. Le vecteur est supprimé à l’arrêt ou
-à expiration du défi (au plus trois minutes). Les images de référence et les
-captures sont envoyées à l’API SkillWokz. Avant le défi caméra, une photo
-supplémentaire JPG/PNG peut être comparée au portrait extrait, après un
-consentement distinct; ce contrôle statique ne teste pas la présence réelle et
-ne qualifie pas à lui seul un faux positif. Aucun enregistrement métier n’est
-créé, mais des buffers temporaires de requête peuvent être utilisés pendant le
-traitement. Des consentements explicites sont requis. Le service est désactivé
-par défaut, limité à
+réel par images fixes, pas un flux vidéo. Le défi de mouvements constitue un
+signal expérimental de vivacité et ne garantit pas une présence réelle. Le
+vecteur est supprimé à l’arrêt ou à expiration du défi (au plus trois minutes).
+La CNI et les captures sont envoyées à l’API SkillWokz; aucun enregistrement
+documentaire ou métier n’est créé, mais des buffers temporaires de requête
+peuvent être utilisés pendant le traitement. Un consentement explicite est
+requis. Le service est désactivé par défaut, limité à
 `APP_ENV=development` et doit également être activé par le portail FNE.
 
 Le défi de mouvement est une **preuve de concept**, pas un contrôle anti-spoof
@@ -276,6 +281,7 @@ prototype n’est pas conçu pour une API multi-worker ou multi-instance.
 ## 5.4. Consistency Engine
 
 Responsabilités :
+
 - Comparaison onboarding / CNI.
 - Comparaison onboarding / CV.
 - Comparaison CNI / CV.
@@ -289,6 +295,7 @@ Les règles doivent être centralisées et configurables.
 ## 5.5. Dossier Management
 
 Responsabilités :
+
 - Agrégation des informations.
 - Gestion du statut global.
 - Suivi des documents requis.
@@ -300,33 +307,35 @@ Responsabilités :
 
 Réutiliser les technologies déjà opérationnelles lorsque leur qualité et leurs contrats sont satisfaisants.
 
-| Domaine | Technologie |
-|---|---|
-| Service Identify | FastAPI |
-| Validation des données | Pydantic |
-| OCR | PaddleOCR |
-| Traitement d'images | OpenCV |
-| Extraction PDF | PyMuPDF |
-| Documents Word | python-docx |
-| Similarité textuelle | RapidFuzz |
-| Extraction sémantique | LLM avec JSON structuré |
-| Traitement asynchrone | Celery |
-| Message Broker | Redis ou RabbitMQ |
-| Base métier | PostgreSQL |
-| Stockage | S3 compatible privé |
-| Migrations | Alembic |
-| Tests | Pytest |
-| Observabilité | OpenTelemetry |
+| Domaine                | Technologie             |
+| ---------------------- | ----------------------- |
+| Service Identify       | FastAPI                 |
+| Validation des données | Pydantic                |
+| OCR                    | PaddleOCR               |
+| Traitement d'images    | OpenCV                  |
+| Extraction PDF         | PyMuPDF                 |
+| Documents Word         | python-docx             |
+| Similarité textuelle   | RapidFuzz               |
+| Extraction sémantique  | LLM avec JSON structuré |
+| Traitement asynchrone  | Celery                  |
+| Message Broker         | Redis ou RabbitMQ       |
+| Base métier            | PostgreSQL              |
+| Stockage               | S3 compatible privé     |
+| Migrations             | Alembic                 |
+| Tests                  | Pytest                  |
+| Observabilité          | OpenTelemetry           |
 
 ### Règles d'utilisation
 
 **OCR :**
+
 - Utiliser l'extraction de texte native lorsqu'un PDF contient déjà du texte exploitable.
 - Utiliser l'OCR pour les documents scannés ou photographiés.
 - Prétraiter les images avant OCR.
 - Conserver les résultats bruts et les résultats normalisés.
 
 **CV :**
+
 - Extraire le texte.
 - Identifier les sections.
 - Structurer les expériences, formations et compétences.
@@ -335,6 +344,7 @@ Réutiliser les technologies déjà opérationnelles lorsque leur qualité et le
 - Associer chaque information extraite à sa source.
 
 **Identité :**
+
 - Distinguer extraction, cohérence et authenticité.
 - Ne pas assimiler une bonne extraction OCR à une vérification d'identité réussie.
 - Prévoir une validation humaine lorsque nécessaire.
@@ -347,6 +357,7 @@ Réutiliser les technologies déjà opérationnelles lorsque leur qualité et le
 - `CV`
 
 Prévoir la possibilité d'ajouter ultérieurement :
+
 - `DIPLOMA`
 - `CERTIFICATE`
 - `PROFESSIONAL_REFERENCE`
@@ -355,6 +366,7 @@ Prévoir la possibilité d'ajouter ultérieurement :
 ## 7.2. Formats
 
 Formats recommandés :
+
 - JPEG / JPG.
 - PNG.
 - PDF.
@@ -379,6 +391,7 @@ Ne pas supposer que chaque CNI sera représentée par un seul fichier.
 Utiliser un stockage privé compatible S3.
 
 Mesures de sécurité :
+
 - URLs signées à durée limitée.
 - Chiffrement au repos et en transit.
 - Vérification du MIME réel.
@@ -523,16 +536,17 @@ Comparer les données issues de trois sources :
 
 Exemples :
 
-| Champ | Sources | Contrôle |
-|---|---|---|
-| Nom | Onboarding / CNI / CV | Cohérence |
-| Date de naissance | Onboarding / CNI | Cohérence |
-| Téléphone | Onboarding / CV | Cohérence |
-| Email | Onboarding / CV | Cohérence |
-| Formation | Onboarding / CV | Cohérence |
-| Expérience | Onboarding / CV | Cohérence |
+| Champ             | Sources               | Contrôle  |
+| ----------------- | --------------------- | --------- |
+| Nom               | Onboarding / CNI / CV | Cohérence |
+| Date de naissance | Onboarding / CNI      | Cohérence |
+| Téléphone         | Onboarding / CV       | Cohérence |
+| Email             | Onboarding / CV       | Cohérence |
+| Formation         | Onboarding / CV       | Cohérence |
+| Expérience        | Onboarding / CV       | Cohérence |
 
 Prévoir des normalisateurs pour :
+
 - Les dates.
 - Les noms et accents.
 - Les numéros.
@@ -550,10 +564,7 @@ Exemple de résultat :
 {
   "code": "DATE_OF_BIRTH_MISMATCH",
   "severity": "HIGH",
-  "sources": [
-    "ONBOARDING",
-    "NATIONAL_ID"
-  ],
+  "sources": ["ONBOARDING", "NATIONAL_ID"],
   "requires_human_review": true,
   "message": "La date de naissance déclarée diffère de celle extraite de la pièce."
 }
@@ -692,6 +703,7 @@ Ne pas confondre les statuts d'un document, d'un job et du dossier global.
 Utiliser Celery si aucun mécanisme équivalent n'existe déjà.
 
 Les traitements doivent être :
+
 - Indépendants.
 - Rejouables.
 - Idempotents.
@@ -700,6 +712,7 @@ Les traitements doivent être :
 - Capables de gérer les erreurs temporaires.
 
 Prévoir :
+
 - Retries avec backoff exponentiel.
 - Limitation du nombre de tentatives.
 - Dead-letter queue ou mécanisme équivalent.
@@ -733,20 +746,20 @@ Préfixe recommandé :
 
 `/v1/identify`
 
-| Méthode | Endpoint | Fonction |
-|---|---|---|
-| POST | `/dossiers` | Créer un dossier |
-| GET | `/dossiers/{id}` | Consulter un dossier |
-| POST | `/dossiers/{id}/documents` | Déclarer un document |
-| POST | `/documents/{id}/upload-url` | Générer une URL signée |
-| POST | `/documents/{id}/complete` | Confirmer l'upload |
-| GET | `/documents/{id}` | Consulter un document |
-| POST | `/dossiers/{id}/process` | Déclencher un traitement |
-| GET | `/dossiers/{id}/results` | Consulter les résultats |
-| GET | `/dossiers/{id}/alerts` | Consulter les alertes |
-| POST | `/dossiers/{id}/reviews` | Soumettre une revue |
-| POST | `/dossiers/{id}/submit` | Soumettre le dossier |
-| GET | `/dossiers/{id}/events` | Consulter les événements |
+| Méthode | Endpoint                     | Fonction                 |
+| ------- | ---------------------------- | ------------------------ |
+| POST    | `/dossiers`                  | Créer un dossier         |
+| GET     | `/dossiers/{id}`             | Consulter un dossier     |
+| POST    | `/dossiers/{id}/documents`   | Déclarer un document     |
+| POST    | `/documents/{id}/upload-url` | Générer une URL signée   |
+| POST    | `/documents/{id}/complete`   | Confirmer l'upload       |
+| GET     | `/documents/{id}`            | Consulter un document    |
+| POST    | `/dossiers/{id}/process`     | Déclencher un traitement |
+| GET     | `/dossiers/{id}/results`     | Consulter les résultats  |
+| GET     | `/dossiers/{id}/alerts`      | Consulter les alertes    |
+| POST    | `/dossiers/{id}/reviews`     | Soumettre une revue      |
+| POST    | `/dossiers/{id}/submit`      | Soumettre le dossier     |
+| GET     | `/dossiers/{id}/events`      | Consulter les événements |
 
 Exemple de création :
 
@@ -754,10 +767,7 @@ Exemple de création :
 {
   "candidate_id": "cand_123",
   "workflow": "FNE_EMPLOYMENT",
-  "required_documents": [
-    "NATIONAL_ID",
-    "CV"
-  ]
+  "required_documents": ["NATIONAL_ID", "CV"]
 }
 ```
 
@@ -816,18 +826,14 @@ API souhaitée :
 ```typescript
 const skillwokz = new SkillWokz({
   apiKey: process.env.SKILLWOKZ_API_KEY!,
-  baseURL: "https://api.skillwokz.com"
+  baseURL: "https://api.skillwokz.com",
 });
 
-const dossier =
-  await skillwokz.identify.dossiers.create({
-    candidateId: "cand_123",
-    workflow: "FNE_EMPLOYMENT",
-    requiredDocuments: [
-      "NATIONAL_ID",
-      "CV"
-    ]
-  });
+const dossier = await skillwokz.identify.dossiers.create({
+  candidateId: "cand_123",
+  workflow: "FNE_EMPLOYMENT",
+  requiredDocuments: ["NATIONAL_ID", "CV"],
+});
 ```
 
 Upload :
@@ -836,26 +842,22 @@ Upload :
 await skillwokz.identify.documents.upload({
   dossierId: dossier.id,
   type: "NATIONAL_ID",
-  file: identityFile
+  file: identityFile,
 });
 ```
 
 Traitement :
 
 ```typescript
-const job =
-  await skillwokz.identify.processing.start({
-    dossierId: dossier.id
-  });
+const job = await skillwokz.identify.processing.start({
+  dossierId: dossier.id,
+});
 ```
 
 Suivi :
 
 ```typescript
-const result =
-  await skillwokz.identify.dossiers.get(
-    dossier.id
-  );
+const result = await skillwokz.identify.dossiers.get(dossier.id);
 ```
 
 Prévoir une méthode utilitaire `waitUntilCompleted()` qui effectue le polling.

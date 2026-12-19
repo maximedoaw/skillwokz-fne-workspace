@@ -49,10 +49,13 @@ export async function POST(request: Request) {
 
   const action = submitted.get("action");
   const challengeToken = submitted.get("challengeToken");
-  const consentGrantedAt =
-    action === "photo"
-      ? submitted.get("photoConsentGrantedAt")
-      : submitted.get("consentGrantedAt");
+  const consentGrantedAt = submitted.get("consentGrantedAt");
+  if (action !== "start" && action !== "frame") {
+    return Response.json(
+      { error: "Action d’aperçu non prise en charge." },
+      { status: 400 },
+    );
+  }
   if (
     typeof challengeToken !== "string" ||
     typeof consentGrantedAt !== "string" ||
@@ -91,8 +94,8 @@ export async function POST(request: Request) {
       });
     }
 
-    if (action === "frame" || action === "photo") {
-      const frame = submitted.get(action === "photo" ? "photo" : "frame");
+    if (action === "frame") {
+      const frame = submitted.get("frame");
       if (
         !(frame instanceof File) ||
         !["image/jpeg", "image/png"].includes(frame.type) ||
@@ -100,12 +103,7 @@ export async function POST(request: Request) {
         frame.size > maxFrameBytes
       ) {
         return Response.json(
-          {
-            error:
-              action === "photo"
-                ? "Choisis une photo JPG ou PNG de 2 Mo maximum."
-                : "La capture caméra est invalide ou trop volumineuse.",
-          },
+          { error: "La capture caméra est invalide ou trop volumineuse." },
           { status: 422 },
         );
       }
@@ -126,9 +124,7 @@ export async function POST(request: Request) {
         {
           error:
             error.statusCode === 422
-              ? action === "photo"
-                ? "La photo ou le défi n’a pas pu être analysé. Réextrais le portrait et réessaie."
-                : "Le visage ou la pièce est difficile à analyser. Vérifie le cadrage et recommence."
+              ? "Le visage ou la pièce est difficile à analyser. Vérifie le cadrage et recommence."
               : "Le service d’analyse en direct est indisponible.",
         },
         { status: error.statusCode ?? 503 },

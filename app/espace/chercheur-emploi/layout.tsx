@@ -5,7 +5,7 @@ import { Suspense, type ReactNode } from "react";
 
 import {
   WorkspaceHeader,
-  WorkspaceStepper,
+  WorkspaceStepperCard,
 } from "@/components/espace/workspace-navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { auth } from "@/lib/auth";
@@ -60,14 +60,7 @@ async function AuthenticatedWorkspace({
       <WorkspaceHeader userName={session.user.name} />
       <div className="mx-auto grid max-w-7xl gap-5 px-4 py-5 sm:px-6 sm:py-7 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-7 lg:px-8">
         <aside className="min-w-0 space-y-4">
-          <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
-            <CardHeader className="hidden border-b border-[#e8ece8] px-4 py-4 lg:grid">
-              <CardTitle className="text-xs font-semibold tracking-[0.12em] text-[#626b64] uppercase">
-                Mon parcours FNE
-              </CardTitle>
-            </CardHeader>
-            <WorkspaceStepper />
-          </Card>
+          <WorkspaceStepperCard />
           <Card className="hidden border border-[#dce2dc] bg-white py-0 shadow-sm ring-0 lg:block">
             <CardContent className="flex items-center gap-3 p-4">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e3f3e8] text-sm font-semibold text-[#087a49]">
