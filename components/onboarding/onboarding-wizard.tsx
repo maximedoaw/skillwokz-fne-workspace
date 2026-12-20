@@ -149,7 +149,7 @@ const skillSuggestions: Record<ProfileType, string[]> = {
 const actorJourneys: Record<ProfileType, string[]> = {
   beneficiary: [
     "Compléter mon dossier et préciser mes compétences et mon projet.",
-    "Faire un diagnostic avec suzanne (facultative) ou un conseiller FNE.",
+    "Faire un diagnostic avec Suzanne (facultatif) ou un conseiller FNE.",
     "Explorer les offres, formations et dispositifs adaptés à ma situation.",
   ],
   entrepreneur: [
@@ -413,7 +413,7 @@ export function OnboardingWizard({
       ? "Je confirme que les informations fournies sur mon projet sont exactes et j’accepte leur utilisation pour me proposer un accompagnement adapté."
       : "Je confirme être autorisé(e) à renseigner les informations de cette entreprise et j’accepte leur utilisation pour le suivi des recrutements.";
   const completionMessage = isBeneficiary
-    ? "Ton profil est prêt à démarrer le dossier FNE. suzanne pourra te guider dans les démarches et le diagnostic, si tu choisis d’utiliser son aide."
+    ? "Ton profil est prêt à démarrer le dossier FNE. Suzanne pourra te guider dans les démarches et le diagnostic, si tu choisis d’utiliser son aide."
     : profileType === "entrepreneur"
       ? "Ton projet est enregistré. Un conseiller pourra t’orienter vers les dispositifs correspondant à ta situation et à ton activité."
       : "Le profil de ton entreprise est enregistré pour préparer le suivi de ses recrutements.";
@@ -992,7 +992,7 @@ export function OnboardingWizard({
 
                       <fieldset className="mt-6">
                         <legend className="mb-3 text-lg font-medium">
-                          Langue préférée pour suzanne et les entretiens
+                          Langue préférée pour Suzanne et les entretiens
                         </legend>
                         <div className="grid grid-cols-2 gap-3">
                           {(
@@ -1060,13 +1060,13 @@ export function OnboardingWizard({
 
                   {profileType === "beneficiary" ? (
                     <div className="mt-6 rounded-lg border border-[#b8e9c9] bg-[#eaf9ef] p-4 text-sm leading-6 text-[#31513d]">
-                      <strong>suzanne est facultative.</strong> Elle peut t’aider
+                      <strong>Suzanne est facultative.</strong> Elle peut t’aider
                       à comprendre les étapes et conduire ton diagnostic. Tu
                       pourras relire et corriger sa synthèse avant le partage.
                     </div>
                   ) : profileType === "entrepreneur" ? (
                     <div className="mt-6 rounded-lg border border-[#b8e9c9] bg-[#eaf9ef] p-4 text-sm leading-6 text-[#31513d]">
-                      suzanne peut t’aider à clarifier ton idée et les prochaines
+                      Suzanne peut t’aider à clarifier ton idée et les prochaines
                       étapes. L’orientation vers CIIEJ, MICROPAR, PADER ou un
                       autre dispositif dépendra de ton projet et des critères
                       vérifiés avec un conseiller FNE.

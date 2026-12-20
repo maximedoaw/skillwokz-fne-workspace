@@ -12,7 +12,7 @@
 
 SkillWokz Identify est un service intelligent de constitution, d'analyse et de préparation des dossiers documentaires des chercheurs d'emploi.
 
-Il intervient après l'onboarding du candidat et avant sa phase d'orientation avec l'agent conversationnel suzanne.
+Il intervient après l'onboarding du candidat et avant sa phase d'orientation avec l'agent conversationnel Suzanne.
 
 Le candidat a déjà renseigné :
 
@@ -37,7 +37,7 @@ Le service doit automatiquement :
 - Détecter les incohérences et informations manquantes.
 - Préparer un dossier candidat structuré.
 - Signaler uniquement les éléments nécessitant une intervention.
-- Rendre le dossier exploitable par suzanne et les conseillers FNE.
+- Rendre le dossier exploitable par Suzanne et les conseillers FNE.
 
 **Principe fondamental : Identify automatise la préparation et les contrôles documentaires, mais ne prend pas de décision administrative définitive à la place des agents habilités.**
 
@@ -62,9 +62,9 @@ Ses missions :
 - Préparation du dossier candidat.
 - Gestion de la validation humaine.
 
-## 2.2. suzanne
+## 2.2. Suzanne
 
-suzanne est l'agent conversationnel propre au parcours FNE.
+Suzanne est l'agent conversationnel propre au parcours FNE.
 
 Il intervient après Identify.
 
@@ -80,13 +80,13 @@ Ses missions :
 - Identification des métiers et opportunités adaptés.
 - Préparation d'une synthèse destinée au conseiller FNE.
 
-suzanne peut proposer des modifications au profil du candidat, mais ne doit pas modifier silencieusement des données officielles.
+Suzanne peut proposer des modifications au profil du candidat, mais ne doit pas modifier silencieusement des données officielles.
 
 ## 2.3. Sybil
 
 Sybil reste un service indépendant de SkillWokz destiné aux usages conversationnels et vocaux génériques de SkillWokz.
 
-**Identify et suzanne ne doivent pas dépendre de Sybil pour fonctionner.**
+**Identify et Suzanne ne doivent pas dépendre de Sybil pour fonctionner.**
 
 Ne pas intégrer Sybil dans le workflow documentaire FNE.
 
@@ -143,7 +143,7 @@ SkillWokz API
               +----+----+
               |         |
               v         v
-            suzanne    FNE Agents
+            Suzanne    FNE Agents
 ```
 
 ## 3.1. Règles architecturales
@@ -301,7 +301,7 @@ Responsabilités :
 - Suivi des documents requis.
 - Gestion des validations.
 - Préparation de la synthèse candidat.
-- Transmission contrôlée à suzanne.
+- Transmission contrôlée à Suzanne.
 
 # 6. Stack technique recommandée
 
@@ -866,9 +866,9 @@ Le SDK doit gérer les erreurs réseau, les expirations d'URL signée et les rel
 
 Ne jamais exposer de clé secrète dans le navigateur. Utiliser des jetons temporaires limités aux opérations autorisées.
 
-# 16. Communication avec suzanne
+# 16. Communication avec Suzanne
 
-Identify ne doit pas donner à suzanne un accès direct à sa base de données ou au stockage des documents.
+Identify ne doit pas donner à Suzanne un accès direct à sa base de données ou au stockage des documents.
 
 Lorsqu'un dossier atteint `READY_FOR_suzanne`, un événement est publié :
 
@@ -882,7 +882,7 @@ Lorsqu'un dossier atteint `READY_FOR_suzanne`, un événement est publié :
 }
 ```
 
-L'API transmet ensuite à suzanne une vue métier autorisée :
+L'API transmet ensuite à Suzanne une vue métier autorisée :
 
 - Informations personnelles nécessaires.
 - Formations extraites.
@@ -892,7 +892,7 @@ L'API transmet ensuite à suzanne une vue métier autorisée :
 - Alertes pertinentes.
 - Statut du dossier.
 
-suzanne peut soumettre des propositions de mise à jour :
+Suzanne peut soumettre des propositions de mise à jour :
 
 ```json
 {
@@ -994,7 +994,7 @@ Vérifier les obligations applicables au Cameroun, notamment celles de la loi n�
 - Gestion des revues humaines.
 - Tableau de bord conseiller.
 - Événements et notifications.
-- Contrat Identify → suzanne.
+- Contrat Identify → Suzanne.
 - Propositions de modification du profil.
 - Parcours candidat de bout en bout.
 
@@ -1023,7 +1023,7 @@ Mesurer :
 - Taux d'alertes non pertinentes.
 - Proportion de dossiers complets.
 - Temps moyen de traitement d'un dossier par agent.
-- Taux de dossiers prêts pour suzanne.
+- Taux de dossiers prêts pour Suzanne.
 
 La priorité est de réduire le temps de traitement administratif et la ressaisie manuelle.
 
@@ -1075,7 +1075,7 @@ Le MVP Identify est considéré comme fonctionnel lorsque :
 - Les documents illisibles peuvent être remplacés.
 - Le dossier possède un statut fiable.
 - L'agent peut examiner les exceptions.
-- Le dossier préparé peut être transmis à suzanne.
+- Le dossier préparé peut être transmis à Suzanne.
 - L'ensemble est accessible à travers l'API et le SDK.
 - Les opérations sensibles sont traçables.
 

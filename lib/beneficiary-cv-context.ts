@@ -112,7 +112,7 @@ export async function processBeneficiaryCv(
         ? {}
         : {
             warning:
-              "Le texte a bien été extrait, mais l’index sémantique n’a pas pu être créé. Réessaie l’analyse avant d’utiliser le CV avec suzanne.",
+              "Le texte a bien été extrait, mais l’index sémantique n’a pas pu être créé. Réessaie l’analyse avant d’utiliser le CV avec Suzanne.",
           }),
     };
   }
@@ -233,7 +233,7 @@ export async function processBeneficiaryCv(
       ? {}
       : {
           warning:
-            "Le texte a bien été extrait, mais l’index sémantique n’a pas pu être créé. Réessaie l’analyse avant d’utiliser le CV avec suzanne.",
+            "Le texte a bien été extrait, mais l’index sémantique n’a pas pu être créé. Réessaie l’analyse avant d’utiliser le CV avec Suzanne.",
         }),
   };
 }
@@ -249,7 +249,7 @@ export async function retrieveRelevantCvPassages(
   const cv = await getStoredCv(userId);
   if (!cv?.resumeText || cv.extractionStatus !== "READY") {
     throw new BeneficiaryCvContextError(
-      "Le CV n’a pas encore été extrait. Analyse-le dans ton dossier avant de l’utiliser avec suzanne.",
+      "Le CV n’a pas encore été extrait. Analyse-le dans ton dossier avant de l’utiliser avec Suzanne.",
       409,
     );
   }
@@ -299,7 +299,7 @@ export async function retrieveRelevantCvPassages(
       ),
     );
 
-  return chunks
+  const relevantPassages = chunks
     .map((chunk) => ({
       content: chunk.content,
       chunkIndex: chunk.chunkIndex,
@@ -311,6 +311,72 @@ export async function retrieveRelevantCvPassages(
     )
     .slice(0, Math.max(0, limit))
     .map((chunk) => chunk.content);
+  const structuredContext = formatStoredCvContext(cv.resumeStructured);
+
+  return [
+    ...(structuredContext ? [structuredContext] : []),
+    ...relevantPassages,
+  ];
+}
+
+function formatStoredCvContext(
+  structured: BeneficiaryCvStructuredData | null,
+): string {
+  if (!structured) {
+    return "";
+  }
+
+  const experiences = structured.experiences
+    .slice(0, 5)
+    .map((experience) =>
+      [
+        [
+          experience.position,
+          experience.company,
+          experience.current
+            ? "en cours"
+            : [experience.startDate, experience.endDate]
+                .filter(Boolean)
+                .join(" – "),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        experience.description,
+      ]
+        .filter(Boolean)
+        .join(" — "),
+    )
+    .filter(Boolean);
+  const education = structured.education
+    .slice(0, 4)
+    .map((item) =>
+      [item.degree, item.field, item.institution, item.endDate]
+        .filter(Boolean)
+        .join(" · "),
+    )
+    .filter(Boolean);
+
+  const details = [
+    structured.headline ? `Titre : ${structured.headline}` : "",
+    structured.summary ? `Résumé : ${structured.summary}` : "",
+    structured.skills.length
+      ? `Compétences : ${structured.skills.slice(0, 20).join(", ")}`
+      : "",
+    experiences.length
+      ? `Expériences :\n${experiences.map((item) => `- ${item}`).join("\n")}`
+      : "",
+    education.length
+      ? `Formations :\n${education.map((item) => `- ${item}`).join("\n")}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return details
+    ? `Données structurées du CV extraites et stockées dans le dossier FNE :\n${details}`.slice(
+        0,
+        3_000,
+      )
+    : "";
 }
 
 async function getStoredCv(userId: string): Promise<StoredCv | undefined> {

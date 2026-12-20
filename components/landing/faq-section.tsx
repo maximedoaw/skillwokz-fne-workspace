@@ -19,9 +19,9 @@ const questions = [
       "Le parcours peut commencer par la création d’un compte et la constitution d’un dossier professionnel. Il se poursuit avec un diagnostic, une validation par un agent, des propositions de formation ou d’emploi, puis un suivi.",
   },
   {
-    question: "Quel est le rôle de suzanne AI ?",
+    question: "Quel est le rôle de Suzanne AI ?",
     answer:
-      "suzanne est un assistant conversationnel et vocal. Il peut aider à recueillir les informations du parcours, préparer des entretiens et soutenir les conseillers. Il ne prend pas les décisions administratives sensibles à la place des agents habilités.",
+      "Suzanne est une assistante conversationnelle et vocale. Elle peut aider à recueillir les informations du parcours, préparer des entretiens et soutenir les conseillers. Elle ne prend pas les décisions administratives sensibles à la place des agents habilités.",
   },
   {
     question: "Comment les compétences sont-elles évaluées ?",

@@ -241,8 +241,8 @@ export function BeneficiaryDiagnostic({
       setHasVoiceHistory(false);
       setNotice(
         includeCvContext
-          ? "Le texte de ton CV a été extrait et ajouté au contexte de suzanne."
-          : "Le contexte de suzanne a été recréé sans transmettre le CV.",
+          ? "Les données extraites de ton CV et les passages pertinents ont été ajoutés au contexte de Suzanne."
+          : "Le contexte de Suzanne a été recréé sans transmettre le CV.",
       );
     } catch (caughtError) {
       setError(
@@ -341,7 +341,7 @@ export function BeneficiaryDiagnostic({
           </Link>
           <div className="space-y-1">
             <h1 className="text-2xl font-semibold tracking-tight text-[#17231b] sm:text-3xl">
-              Diagnostic avec suzanne
+              Diagnostic avec Suzanne
             </h1>
             <p className="max-w-2xl text-sm leading-6 text-[#5b665e] sm:text-base">
               Un échange pour mieux comprendre ton parcours, tes compétences et
@@ -361,7 +361,7 @@ export function BeneficiaryDiagnostic({
               </span>
               <div>
                 <CardTitle className="text-base font-semibold text-[#22372a]">
-                  suzanne
+                  Suzanne
                 </CardTitle>
                 <p className="text-xs text-[#68736b]">
                   Assistante IA · Parcours chercheur d’emploi
@@ -399,8 +399,10 @@ export function BeneficiaryDiagnostic({
                   className="mt-0.5 size-5 shrink-0 accent-[#087a49]"
                 />
                 <span>
-                  J’autorise suzanne à utiliser le texte extrait de mon CV pour le
-                  diagnostic. Il sera transmis à SkillWokz, pas affiché dans la
+                  J’autorise Suzanne à utiliser les données structurées et les
+                  passages pertinents de mon CV, extraits et stockés dans mon
+                  dossier FNE, pour le diagnostic. Ils seront transmis à
+                  SkillWokz, sans être affichés comme messages dans la
                   conversation.
                 </span>
               </label>
@@ -430,7 +432,7 @@ export function BeneficiaryDiagnostic({
               <p className="text-xs leading-5 text-[#657168]">
                 Analyse d’abord ton CV dans Mon dossier en autorisant Google
                 Gemini. Cet accord est distinct de celui qui permet ensuite à
-                suzanne d’utiliser son contenu.
+                Suzanne d’utiliser son contenu.
               </p>
             </section>
           ) : null}
@@ -482,7 +484,7 @@ export function BeneficiaryDiagnostic({
 
           {mode === "text" ? (
             <section
-              aria-label="Conversation avec suzanne"
+              aria-label="Conversation avec Suzanne"
               className="flex min-h-[min(64vh,36rem)] flex-col overflow-hidden rounded-xl border border-[#e2e8e3] bg-[#fbfcfa]"
             >
               <div
@@ -518,7 +520,7 @@ export function BeneficiaryDiagnostic({
                       className="animate-spin"
                       aria-hidden="true"
                     />
-                    suzanne prépare sa réponse…
+                    Suzanne prépare sa réponse…
                   </div>
                 ) : null}
                 {!isLoading && messages.length <= 1 && !isComplete ? (
@@ -558,7 +560,7 @@ export function BeneficiaryDiagnostic({
                     }}
                     maxLength={4000}
                     disabled={isLoading || isSending || isComplete}
-                    aria-label="Ton message à suzanne"
+                    aria-label="Ton message à Suzanne"
                     placeholder={
                       isComplete
                         ? "Diagnostic terminé"
@@ -817,7 +819,7 @@ function ChatBubble({ message }: { message: DiagnosticMessage }) {
         }`}
       >
         <p className="mb-1 text-[11px] font-semibold opacity-75">
-          {isAssistant ? "suzanne" : "Toi"}
+          {isAssistant ? "Suzanne" : "Toi"}
           {message.source === "voice" ? " · voix" : ""}
         </p>
         <p className="whitespace-pre-wrap">{message.content}</p>

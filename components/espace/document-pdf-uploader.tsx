@@ -316,7 +316,7 @@ export function DocumentPdfUploader({
           <p className="mt-2 text-xs leading-5 text-[#657168]">
             Cet aperçu est visible uniquement dans ton dossier. Le texte et son
             index sont conservés dans la base FNE pour permettre la recherche
-            sémantique. Les passages pertinents ne sont transmis à suzanne qu’après
+            sémantique. Les passages pertinents ne sont transmis à Suzanne qu’après
             ton accord au diagnostic.
             {isPreviewTruncated ? " L’aperçu affiché est limité." : ""}
           </p>

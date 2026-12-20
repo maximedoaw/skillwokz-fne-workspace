@@ -23,7 +23,7 @@ import { workspacePaths } from "@/lib/routes";
 const sections = {
   diagnostic: {
     step: "ÉTAPE 2 SUR 5",
-    title: "Préparer mon diagnostic avec suzanne",
+    title: "Préparer mon diagnostic avec Suzanne",
     description:
       "Fais le point sur ton parcours, tes compétences et tes objectifs professionnels avant de préparer une synthèse pour ton accompagnement.",
     status:

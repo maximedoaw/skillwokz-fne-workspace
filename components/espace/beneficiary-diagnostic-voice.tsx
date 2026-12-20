@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
-  ChevronDown,
   Expand,
   LoaderCircle,
   Mic,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   PipecatClient,
+  type BotOutputData,
   type BotLLMTextData,
   type RTVIMessage,
   type TranscriptData,
@@ -24,6 +24,7 @@ import { WebSocketTransport } from "@pipecat-ai/websocket-transport";
 import type { DiagnosticMessage } from "@/components/espace/beneficiary-diagnostic-types";
 
 type CallPhase = "idle" | "connecting" | "live" | "ended" | "error";
+type SubtitleSpeaker = "Suzanne" | "Vous" | null;
 type VoiceContextMessage = Pick<DiagnosticMessage, "role" | "content">;
 
 export function BeneficiaryDiagnosticVoice({
@@ -38,7 +39,6 @@ export function BeneficiaryDiagnosticVoice({
   onActiveChange: (isActive: boolean) => void;
 }) {
   const [phase, setPhase] = useState<CallPhase>("idle");
-  const [lines, setLines] = useState<DiagnosticMessage[]>([]);
   const [hasCameraStream, setHasCameraStream] = useState(false);
   const [isMicEnabled, setIsMicEnabled] = useState(true);
   const [isCameraEnabled, setIsCameraEnabled] = useState(true);
@@ -47,17 +47,24 @@ export function BeneficiaryDiagnosticVoice({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [audioConsentGranted, setAudioConsentGranted] = useState(false);
   const [activeBotText, setActiveBotText] = useState("");
+  const [activeBotSpokenText, setActiveBotSpokenText] = useState("");
   const [activeUserText, setActiveUserText] = useState("");
-  const [isTranscriptOpen, setIsTranscriptOpen] = useState(false);
+  const [subtitleSpeaker, setSubtitleSpeaker] =
+    useState<SubtitleSpeaker>(null);
   const [callSeconds, setCallSeconds] = useState(0);
   const [warning, setWarning] = useState("");
   const [error, setError] = useState("");
   const clientRef = useRef<PipecatClient | null>(null);
+  const callSoundRef = useRef<HTMLAudioElement | null>(null);
   const cameraRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const callRoomRef = useRef<HTMLElement | null>(null);
   const linesRef = useRef<DiagnosticMessage[]>([]);
   const botTextBufferRef = useRef("");
+  const botFullTextRef = useRef("");
+  const botSpokenWordsRef = useRef("");
+  const botSpeechSegmentOffsetsRef = useRef(new Map<number, number>());
+  const botOutputSearchOffsetRef = useRef(0);
   const endingRef = useRef(false);
   const nativeFullscreenRef = useRef(false);
   const callStartedAtRef = useRef<number | null>(null);
@@ -76,7 +83,6 @@ export function BeneficiaryDiagnosticVoice({
         source: "voice",
       };
       linesRef.current = [...linesRef.current, message];
-      setLines(linesRef.current);
     },
     [],
   );
@@ -153,12 +159,60 @@ export function BeneficiaryDiagnosticVoice({
       endingRef.current = true;
       void clientRef.current?.disconnect().catch(() => undefined);
       stopCamera();
+      callSoundRef.current?.pause();
       if (document.fullscreenElement === callRoomRef.current) {
         void document.exitFullscreen().catch(() => undefined);
       }
     },
     [stopCamera],
   );
+
+  const playCallSound = async () => {
+    const audio = callSoundRef.current;
+    if (!audio) {
+      return;
+    }
+
+    audio.pause();
+    audio.currentTime = 0;
+    let resolvePlayback = () => {};
+    let playbackFailed = false;
+    let playbackTimedOut = false;
+    const playbackEnded = new Promise<void>((resolve) => {
+      resolvePlayback = resolve;
+    });
+    const finishPlayback = () => {
+      window.clearTimeout(timeoutId);
+      audio.removeEventListener("ended", finishPlayback);
+      audio.removeEventListener("error", failPlayback);
+      audio.removeEventListener("pause", finishPlayback);
+      resolvePlayback();
+    };
+    const failPlayback = () => {
+      playbackFailed = true;
+      finishPlayback();
+    };
+
+    const timeoutId = window.setTimeout(() => {
+      playbackTimedOut = true;
+      audio.pause();
+      finishPlayback();
+    }, 15_000);
+    audio.addEventListener("ended", finishPlayback);
+    audio.addEventListener("error", failPlayback);
+    audio.addEventListener("pause", finishPlayback);
+
+    try {
+      await audio.play();
+      await playbackEnded;
+    } catch {
+      failPlayback();
+    }
+
+    if (playbackFailed || playbackTimedOut) {
+      setWarning("Le son d’introduction n’a pas pu être lu correctement.");
+    }
+  };
 
   const startCall = async () => {
     if (
@@ -170,14 +224,18 @@ export function BeneficiaryDiagnosticVoice({
     }
 
     endingRef.current = false;
-    setLines([]);
     linesRef.current = [];
     botTextBufferRef.current = "";
+    botFullTextRef.current = "";
+    botSpokenWordsRef.current = "";
+    botSpeechSegmentOffsetsRef.current.clear();
+    botOutputSearchOffsetRef.current = 0;
     setError("");
     setWarning("");
     setActiveBotText("");
+    setActiveBotSpokenText("");
     setActiveUserText("");
-    setIsTranscriptOpen(false);
+    setSubtitleSpeaker(null);
     setIsAgentSpeaking(false);
     setIsUserSpeaking(false);
     callStartedAtRef.current = null;
@@ -188,6 +246,7 @@ export function BeneficiaryDiagnosticVoice({
     onActiveChange(true);
 
     try {
+      const callSoundPromise = playCallSound();
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error("Ce navigateur ne permet pas l’accès à la caméra.");
       }
@@ -241,7 +300,9 @@ export function BeneficiaryDiagnosticVoice({
             setIsAgentSpeaking(false);
             setIsUserSpeaking(false);
             setActiveBotText("");
+            setActiveBotSpokenText("");
             setActiveUserText("");
+            setSubtitleSpeaker(null);
             onActiveChange(false);
             setPhase("error");
             setError(
@@ -252,25 +313,115 @@ export function BeneficiaryDiagnosticVoice({
             setIsAgentSpeaking(true);
             setIsUserSpeaking(false);
             setActiveUserText("");
+            setSubtitleSpeaker("Suzanne");
           },
           onBotStoppedSpeaking: () => setIsAgentSpeaking(false),
           onUserStartedSpeaking: () => {
             setIsUserSpeaking(true);
             setIsAgentSpeaking(false);
             setActiveBotText("");
+            setActiveBotSpokenText("");
+            setActiveUserText("");
+            setSubtitleSpeaker("Vous");
           },
           onUserStoppedSpeaking: () => setIsUserSpeaking(false),
+          onBotLlmStarted: () => {
+            botFullTextRef.current = "";
+            botSpokenWordsRef.current = "";
+            botSpeechSegmentOffsetsRef.current.clear();
+            botOutputSearchOffsetRef.current = 0;
+            setActiveBotText("");
+            setActiveBotSpokenText("");
+          },
           onBotLlmText: (data: BotLLMTextData) => {
             botTextBufferRef.current += data.text;
-            setActiveBotText(botTextBufferRef.current);
+            botFullTextRef.current += data.text;
+            setActiveBotText(botFullTextRef.current);
+          },
+          onBotOutput: (data: BotOutputData) => {
+            if (data.will_be_spoken === false || data.spoken === false) {
+              return;
+            }
+            setSubtitleSpeaker("Suzanne");
+            const fullText = botFullTextRef.current;
+            const segmentText = data.text.trim();
+            const findSegmentStart = () => {
+              let segmentStart =
+                data.segment_id === undefined
+                  ? undefined
+                  : botSpeechSegmentOffsetsRef.current.get(data.segment_id);
+              if (segmentStart === undefined && segmentText) {
+                segmentStart = fullText.indexOf(
+                  segmentText,
+                  botOutputSearchOffsetRef.current,
+                );
+                if (segmentStart < 0) {
+                  segmentStart = fullText.indexOf(segmentText);
+                }
+                if (segmentStart >= 0) {
+                  if (data.segment_id !== undefined) {
+                    botSpeechSegmentOffsetsRef.current.set(
+                      data.segment_id,
+                      segmentStart,
+                    );
+                  }
+                  botOutputSearchOffsetRef.current =
+                    segmentStart + segmentText.length;
+                } else {
+                  segmentStart = undefined;
+                }
+              }
+              return segmentStart;
+            };
+            if (data.spoken_progress) {
+              const segmentStart = findSegmentStart();
+              const spokenEnd =
+                segmentStart === undefined
+                  ? 0
+                  : segmentStart + data.spoken_progress.accumulated_text.length;
+              setActiveBotSpokenText(
+                fullText.slice(0, Math.min(fullText.length, spokenEnd)),
+              );
+              return;
+            }
+            if (data.output_type === "word") {
+              const word = data.text.trim();
+              if (word) {
+                const wordStart = fullText
+                  .toLocaleLowerCase()
+                  .indexOf(
+                    word.toLocaleLowerCase(),
+                    botOutputSearchOffsetRef.current,
+                  );
+                if (wordStart >= 0) {
+                  const wordEnd = wordStart + word.length;
+                  botOutputSearchOffsetRef.current = wordEnd;
+                  botSpokenWordsRef.current = fullText.slice(0, wordEnd);
+                  setActiveBotSpokenText(botSpokenWordsRef.current);
+                }
+              }
+              return;
+            }
+            if (
+              data.spoken_status === "in-progress" ||
+              data.spoken_status === "completed"
+            ) {
+              const segmentStart = findSegmentStart();
+              if (segmentStart !== undefined) {
+                const spokenEnd = segmentStart + segmentText.length;
+                setActiveBotSpokenText(fullText.slice(0, spokenEnd));
+              }
+            }
           },
           onBotLlmStopped: flushAssistantText,
           onUserTranscript: (data: TranscriptData) => {
             if (data.final) {
               appendLine("user", data.text);
-              setActiveUserText("");
+              setActiveUserText(data.text);
+              setSubtitleSpeaker("Vous");
             } else {
               setActiveUserText(data.text);
+              setSubtitleSpeaker("Vous");
             }
           },
           onError: (message: RTVIMessage) => {
@@ -291,7 +442,9 @@ export function BeneficiaryDiagnosticVoice({
               setIsAgentSpeaking(false);
               setIsUserSpeaking(false);
               setActiveBotText("");
+              setActiveBotSpokenText("");
               setActiveUserText("");
+              setSubtitleSpeaker(null);
               setError(description);
               setPhase("error");
               onActiveChange(false);
@@ -302,6 +455,10 @@ export function BeneficiaryDiagnosticVoice({
         },
       });
       clientRef.current = client;
+      await callSoundPromise;
+      if (endingRef.current) {
+        return;
+      }
       await client.connect({ wsUrl: session.wsUrl });
       if (!endingRef.current) {
         setPhase("live");
@@ -314,10 +471,16 @@ export function BeneficiaryDiagnosticVoice({
       );
       setPhase("error");
       setActiveBotText("");
+      setActiveBotSpokenText("");
       setActiveUserText("");
+      setSubtitleSpeaker(null);
       onActiveChange(false);
       await clientRef.current?.disconnect().catch(() => undefined);
       clientRef.current = null;
+      callSoundRef.current?.pause();
+      if (callSoundRef.current) {
+        callSoundRef.current.currentTime = 0;
+      }
       stopCamera();
     }
   };
@@ -325,7 +488,6 @@ export function BeneficiaryDiagnosticVoice({
   function flushAssistantText() {
     appendLine("assistant", botTextBufferRef.current);
     botTextBufferRef.current = "";
-    setActiveBotText("");
   }
 
   const endCall = async () => {
@@ -333,11 +495,17 @@ export function BeneficiaryDiagnosticVoice({
     flushAssistantText();
     await clientRef.current?.disconnect().catch(() => undefined);
     clientRef.current = null;
+    callSoundRef.current?.pause();
+    if (callSoundRef.current) {
+      callSoundRef.current.currentTime = 0;
+    }
     stopCamera();
     setIsAgentSpeaking(false);
     setIsUserSpeaking(false);
     setActiveBotText("");
+    setActiveBotSpokenText("");
     setActiveUserText("");
+    setSubtitleSpeaker(null);
     onActiveChange(false);
     setPhase("ended");
     onTranscript(linesRef.current);
@@ -394,17 +562,23 @@ export function BeneficiaryDiagnosticVoice({
     setIsFullscreen(true);
   };
 
-  const activePhrase = isAgentSpeaking
-    ? getCurrentPhrase(activeBotText) || "suzanne parle…"
-    : isUserSpeaking
-      ? getCurrentPhrase(activeUserText) || "À toi…"
-      : getCurrentPhrase(activeBotText || activeUserText);
+  const activeSpeaker = subtitleSpeaker ?? "";
+  const activePhrase = subtitleSpeaker === "Suzanne"
+    ? activeBotText.trim()
+    : subtitleSpeaker === "Vous"
+      ? activeUserText.trim()
+      : "";
+  const activeSpokenPrefix = isAgentSpeaking && subtitleSpeaker === "Suzanne"
+    ? activeBotSpokenText
+    : isUserSpeaking && subtitleSpeaker === "Vous"
+      ? activeUserText
+      : "";
   const canStartCall = audioConsentGranted;
 
   return (
     <section
       ref={callRoomRef}
-      aria-label="Visioconférence avec suzanne"
+      aria-label="Visioconférence avec Suzanne"
       style={
         isFullscreen
           ? {
@@ -423,6 +597,13 @@ export function BeneficiaryDiagnosticVoice({
             : "space-y-4"
       }
     >
+      <audio
+        ref={callSoundRef}
+        src="/effect/call.mp3"
+        preload="auto"
+        aria-hidden="true"
+        className="hidden"
+      />
       {phase !== "live" && phase !== "connecting" ? (
         <>
           <div className="space-y-3 rounded-lg border border-[#dce2dc] bg-white p-4">
@@ -486,7 +667,7 @@ export function BeneficiaryDiagnosticVoice({
               <p className="text-sm font-semibold">Diagnostic FNE en visio</p>
               <p className="text-xs text-[#c5d2c9]">
                 {isFullscreen ? "Étape 2 sur 5 · " : ""}
-                {phase === "live" ? "En direct avec suzanne" : "Connexion à suzanne…"}
+                {phase === "live" ? "En direct avec Suzanne" : "Connexion à Suzanne…"}
               </p>
             </div>
             {isFullscreen ? (
@@ -521,30 +702,43 @@ export function BeneficiaryDiagnosticVoice({
           </div>
 
           <div
-            className={`relative mx-auto flex w-full flex-1 items-center justify-center overflow-hidden rounded-xl bg-[#0c2b1a] ${
+            className={`relative mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl bg-[#0c2b1a] ${
               isFullscreen
                 ? "min-h-0 max-w-[96rem]"
                 : "min-h-72 sm:min-h-[min(65vh,44rem)]"
             }`}
           >
-            <div className="flex flex-col items-center gap-2 sm:gap-3">
-              <span
-                className={`grid size-32 place-items-center rounded-full border-[10px] border-[#15384b] bg-[#42dc82] text-6xl font-semibold text-[#082c19] transition-shadow ${
-                  isAgentSpeaking
-                    ? "animate-pulse shadow-[0_0_0_12px_rgba(66,220,130,0.2)]"
-                    : ""
-                } ${isFullscreen ? "size-28 text-5xl sm:size-40 sm:text-7xl lg:size-48" : ""}`}
-              >
-                S
-              </span>
-              <span className="text-lg font-semibold">suzanne</span>
-              <span className="text-sm text-[#c5d2c9]">
-                {isAgentSpeaking
-                  ? "suzanne parle…"
-                  : isUserSpeaking
-                    ? "À toi…"
-                    : "À l’écoute"}
-              </span>
+            <div className="flex min-h-0 w-full flex-1 items-center justify-center">
+              <div className="flex flex-col items-center gap-1 sm:gap-3">
+                <span
+                  role="img"
+                  aria-label={isAgentSpeaking ? "Suzanne parle" : "Suzanne est à l’écoute"}
+                  className="relative grid size-12 place-items-center sm:size-14"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-1 rounded-full border-2 border-[#42dc82] ${
+                      isAgentSpeaking ? "animate-ping opacity-70" : "opacity-30"
+                    }`}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-2 rounded-full border border-[#42dc82]/50"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="relative size-6 rounded-full bg-[#42dc82] shadow-[0_0_16px_4px_rgba(66,220,130,0.3)] sm:size-7"
+                  />
+                </span>
+                <span className="text-base font-semibold sm:text-lg">Suzanne</span>
+                <span className="text-center text-xs text-[#c5d2c9] sm:text-sm">
+                  {isAgentSpeaking
+                    ? "Suzanne parle…"
+                    : isUserSpeaking
+                      ? "À toi…"
+                      : "À l’écoute"}
+                </span>
+              </div>
             </div>
             {hasCameraStream ? (
               <video
@@ -553,34 +747,31 @@ export function BeneficiaryDiagnosticVoice({
                 muted
                 playsInline
                 aria-label="Aperçu local de ta caméra"
-                className={`absolute bottom-3 right-3 h-32 w-24 rounded-lg border-2 bg-black object-cover shadow-lg sm:bottom-6 sm:right-6 sm:h-48 sm:w-36 ${
+                className={`absolute right-3 top-3 h-32 w-24 rounded-lg border-2 bg-black object-cover shadow-lg transition-colors duration-200 sm:right-6 sm:top-6 sm:h-40 sm:w-32 xl:bottom-6 xl:top-auto xl:h-48 xl:w-36 ${
                   isUserSpeaking
-                    ? "animate-pulse border-[#42dc82] ring-4 ring-[#42dc82]/40"
-                    : "border-white/50"
+                    ? "border-[#42dc82]/60"
+                    : "border-white/30"
                 }`}
               />
             ) : null}
-            <span className="absolute bottom-3 left-3 rounded bg-black/50 px-2 py-1 text-xs text-white">
+            <span className="absolute left-3 top-3 rounded bg-black/50 px-2 py-1 text-xs text-white sm:left-6 sm:top-6 xl:bottom-3 xl:left-3 xl:top-auto">
               Ta caméra reste locale
             </span>
-          </div>
-
-          <div
-            aria-live="polite"
-            aria-label="Phrase en cours"
-            className={`shrink-0 space-y-1 rounded-xl bg-white px-4 py-3 text-[#17231b] ${
-              isFullscreen ? "mx-auto w-full max-w-[96rem]" : ""
-            }`}
-          >
-            <p className="text-xs font-medium uppercase tracking-wide text-[#68736b]">
-              {isAgentSpeaking ? "suzanne" : isUserSpeaking ? "Vous" : "Échange"}
-            </p>
-            <p className="line-clamp-2 text-base leading-6 sm:line-clamp-3">
-              {activePhrase ||
-                (phase === "live"
-                  ? "À l’écoute de votre réponse…"
-                  : "Connexion à suzanne…")}
-            </p>
+            {activePhrase ? (
+              <div
+                aria-live="polite"
+                aria-label={`Sous-titres en direct · ${activeSpeaker}`}
+                aria-atomic="false"
+                className="relative z-10 mx-auto mb-3 mt-2 max-h-[min(30vh,12rem)] w-[calc(100%-1rem)] shrink-0 overflow-y-auto overscroll-contain rounded-xl bg-black/45 px-4 py-3 text-center text-base leading-7 text-white shadow-lg shadow-black/20 backdrop-blur-sm sm:max-h-[min(30vh,16rem)] sm:w-[min(88%,64rem)] xl:w-[min(68%,64rem)]"
+              >
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#a6e9bd]">
+                  {activeSpeaker}
+                </p>
+                <p className="whitespace-pre-wrap break-words">
+                  {renderHighlightedText(activePhrase, activeSpokenPrefix)}
+                </p>
+              </div>
+            ) : null}
           </div>
 
           {warning ? (
@@ -645,62 +836,11 @@ export function BeneficiaryDiagnosticVoice({
                 className="animate-spin"
                 aria-hidden="true"
               />
-              Connexion à suzanne…
+              Connexion à Suzanne…
             </div>
           )}
         </>
       )}
-      {lines.length > 0 ? (
-        <div
-          className={`shrink-0 rounded-xl border border-[#dce2dc] bg-white p-3 text-[#17231b] ${
-            isFullscreen ? "max-h-[22dvh] overflow-y-auto" : ""
-          }`}
-        >
-          <button
-            type="button"
-            aria-expanded={isTranscriptOpen}
-            aria-controls="beneficiary-voice-transcript"
-            onClick={() => setIsTranscriptOpen((open) => !open)}
-            className="flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-2 text-left text-sm font-semibold text-[#17643a] hover:bg-[#f1f8f3]"
-          >
-            <span>
-              {isTranscriptOpen
-                ? "Masquer la transcription"
-                : `Voir toute la transcription (${lines.length})`}
-            </span>
-            <ChevronDown
-              size={18}
-              aria-hidden="true"
-              className={`shrink-0 transition-transform ${
-                isTranscriptOpen ? "rotate-180" : ""
-              }`}
-            />
-          </button>
-          {isTranscriptOpen ? (
-            <div
-              id="beneficiary-voice-transcript"
-              aria-label="Transcription complète de l’échange"
-              className={`mt-2 max-h-56 space-y-2 overflow-y-auto border-t border-[#e2e8e3] pt-3 ${
-                isFullscreen ? "max-h-[15dvh]" : "sm:max-h-[35vh]"
-              }`}
-            >
-              {lines.map((line) => (
-                <p
-                  key={line.id}
-                  className={`text-sm leading-5 ${
-                    line.role === "assistant" ? "text-[#31513d]" : "text-right"
-                  }`}
-                >
-                  <span className="font-semibold">
-                    {line.role === "assistant" ? "suzanne" : "Vous"} :
-                  </span>{" "}
-                  {line.content}
-                </p>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -744,7 +884,31 @@ function parseVoiceSession(
   };
 }
 
-function getCurrentPhrase(text: string): string {
-  const phrases = text.match(/[^.!?]+(?:[.!?]+|$)/g);
-  return phrases?.[phrases.length - 1]?.trim() ?? text.trim();
+function renderHighlightedText(text: string, spokenText: string) {
+  const spokenEnd = Math.min(text.length, spokenText.trimEnd().length);
+  let end = spokenEnd;
+  while (end > 0 && /\s/u.test(text[end - 1])) {
+    end -= 1;
+  }
+
+  let start = end;
+  while (start > 0 && !/\s/u.test(text[start - 1])) {
+    start -= 1;
+  }
+  if (start === end) {
+    return text;
+  }
+
+  return (
+    <>
+      {text.slice(0, start)}
+      <span
+        key={`${start}-${end}-${text.slice(start, end)}`}
+        className="rounded-sm bg-[#42dc82]/25 px-0.5 font-semibold text-[#8af3b0] ring-1 ring-[#42dc82]/50 motion-safe:animate-pulse"
+      >
+        {text.slice(start, end)}
+      </span>
+      {text.slice(end)}
+    </>
+  );
 }

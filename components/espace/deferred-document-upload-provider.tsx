@@ -328,7 +328,7 @@ export function DeferredDocumentUploadProvider({
       setIsCommitting(true);
       setErrorMessage("");
       setStatusMessage(
-        "Ouverture du diagnostic avec suzanne; les documents seront envoyés à cette étape…",
+        "Ouverture du diagnostic avec Suzanne; les documents seront envoyés à cette étape…",
       );
 
       const targetPath = new URL(href, window.location.href).pathname;

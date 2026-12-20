@@ -24,7 +24,7 @@ const journeySteps = [
   },
   {
     id: "diagnostic",
-    title: "Diagnostic avec suzanne",
+    title: "Diagnostic avec Suzanne",
     description: "Compétences et objectifs",
     href: workspacePaths.beneficiaryDiagnostic,
   },

@@ -63,7 +63,7 @@ FNE. Les décisions de dossier et les habilitations restent hors de ce parcours.
 
 Après l’onboarding, le parcours chercheur d’emploi reste dans un espace protégé
 sous `/espace/chercheur-emploi`. la navigation interne couvre le dossier, le
-diagnostic avec suzanne, la validation par un agent FNE, les propositions et
+diagnostic avec Suzanne, la validation par un agent FNE, les propositions et
 le suivi. L’étape de diagnostic propose un chat REST et une visioconférence
 temps réel via le client Pipecat, sans importer le SDK SkillWokz. Les routes
 serveur FNE protègent la clé API existante et vérifient la session du
@@ -100,13 +100,14 @@ les documents numérisés, puis le texte extrait et les données structurées so
 enregistrés dans `beneficiary_cv`. Le serveur découpe ce texte en passages,
 génère des embeddings Gemini et les enregistre dans `beneficiary_cv_chunk`
 sous forme de vecteurs JSONB; le retrieval calcule la similarité cosinus dans
-le périmètre du CV de la personne. Le chat sélectionne jusqu’à quatre passages
-pour chaque question et les ajoute au contexte envoyé à SkillWokz, sans les
-afficher comme message de l’utilisateur. À l’ouverture d’une session visio,
-les passages sont sélectionnés selon le profil et l’historique fourni; la
-session vocale reçoit ce contexte initial et ne fait pas de recherche distincte
-à chaque phrase prononcée. Seuls les passages pertinents sont envoyés à SkillWokz
-après le consentement au diagnostic.
+le périmètre du CV de la personne. Après le consentement au diagnostic, le chat
+et la visio lisent également les données structurées du CV depuis `beneficiary_cv`.
+Le chat sélectionne jusqu’à quatre passages sémantiques pour chaque question et
+les ajoute au contexte envoyé à SkillWokz, sans les afficher comme messages de
+l’utilisateur. À l’ouverture d’une session visio, les données structurées et
+jusqu’à quatre passages sont sélectionnés selon le profil et l’historique fourni;
+la session vocale reçoit ce contexte initial et ne fait pas de recherche distincte
+à chaque phrase prononcée.
 
 L’interface demande aussi un consentement explicite avant d’envoyer le PDF et
 les requêtes de recherche associées à Google Gemini. Le texte et les embeddings
@@ -115,11 +116,16 @@ compte. Configurer `GEMINI_API_KEY` et, si nécessaire, `GEMINI_MODEL` dans
 `.env`; ne jamais commiter la clé. Appliquer la migration CV avant d’activer ce
 traitement. Le fichier original reste hébergé par UploadThing.
 
-Le contexte de suzanne inclut également un instantané de repères publics FNE
-vérifiés le 20 décembre 2026, avec liens vers les pages officielles sur la
-démarche d’emploi, les mesures d’appui et les programmes. Les critères et
-disponibilités pouvant évoluer, l’agent doit citer les sources et orienter vers
-une agence pour confirmation.
+Le prompt de Suzanne inclut aussi le référentiel public FNE défini dans
+`lib/fne-diagnostic-reference.ts`, établi à partir des pages officielles sur la
+démarche d’emploi, les formations, les pièces d’inscription, les programmes,
+les limites d’âge explicitement publiées, le financement de projet et les
+agences. Ce référentiel est une source versionnée dans le code, pas une table
+de la base ni une base exhaustive du FNE. Suzanne doit répondre directement
+avec les faits disponibles; elle ne renvoie vers une agence que pour une
+éligibilité individuelle, une disponibilité actuelle ou une donnée absente.
+Les critères et disponibilités pouvant évoluer, elle précise la date de
+consultation et la source.
 
 En développement, le CV est aussi déclaré dans le socle SkillWokz Identify
 après son dépôt dans FNE. Démarrer l’API Identify avec
@@ -315,7 +321,7 @@ L'application FNE s'appuie sur plusieurs briques technologiques issues de l'infr
 
 | Service SkillWokz          | Rôle dans l'application FNE                                                                                               |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **suzanne AI**               | Assistant conversationnel en texte et en visio destiné aux bénéficiaires et aux agents, entretiens intelligents et assistance métier. |
+| **Suzanne AI**               | Assistante conversationnelle en texte et en visio destinée aux bénéficiaires et aux agents, entretiens intelligents et assistance métier. |
 | **SkillWokz Matching**     | Correspondance entre compétences, profils, formations, métiers et offres d'emploi.                                        |
 | **SkillWokz Assessment**   | Évaluation des compétences, tests techniques et génération de rapports.                                                   |
 | **SkillWokz Identity**     | Outils expérimentaux de comparaison faciale et défis de mouvement, avec revue humaine requise.                            |
@@ -324,9 +330,9 @@ L'application FNE s'appuie sur plusieurs briques technologiques issues de l'infr
 
 Ces services sont intégrés à travers une architecture commune permettant leur utilisation dans l'application FNE tout en conservant leur capacité à être exploités dans d'autres environnements SkillWokz.
 
-## 6. suzanne AI : l'assistant intelligent au cœur de l'application
+## 6. Suzanne AI : l'assistante intelligente au cœur de l'application
 
-suzanne constitue l'une des principales composantes de l'application FNE.
+Suzanne constitue l'une des principales composantes de l'application FNE.
 
 Il intervient auprès de deux grandes catégories d'utilisateurs.
 
@@ -350,7 +356,10 @@ Il intervient auprès de deux grandes catégories d'utilisateurs.
 - Identification des dossiers nécessitant une intervention.
 - Remontée des anomalies et assistance administrative.
 
-suzanne dispose d'un environnement de connaissances adapté aux procédures, aux services, aux programmes et aux différents profils utilisateurs de la FNE.
+Suzanne reçoit le profil du bénéficiaire, les données structurées et passages
+pertinents de son CV après consentement, ainsi qu’un référentiel versionné de
+repères publics FNE. Ce contexte ne constitue pas une base exhaustive et ne
+remplace pas la vérification auprès d’un conseiller.
 
 Ses actions sont encadrées par des droits d'accès et des permissions spécifiques. Les décisions administratives sensibles restent sous la responsabilité des agents habilités.
 
