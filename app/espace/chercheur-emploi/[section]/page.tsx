@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { Suspense } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -13,16 +15,19 @@ import type { ReactNode } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BeneficiaryDiagnostic } from "@/components/espace/beneficiary-diagnostic";
+import { DiagnosticTransitionLink } from "@/components/espace/diagnostic-transition-link";
+import { auth } from "@/lib/auth";
+import { hasBeneficiaryCv } from "@/lib/beneficiary-cv-context";
 import { workspacePaths } from "@/lib/routes";
 
 const sections = {
   diagnostic: {
     step: "ÉTAPE 2 SUR 5",
-    title: "Préparer mon diagnostic avec Sybil",
+    title: "Préparer mon diagnostic avec suzanne",
     description:
       "Fais le point sur ton parcours, tes compétences et tes objectifs professionnels avant de préparer une synthèse pour ton accompagnement.",
     status:
-      "Le chat et la voix sont connectés à l’API SkillWokz. La conversation reste temporaire et la synthèse n’est pas encore enregistrée dans ton dossier.",
+      "Le chat et la visio sont connectés à l’API SkillWokz. La conversation reste temporaire et la synthèse n’est pas encore enregistrée dans ton dossier.",
     icon: MessageCircle,
     previous: {
       label: "Revoir mon dossier et la vérification",
@@ -120,7 +125,26 @@ const sections = {
   },
 } as const;
 
-export default async function BeneficiarySectionPage({
+export default function BeneficiarySectionPage({
+  params,
+}: {
+  params: Promise<{ section: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <main
+          aria-busy="true"
+          className="min-h-72 animate-pulse rounded-lg border border-[#dce2dc] bg-white"
+        />
+      }
+    >
+      <BeneficiarySectionContent params={params} />
+    </Suspense>
+  );
+}
+
+async function BeneficiarySectionContent({
   params,
 }: {
   params: Promise<{ section: string }>;
@@ -130,7 +154,15 @@ export default async function BeneficiarySectionPage({
     redirect(workspacePaths.beneficiaryIdentityVerification);
   }
   if (section === "diagnostic") {
-    return <BeneficiaryDiagnostic />;
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session) {
+      redirect("/connexion");
+    }
+    return (
+      <BeneficiaryDiagnostic
+        hasUploadedCv={await hasBeneficiaryCv(session.user.id)}
+      />
+    );
   }
   const content = Object.entries(sections).find(
     ([key]) => key === section,
@@ -199,13 +231,23 @@ export default async function BeneficiarySectionPage({
       </Card>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Link
-          href={content.previous.href}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-[#b8d7c1] bg-white px-4 py-3 text-center text-sm font-semibold text-[#17643a] transition-colors hover:bg-[#f1f8f3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d] sm:w-auto"
-        >
-          <ArrowLeft size={17} aria-hidden="true" />
-          {content.previous.label}
-        </Link>
+        {content.previous.href === workspacePaths.beneficiaryDiagnostic ? (
+          <DiagnosticTransitionLink
+            href={content.previous.href}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-[#b8d7c1] bg-white px-4 py-3 text-center text-sm font-semibold text-[#17643a] transition-colors hover:bg-[#f1f8f3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d] sm:w-auto"
+          >
+            <ArrowLeft size={17} aria-hidden="true" />
+            {content.previous.label}
+          </DiagnosticTransitionLink>
+        ) : (
+          <Link
+            href={content.previous.href}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-[#b8d7c1] bg-white px-4 py-3 text-center text-sm font-semibold text-[#17643a] transition-colors hover:bg-[#f1f8f3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d] sm:w-auto"
+          >
+            <ArrowLeft size={17} aria-hidden="true" />
+            {content.previous.label}
+          </Link>
+        )}
         <Link
           href={content.next.href}
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#087a49] px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[#06663d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d] sm:w-auto"

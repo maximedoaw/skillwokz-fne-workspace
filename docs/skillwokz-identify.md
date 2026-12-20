@@ -12,7 +12,7 @@
 
 SkillWokz Identify est un service intelligent de constitution, d'analyse et de préparation des dossiers documentaires des chercheurs d'emploi.
 
-Il intervient après l'onboarding du candidat et avant sa phase d'orientation avec l'agent conversationnel Suzan.
+Il intervient après l'onboarding du candidat et avant sa phase d'orientation avec l'agent conversationnel suzanne.
 
 Le candidat a déjà renseigné :
 
@@ -37,7 +37,7 @@ Le service doit automatiquement :
 - Détecter les incohérences et informations manquantes.
 - Préparer un dossier candidat structuré.
 - Signaler uniquement les éléments nécessitant une intervention.
-- Rendre le dossier exploitable par Suzan et les conseillers FNE.
+- Rendre le dossier exploitable par suzanne et les conseillers FNE.
 
 **Principe fondamental : Identify automatise la préparation et les contrôles documentaires, mais ne prend pas de décision administrative définitive à la place des agents habilités.**
 
@@ -62,9 +62,9 @@ Ses missions :
 - Préparation du dossier candidat.
 - Gestion de la validation humaine.
 
-## 2.2. Suzan
+## 2.2. suzanne
 
-Suzan est l'agent conversationnel propre au parcours FNE.
+suzanne est l'agent conversationnel propre au parcours FNE.
 
 Il intervient après Identify.
 
@@ -80,13 +80,13 @@ Ses missions :
 - Identification des métiers et opportunités adaptés.
 - Préparation d'une synthèse destinée au conseiller FNE.
 
-Suzan peut proposer des modifications au profil du candidat, mais ne doit pas modifier silencieusement des données officielles.
+suzanne peut proposer des modifications au profil du candidat, mais ne doit pas modifier silencieusement des données officielles.
 
 ## 2.3. Sybil
 
 Sybil reste un service indépendant de SkillWokz destiné aux usages conversationnels et vocaux génériques de SkillWokz.
 
-**Identify et Suzan ne doivent pas dépendre de Sybil pour fonctionner.**
+**Identify et suzanne ne doivent pas dépendre de Sybil pour fonctionner.**
 
 Ne pas intégrer Sybil dans le workflow documentaire FNE.
 
@@ -143,7 +143,7 @@ SkillWokz API
               +----+----+
               |         |
               v         v
-            Suzan    FNE Agents
+            suzanne    FNE Agents
 ```
 
 ## 3.1. Règles architecturales
@@ -301,7 +301,7 @@ Responsabilités :
 - Suivi des documents requis.
 - Gestion des validations.
 - Préparation de la synthèse candidat.
-- Transmission contrôlée à Suzan.
+- Transmission contrôlée à suzanne.
 
 # 6. Stack technique recommandée
 
@@ -442,7 +442,7 @@ IDENTITY NORMALIZATION     CV NORMALIZATION
            +--------+--------+
            |                 |
            v                 v
-      HUMAN REVIEW       READY FOR SUZAN
+      HUMAN REVIEW       READY FOR suzanne
 ```
 
 Les traitements de la CNI et du CV doivent être exécutables en parallèle.
@@ -654,12 +654,12 @@ CONSISTENCY_CHECK
   +-------------------------+
   |                         |
   v                         v
-REVIEW_REQUIRED       READY_FOR_SUZAN
+REVIEW_REQUIRED       READY_FOR_suzanne
   |                         |
   v                         v
 HUMAN_REVIEW          ORIENTATION_IN_PROGRESS
   |                         |
-  +----> READY_FOR_SUZAN     v
+  +----> READY_FOR_suzanne     v
                     READY_FOR_COUNSELOR
                               |
                               v
@@ -734,7 +734,7 @@ identify.document.processing_started
 identify.document.processed
 identify.document.failed
 identify.dossier.review_required
-identify.dossier.ready_for_suzan
+identify.dossier.ready_for_suzanne
 identify.dossier.human_approved
 ```
 
@@ -866,15 +866,15 @@ Le SDK doit gérer les erreurs réseau, les expirations d'URL signée et les rel
 
 Ne jamais exposer de clé secrète dans le navigateur. Utiliser des jetons temporaires limités aux opérations autorisées.
 
-# 16. Communication avec Suzan
+# 16. Communication avec suzanne
 
-Identify ne doit pas donner à Suzan un accès direct à sa base de données ou au stockage des documents.
+Identify ne doit pas donner à suzanne un accès direct à sa base de données ou au stockage des documents.
 
-Lorsqu'un dossier atteint `READY_FOR_SUZAN`, un événement est publié :
+Lorsqu'un dossier atteint `READY_FOR_suzanne`, un événement est publié :
 
 ```json
 {
-  "event": "identify.dossier.ready_for_suzan",
+  "event": "identify.dossier.ready_for_suzanne",
   "event_id": "evt_123",
   "dossier_id": "dos_123",
   "candidate_id": "cand_123",
@@ -882,7 +882,7 @@ Lorsqu'un dossier atteint `READY_FOR_SUZAN`, un événement est publié :
 }
 ```
 
-L'API transmet ensuite à Suzan une vue métier autorisée :
+L'API transmet ensuite à suzanne une vue métier autorisée :
 
 - Informations personnelles nécessaires.
 - Formations extraites.
@@ -892,12 +892,12 @@ L'API transmet ensuite à Suzan une vue métier autorisée :
 - Alertes pertinentes.
 - Statut du dossier.
 
-Suzan peut soumettre des propositions de mise à jour :
+suzanne peut soumettre des propositions de mise à jour :
 
 ```json
 {
   "candidate_id": "cand_123",
-  "source": "SUZAN_CONVERSATION",
+  "source": "suzanne_CONVERSATION",
   "proposed_updates": [
     {
       "field": "professional_objective",
@@ -994,7 +994,7 @@ Vérifier les obligations applicables au Cameroun, notamment celles de la loi n�
 - Gestion des revues humaines.
 - Tableau de bord conseiller.
 - Événements et notifications.
-- Contrat Identify → Suzan.
+- Contrat Identify → suzanne.
 - Propositions de modification du profil.
 - Parcours candidat de bout en bout.
 
@@ -1023,7 +1023,7 @@ Mesurer :
 - Taux d'alertes non pertinentes.
 - Proportion de dossiers complets.
 - Temps moyen de traitement d'un dossier par agent.
-- Taux de dossiers prêts pour Suzan.
+- Taux de dossiers prêts pour suzanne.
 
 La priorité est de réduire le temps de traitement administratif et la ressaisie manuelle.
 
@@ -1075,7 +1075,7 @@ Le MVP Identify est considéré comme fonctionnel lorsque :
 - Les documents illisibles peuvent être remplacés.
 - Le dossier possède un statut fiable.
 - L'agent peut examiner les exceptions.
-- Le dossier préparé peut être transmis à Suzan.
+- Le dossier préparé peut être transmis à suzanne.
 - L'ensemble est accessible à travers l'API et le SDK.
 - Les opérations sensibles sont traçables.
 

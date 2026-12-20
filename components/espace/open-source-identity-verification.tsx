@@ -10,6 +10,7 @@ import {
   VideoOff,
 } from "lucide-react";
 
+import { useDeferredDocumentUploads } from "@/components/espace/deferred-document-upload-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,15 +26,13 @@ type Captures = Partial<Record<"center" | "left" | "right", Blob>>;
 
 type Props = {
   enabled: boolean;
-  unavailableReason: "disabled" | "models_missing" | "configuration" | null;
+  unavailableReason:
+    | "disabled"
+    | "models_missing"
+    | "configuration"
+    | "unavailable"
+    | null;
 };
-
-const maxIdentityDocumentBytes = 8 * 1024 * 1024;
-const allowedIdentityDocumentTypes = new Set([
-  "image/jpeg",
-  "image/png",
-  "application/pdf",
-]);
 
 const captureSteps: CaptureStep[] = [
   "center",
@@ -45,13 +44,13 @@ export function OpenSourceIdentityVerification({
   enabled,
   unavailableReason,
 }: Props) {
+  const {
+    identityFile: identityDocument,
+    identityPreviewUrl: identityDocumentPreviewUrl,
+  } = useDeferredDocumentUploads();
   const videoRef = useRef<HTMLVideoElement>(null);
   const captureFrameRef = useRef<() => Promise<void>>(async () => undefined);
   const previewCleanupTimeoutRef = useRef(new Map<string, number>());
-  const [identityDocument, setIdentityDocument] = useState<File | null>(null);
-  const [identityDocumentPreviewUrl, setIdentityDocumentPreviewUrl] = useState<
-    string | null
-  >(null);
   const [consent, setConsent] = useState(false);
   const [consentAt, setConsentAt] = useState<string | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -85,14 +84,6 @@ export function OpenSourceIdentityVerification({
       stream?.getTracks().forEach((track) => track.stop());
     };
   }, [stream]);
-
-  useEffect(() => {
-    return () => {
-      if (identityDocumentPreviewUrl) {
-        URL.revokeObjectURL(identityDocumentPreviewUrl);
-      }
-    };
-  }, [identityDocumentPreviewUrl]);
 
   useEffect(() => {
     if (stage !== "capturing" || !step) {
@@ -475,8 +466,8 @@ export function OpenSourceIdentityVerification({
           </h3>
           <ol className="mt-2 list-inside list-decimal space-y-1 text-sm leading-5 text-[#4f5c53]">
             <li>
-              Choisis une image de test du recto de la CNI et vérifie son
-              aperçu.
+              Choisis une pièce fictive dans le bloc de dépôt juste au-dessus
+              et vérifie son aperçu.
             </li>
             <li>Accepte le traitement et extrais le portrait de référence.</li>
             <li>
@@ -539,12 +530,13 @@ export function OpenSourceIdentityVerification({
         </section>
 
         <div className="rounded-md border border-[#e4e6df] bg-[#f7f7f3] p-4 text-sm leading-6 text-[#4f5c53]">
-          Après ton accord, la CNI est envoyée une fois à l’API SkillWokz.
-          Pendant le défi, un instantané caméra est envoyé environ toutes les
-          1,2 seconde pour actualiser le score. Aucun fichier ni résultat métier
-          n’est enregistré; le vecteur de référence reste temporairement en
-          mémoire serveur, au plus trois minutes. N’utilise que des images
-          fictives ou explicitement consenties. Le défi reste expérimental et ne
+          Après ton accord, la pièce choisie et les captures webcam sont
+          envoyées à l’API SkillWokz pour l’analyse; les captures ne sont pas
+          téléversées dans UploadThing ni enregistrées comme fichiers FNE. Le
+          dépôt de la pièce dans le dossier démarre séparément au passage vers
+          le diagnostic, avec sa propre confirmation d’accès public. Le vecteur
+          de référence reste temporairement en mémoire serveur, au plus trois
+          minutes. N’utilise que des documents fictifs. Ce défi expérimental ne
           prouve pas une présence réelle.
         </div>
 
@@ -554,53 +546,12 @@ export function OpenSourceIdentityVerification({
               ? "Les modèles open source ne sont pas installés dans l’API. Consulte le README de la plateforme pour les télécharger."
               : unavailableReason === "configuration"
                 ? "Configure le prototype dans les deux API de développement avant de commencer."
+                : unavailableReason === "unavailable"
+                  ? "Le service du prototype est momentanément indisponible."
                 : "Le prototype est désactivé. Il doit être activé explicitement dans les environnements de développement FNE et SkillWokz."}
           </StatusMessage>
         ) : (
           <>
-            <label className="grid gap-2 text-sm font-medium text-[#36463a]">
-              Image de la CNI (recto)
-              <input
-                type="file"
-                accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf"
-                onChange={(event) => {
-                  resetCapture();
-                  const selectedFile = event.currentTarget.files?.[0] ?? null;
-                  setIdentityDocument(null);
-                  if (identityDocumentPreviewUrl) {
-                    URL.revokeObjectURL(identityDocumentPreviewUrl);
-                    setIdentityDocumentPreviewUrl(null);
-                  }
-                  if (!selectedFile) {
-                    return;
-                  }
-                  if (
-                    !allowedIdentityDocumentTypes.has(selectedFile.type) ||
-                    selectedFile.size > maxIdentityDocumentBytes
-                  ) {
-                    setMessage(
-                      "Choisis une CNI JPG, PNG ou PDF de 8 Mo maximum.",
-                    );
-                    return;
-                  }
-                  setIdentityDocument(selectedFile);
-                  setIdentityDocumentPreviewUrl(
-                    URL.createObjectURL(selectedFile),
-                  );
-                }}
-                disabled={
-                  stage === "starting" ||
-                  stage === "capturing" ||
-                  stage === "evaluating"
-                }
-                className="min-h-11 rounded-md border border-[#dce2dc] bg-white p-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-[#edfaf1] file:px-3 file:py-1.5 file:font-semibold file:text-[#087a49] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d]"
-              />
-              <span className="font-normal text-[#657168]">
-                JPG, PNG ou PDF, 8 Mo maximum. Seule la première page d’un PDF
-                est analysée.
-              </span>
-            </label>
-
             {identityDocument && identityDocumentPreviewUrl ? (
               <section
                 aria-label="Aperçu de la pièce d’identité"
@@ -627,8 +578,10 @@ export function OpenSourceIdentityVerification({
                     />
                   )}
                   <p className="text-xs text-[#657168]">
-                    L’aperçu reste local. Le fichier est transmis après ton
-                    accord et le démarrage du défi.
+                    L’aperçu reste local. Le fichier est transmis à l’API après
+                    ton accord; son dépôt dans le dossier ne démarre qu’au
+                    passage vers le diagnostic, après une confirmation
+                    distincte.
                   </p>
                 </div>
                 <div className="space-y-2">
@@ -652,7 +605,13 @@ export function OpenSourceIdentityVerification({
                   )}
                 </div>
               </section>
-            ) : null}
+              ) : (
+                <StatusMessage>
+                  Choisis d’abord une pièce fictive dans le bloc de dépôt
+                  ci-dessus. Elle sera analysée localement et envoyée à l’API
+                  seulement après ton accord.
+                </StatusMessage>
+              )}
 
             <label className="flex cursor-pointer items-start gap-3 rounded-md border border-[#dce2dc] p-4 text-sm leading-6 text-[#36463a]">
               <Checkbox

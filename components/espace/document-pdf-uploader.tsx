@@ -1,15 +1,16 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, FileText, Upload } from "lucide-react";
+import { AlertCircle, FileText, Upload } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
-import { useRouter } from "next/navigation";
 
-import { useUploadThing } from "@/components/uploadthing";
+import { useDeferredDocumentUploads } from "@/components/espace/deferred-document-upload-provider";
 
 export type UploadedDocument = {
   fileName: string;
   fileSize: number;
   uploadedAt: string;
+  extractionStatus?: string;
+  ragIndexStatus?: string;
 };
 
 type DocumentPdfUploaderProps = {
@@ -27,24 +28,40 @@ export function DocumentPdfUploader({
   description,
   accessNotice,
 }: DocumentPdfUploaderProps) {
-  const router = useRouter();
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [warning, setWarning] = useState("");
-  const [publicAccessConfirmed, setPublicAccessConfirmed] = useState(false);
-  const { startUpload, isUploading } = useUploadThing("cvUploader", {
-    onUploadProgress: setUploadProgress,
-  });
+  const {
+    cvFile,
+    setCvFile,
+    cvPublicAccessConfirmed,
+    setCvPublicAccessConfirmed,
+    isCommitting,
+    uploadCvNow,
+  } = useDeferredDocumentUploads();
+  const [isExtractingCv, setIsExtractingCv] = useState(false);
+  const [extractedCvPreview, setExtractedCvPreview] = useState("");
+  const [extractionError, setExtractionError] = useState("");
+  const [isPreviewTruncated, setIsPreviewTruncated] = useState(false);
+  const [extractedCharacterCount, setExtractedCharacterCount] = useState(0);
+  const [allowAiProcessing, setAllowAiProcessing] = useState(false);
+  const [indexWarning, setIndexWarning] = useState("");
+  const [extractionStatus, setExtractionStatus] = useState(
+    currentDocument?.extractionStatus,
+  );
+  const [ragIndexStatus, setRagIndexStatus] = useState(
+    currentDocument?.ragIndexStatus,
+  );
 
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
 
-    setNotice("");
     setError("");
-    setWarning("");
+    setExtractedCvPreview("");
+    setExtractionError("");
+    setIndexWarning("");
+    setExtractionStatus("PENDING");
+    setRagIndexStatus("PENDING");
 
     if (
       !file.name.toLowerCase().endsWith(".pdf") ||
@@ -59,33 +76,85 @@ export function DocumentPdfUploader({
       return;
     }
 
-    try {
-      const uploadedFiles = await startUpload([file]);
-      if (!uploadedFiles?.length) {
-        throw new Error("Le service n’a confirmé aucun fichier.");
-      }
+    setCvFile(file);
+  }
 
-      const cleanupWarning = uploadedFiles[0].serverData?.cleanupWarning;
-      const identifySyncWarning =
-        uploadedFiles[0].serverData?.identifySyncWarning;
-      setNotice(
-        cleanupWarning ??
-          (currentDocument
-            ? "Ton CV a été remplacé."
-            : "Ton CV a bien été ajouté."),
-      );
-      if (identifySyncWarning) {
-        setWarning(identifySyncWarning);
+  async function extractCvPreview() {
+    setIsExtractingCv(true);
+    setExtractionError("");
+    try {
+      const response = await fetch("/api/cv/context", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ allowAiProcessing }),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(readError(payload, "Le texte du CV n’a pas pu être extrait."));
       }
-      router.refresh();
+      if (
+        !payload ||
+        typeof payload !== "object" ||
+        !("preview" in payload) ||
+        typeof payload.preview !== "string" ||
+        !("characterCount" in payload) ||
+        typeof payload.characterCount !== "number" ||
+        !("truncated" in payload) ||
+        typeof payload.truncated !== "boolean" ||
+        !("extractionStatus" in payload) ||
+        typeof payload.extractionStatus !== "string" ||
+        !("ragIndexStatus" in payload) ||
+        typeof payload.ragIndexStatus !== "string" ||
+        ("warning" in payload &&
+          payload.warning !== undefined &&
+          typeof payload.warning !== "string")
+      ) {
+        throw new Error("Le service a retourné un aperçu de CV invalide.");
+      }
+      setExtractedCvPreview(payload.preview);
+      setExtractedCharacterCount(payload.characterCount);
+      setIsPreviewTruncated(payload.truncated);
+      setIndexWarning(
+        "warning" in payload && typeof payload.warning === "string"
+          ? payload.warning
+          : "",
+      );
+      setExtractionStatus(payload.extractionStatus);
+      setRagIndexStatus(payload.ragIndexStatus);
     } catch (caughtError) {
-      setError(
+      setExtractionError(
         caughtError instanceof Error
           ? caughtError.message
-          : "Le téléversement a échoué. Réessaie.",
+          : "Le texte du CV n’a pas pu être extrait.",
+      );
+    } finally {
+      setIsExtractingCv(false);
+    }
+  }
+
+  async function uploadAndExtractCv() {
+    setExtractionError("");
+    const uploaded = await uploadCvNow();
+    if (uploaded && allowAiProcessing) {
+      await extractCvPreview();
+    } else if (uploaded) {
+      setIndexWarning(
+        "Le CV a été téléversé. L’extraction et l’indexation restent en attente de ton accord.",
       );
     }
   }
+
+  const cvProcessingLabel =
+    extractionStatus === "READY" && ragIndexStatus === "READY"
+      ? "Texte extrait et index sémantique prêt"
+      : extractionStatus === "READY"
+        ? "Texte extrait · indexation à relancer"
+        : extractionStatus === "PROCESSING"
+          ? "Analyse en cours"
+          : extractionStatus === "FAILED"
+            ? "Analyse à relancer"
+            : "Analyse non effectuée";
 
   return (
     <div className="space-y-4">
@@ -94,9 +163,10 @@ export function DocumentPdfUploader({
         <label className="flex cursor-pointer items-start gap-2 font-medium">
           <input
             type="checkbox"
-            checked={publicAccessConfirmed}
+            checked={cvPublicAccessConfirmed}
+            disabled={isCommitting}
             onChange={(event) =>
-              setPublicAccessConfirmed(event.currentTarget.checked)
+              setCvPublicAccessConfirmed(event.currentTarget.checked)
             }
             className="mt-1 accent-[#087a49]"
           />
@@ -120,6 +190,9 @@ export function DocumentPdfUploader({
               {new Intl.DateTimeFormat("fr-FR", {
                 dateStyle: "medium",
               }).format(new Date(currentDocument.uploadedAt))}
+            </p>
+            <p className="mt-1 text-xs font-medium text-[#17643a]">
+              {cvProcessingLabel}
             </p>
           </div>
           <a
@@ -151,11 +224,119 @@ export function DocumentPdfUploader({
         </div>
       )}
 
-      <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-md bg-[#087a49] px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[#06663d] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#16854d]">
+      {cvFile ? (
+        <div
+          role="status"
+          className="flex items-start justify-between gap-3 rounded-md border border-[#b8dec5] bg-[#f0f8f2] p-3 text-sm leading-5 text-[#285c39]"
+        >
+          <span>
+            <span className="font-semibold">{cvFile.name}</span> est prêt à être
+            téléversé et analysé.
+          </span>
+          <button
+            type="button"
+            disabled={isCommitting}
+            onClick={() => setCvFile(null)}
+            className="shrink-0 font-semibold underline disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Retirer
+          </button>
+        </div>
+      ) : null}
+
+      <div className="space-y-3 rounded-lg border border-[#dce2dc] bg-[#f7f7f3] p-3 text-sm leading-5 text-[#45554a]">
+        <p>
+          Pour extraire le texte et créer l’index RAG, le PDF et les requêtes de
+          recherche liées au CV seront transmis à Google Gemini. Le texte extrait
+          et les vecteurs sémantiques seront conservés dans le dossier FNE
+          jusqu’au remplacement du CV ou à la suppression du compte.
+        </p>
+        <label className="flex cursor-pointer items-start gap-2 font-medium">
+          <input
+            type="checkbox"
+            checked={allowAiProcessing}
+            disabled={isCommitting || isExtractingCv}
+            onChange={(event) =>
+              setAllowAiProcessing(event.currentTarget.checked)
+            }
+            className="mt-1 accent-[#087a49]"
+          />
+          <span>
+            J’accepte ce traitement par Google Gemini pour extraire et indexer
+            mon CV.
+          </span>
+        </label>
+      </div>
+
+      {cvFile ? (
+        <button
+          type="button"
+          onClick={() => void uploadAndExtractCv()}
+          disabled={isCommitting || !cvPublicAccessConfirmed}
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#087a49] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#06663d] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Upload size={17} aria-hidden="true" />
+          {isCommitting
+            ? "Téléversement en cours…"
+            : allowAiProcessing
+              ? "Téléverser et analyser le CV"
+              : "Téléverser le CV"}
+        </button>
+      ) : currentDocument ? (
+        <button
+          type="button"
+          onClick={() => void extractCvPreview()}
+          disabled={isCommitting || isExtractingCv}
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-[#b8d7c1] bg-white px-4 py-2 text-sm font-semibold text-[#17643a] hover:bg-[#f1f8f3] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isExtractingCv ? "Extraction du texte…" : "Afficher le texte extrait"}
+        </button>
+      ) : null}
+
+      {isExtractingCv ? (
+        <p role="status" className="text-sm text-[#526258]">
+          Gemini extrait le CV et prépare son index sémantique…
+        </p>
+      ) : null}
+      {indexWarning ? (
+        <p role="status" className="text-sm leading-5 text-[#8a591e]">
+          {indexWarning}
+        </p>
+      ) : null}
+      {extractionError ? (
+        <p role="alert" className="text-sm leading-5 text-[#a62920]">
+          {extractionError}
+        </p>
+      ) : null}
+      {extractedCvPreview ? (
+        <details className="rounded-lg border border-[#dce2dc] bg-[#f7f7f3] p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-[#26392d]">
+            Aperçu du texte extrait · {extractedCharacterCount.toLocaleString("fr-FR")} caractères
+          </summary>
+          <p className="mt-2 text-xs leading-5 text-[#657168]">
+            Cet aperçu est visible uniquement dans ton dossier. Le texte et son
+            index sont conservés dans la base FNE pour permettre la recherche
+            sémantique. Les passages pertinents ne sont transmis à suzanne qu’après
+            ton accord au diagnostic.
+            {isPreviewTruncated ? " L’aperçu affiché est limité." : ""}
+          </p>
+          <pre className="mt-3 max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-white p-3 text-xs leading-5 text-[#36443b]">
+            {extractedCvPreview}
+          </pre>
+        </details>
+      ) : null}
+
+      <label
+        className={`flex min-h-12 items-center justify-center gap-2 rounded-md px-5 py-3 text-center text-sm font-semibold text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#16854d] ${
+          !isCommitting
+            ? "cursor-pointer bg-[#087a49] transition-colors hover:bg-[#06663d]"
+            : "cursor-not-allowed bg-[#7c9685]"
+        }`}
+      >
         <Upload size={17} aria-hidden="true" />
         <span>
-          {isUploading
-            ? `Téléversement en cours… ${uploadProgress}%`
+          {cvFile
+            ? "Choisir un autre CV"
             : currentDocument
               ? "Remplacer mon CV"
               : "Choisir mon CV (PDF)"}
@@ -164,40 +345,11 @@ export function DocumentPdfUploader({
           type="file"
           accept="application/pdf,.pdf"
           className="sr-only"
-          disabled={isUploading || !publicAccessConfirmed}
+          disabled={isCommitting}
           onChange={(event) => void handleFileChange(event)}
         />
       </label>
 
-      {isUploading && (
-        <div
-          role="progressbar"
-          aria-label="Téléversement de ton CV"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={uploadProgress}
-          className="h-2 overflow-hidden rounded-full bg-[#e2e8e3]"
-        >
-          <div
-            className="h-full rounded-full bg-[#42dc82] transition-[width]"
-            style={{ width: `${uploadProgress}%` }}
-          />
-        </div>
-      )}
-
-      {notice && (
-        <p
-          role="status"
-          className="flex items-start gap-2 text-sm leading-5 text-[#087a49]"
-        >
-          <CheckCircle2
-            size={17}
-            className="mt-0.5 shrink-0"
-            aria-hidden="true"
-          />
-          {notice}
-        </p>
-      )}
       {error && (
         <p
           role="alert"
@@ -211,21 +363,20 @@ export function DocumentPdfUploader({
           {error}
         </p>
       )}
-      {warning && (
-        <p
-          role="status"
-          className="flex items-start gap-2 rounded-md border border-[#f1d49e] bg-[#fff9ed] p-3 text-sm leading-5 text-[#77400f]"
-        >
-          <AlertCircle
-            size={17}
-            className="mt-0.5 shrink-0"
-            aria-hidden="true"
-          />
-          {warning}
-        </p>
-      )}
     </div>
   );
+}
+
+function readError(payload: unknown, fallback: string): string {
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "error" in payload &&
+    typeof payload.error === "string"
+  ) {
+    return payload.error;
+  }
+  return fallback;
 }
 
 function formatFileSize(bytes: number) {

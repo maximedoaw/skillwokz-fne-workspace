@@ -8,11 +8,12 @@ import {
   useSelectedLayoutSegment,
 } from "next/navigation";
 import { Check, LogOut, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import { workspacePaths } from "@/lib/routes";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DiagnosticTransitionLink } from "@/components/espace/diagnostic-transition-link";
 
 const journeySteps = [
   {
@@ -23,7 +24,7 @@ const journeySteps = [
   },
   {
     id: "diagnostic",
-    title: "Diagnostic avec Sybil",
+    title: "Diagnostic avec suzanne",
     description: "Compétences et objectifs",
     href: workspacePaths.beneficiaryDiagnostic,
   },
@@ -54,6 +55,14 @@ const workspaceLinks = [
 ] as const;
 
 export function WorkspaceHeader({ userName }: { userName: string }) {
+  return (
+    <Suspense fallback={<WorkspaceHeaderFallback />}>
+      <WorkspaceHeaderContent userName={userName} />
+    </Suspense>
+  );
+}
+
+function WorkspaceHeaderContent({ userName }: { userName: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const isDiagnosticPage = pathname === workspacePaths.beneficiaryDiagnostic;
@@ -226,53 +235,70 @@ export function WorkspaceStepper() {
         {journeySteps.map((step, index) => {
           const isCurrent = currentSegment === step.id;
           const isComplete = currentIndex > index;
+          const linkClassName = `flex min-h-12 min-w-44 items-center gap-3 rounded-md px-3 py-3 transition-colors lg:min-w-0 lg:rounded-none lg:px-4 ${
+            isCurrent
+              ? "bg-[#42dc82] text-[#082c19]"
+              : "text-[#455149] hover:bg-[#f1f8f3] hover:text-[#087a49]"
+          }`;
+          const linkContents = (
+            <>
+              <span
+                className={`grid size-7 shrink-0 place-items-center rounded-full border text-xs font-semibold ${
+                  isCurrent
+                    ? "border-[#082c19] bg-[#082c19] text-white"
+                    : isComplete
+                      ? "border-[#16854d] bg-[#edfaf1] text-[#087a49]"
+                      : "border-[#cfd8d0] bg-white text-[#4d5a50]"
+                }`}
+              >
+                {isComplete ? (
+                  <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+                ) : (
+                  index + 1
+                )}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{step.title}</span>
+                <span
+                  className={`mt-0.5 hidden text-xs leading-4 lg:block ${
+                    isCurrent ? "text-[#16452b]/80" : "text-[#778079]"
+                  }`}
+                >
+                  {step.description}
+                </span>
+              </span>
+            </>
+          );
+          const linkAccessibility = {
+            "aria-current": isCurrent ? ("step" as const) : undefined,
+            "aria-label": `${index + 1}. ${step.title}, ${
+              isCurrent
+                ? "étape en cours"
+                : isComplete
+                  ? "étape déjà passée"
+                  : "étape à venir"
+            }`,
+          };
 
           return (
             <li key={step.title} className="shrink-0 lg:shrink">
-              <Link
-                href={step.href}
-                aria-current={isCurrent ? "step" : undefined}
-                aria-label={`${index + 1}. ${step.title}, ${
-                  isCurrent
-                    ? "étape en cours"
-                    : isComplete
-                      ? "étape déjà passée"
-                      : "étape à venir"
-                }`}
-                className={`flex min-h-12 min-w-44 items-center gap-3 rounded-md px-3 py-3 transition-colors lg:min-w-0 lg:rounded-none lg:px-4 ${
-                  isCurrent
-                    ? "bg-[#42dc82] text-[#082c19]"
-                    : "text-[#455149] hover:bg-[#f1f8f3] hover:text-[#087a49]"
-                }`}
-              >
-                <span
-                  className={`grid size-7 shrink-0 place-items-center rounded-full border text-xs font-semibold ${
-                    isCurrent
-                      ? "border-[#082c19] bg-[#082c19] text-white"
-                      : isComplete
-                        ? "border-[#16854d] bg-[#edfaf1] text-[#087a49]"
-                      : "border-[#cfd8d0] bg-white text-[#4d5a50]"
-                  }`}
+              {step.id === "diagnostic" ? (
+                <DiagnosticTransitionLink
+                  href={step.href}
+                  {...linkAccessibility}
+                  className={linkClassName}
                 >
-                  {isComplete ? (
-                    <Check size={15} strokeWidth={2.5} aria-hidden="true" />
-                  ) : (
-                    index + 1
-                  )}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium">
-                    {step.title}
-                  </span>
-                  <span
-                    className={`mt-0.5 hidden text-xs leading-4 lg:block ${
-                      isCurrent ? "text-[#16452b]/80" : "text-[#778079]"
-                    }`}
-                  >
-                    {step.description}
-                  </span>
-                </span>
-              </Link>
+                  {linkContents}
+                </DiagnosticTransitionLink>
+              ) : (
+                <Link
+                  href={step.href}
+                  {...linkAccessibility}
+                  className={linkClassName}
+                >
+                  {linkContents}
+                </Link>
+              )}
             </li>
           );
         })}
@@ -282,6 +308,14 @@ export function WorkspaceStepper() {
 }
 
 export function WorkspaceStepperCard() {
+  return (
+    <Suspense fallback={<WorkspaceStepperFallback />}>
+      <WorkspaceStepperCardContent />
+    </Suspense>
+  );
+}
+
+function WorkspaceStepperCardContent() {
   const segment = useSelectedLayoutSegment();
   const isDiagnosticPage = segment === "diagnostic";
 
@@ -297,6 +331,18 @@ export function WorkspaceStepperCard() {
         </CardTitle>
       </CardHeader>
       <WorkspaceStepper />
+    </Card>
+  );
+}
+
+function WorkspaceHeaderFallback() {
+  return <header className="h-16 border-b border-[#e2e8e3] bg-white" />;
+}
+
+function WorkspaceStepperFallback() {
+  return (
+    <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
+      <div className="h-16 animate-pulse rounded-lg bg-[#f1f8f3] lg:h-64" />
     </Card>
   );
 }

@@ -1,10 +1,16 @@
 import { eq } from "drizzle-orm";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UTApi, UploadThingError } from "uploadthing/server";
+import { z } from "zod";
 
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { beneficiaryCv, onboardingProfile } from "@/lib/db/schema";
+import {
+  beneficiaryCv,
+  beneficiaryCvChunk,
+  beneficiaryIdentityDocument,
+  onboardingProfile,
+} from "@/lib/db/schema";
 import { isOnboardingComplete } from "@/lib/onboarding";
 import { syncIdentifyDocument } from "@/lib/skillwokz-identify";
 
@@ -78,9 +84,16 @@ export const uploadRouter = {
     },
     { awaitServerData: true },
   )
-    .middleware(async ({ req }) => ({
-      userId: await requireBeneficiaryUserId(req.headers),
-    }))
+    .input(z.object({ publicAccessConfirmed: z.literal(true) }))
+    .middleware(async ({ req, input }) => {
+      if (!input.publicAccessConfirmed) {
+        throw new UploadThingError(
+          "Confirme que le CV peut être stocké publiquement.",
+        );
+      }
+
+      return { userId: await requireBeneficiaryUserId(req.headers) };
+    })
     .onUploadComplete(async ({ metadata, file }) => {
       const [previousFile] = await db
         .select({ fileKey: beneficiaryCv.fileKey })
@@ -96,6 +109,11 @@ export const uploadRouter = {
           fileUrl: file.ufsUrl,
           fileName: file.name,
           fileSize: file.size,
+          resumeText: null,
+          resumeStructured: null,
+          extractionStatus: "PENDING",
+          ragIndexStatus: "PENDING",
+          indexedAt: null,
         })
         .onConflictDoUpdate({
           target: beneficiaryCv.userId,
@@ -104,9 +122,17 @@ export const uploadRouter = {
             fileUrl: file.ufsUrl,
             fileName: file.name,
             fileSize: file.size,
+            resumeText: null,
+            resumeStructured: null,
+            extractionStatus: "PENDING",
+            ragIndexStatus: "PENDING",
+            indexedAt: null,
             uploadedAt: new Date(),
           },
         });
+      await db
+        .delete(beneficiaryCvChunk)
+        .where(eq(beneficiaryCvChunk.userId, metadata.userId));
 
       const identifySyncWarning = await syncIdentifyDocument({
         candidateId: metadata.userId,
@@ -122,6 +148,77 @@ export const uploadRouter = {
       );
 
       return { fileName: file.name, cleanupWarning, identifySyncWarning };
+    }),
+  identityDocumentUploader: upload(
+    {
+      "image/jpeg": {
+        maxFileSize: "8MB",
+        maxFileCount: 1,
+        contentDisposition: "attachment",
+      },
+      "image/png": {
+        maxFileSize: "8MB",
+        maxFileCount: 1,
+        contentDisposition: "attachment",
+      },
+      pdf: {
+        maxFileSize: "8MB",
+        maxFileCount: 1,
+        contentDisposition: "attachment",
+      },
+    },
+    { awaitServerData: true },
+  )
+    .input(z.object({ publicAccessConfirmed: z.literal(true) }))
+    .middleware(async ({ req, input }) => {
+      if (process.env.NODE_ENV !== "development") {
+        throw new UploadThingError(
+          "Le dépôt de pièce d’identité est limité au développement.",
+        );
+      }
+
+      if (!input.publicAccessConfirmed) {
+        throw new UploadThingError(
+          "Confirme que ce document fictif peut être stocké publiquement.",
+        );
+      }
+
+      return { userId: await requireBeneficiaryUserId(req.headers) };
+    })
+    .onUploadComplete(async ({ metadata, file }) => {
+      const [previousFile] = await db
+        .select({ fileKey: beneficiaryIdentityDocument.fileKey })
+        .from(beneficiaryIdentityDocument)
+        .where(eq(beneficiaryIdentityDocument.userId, metadata.userId))
+        .limit(1);
+
+      await db
+        .insert(beneficiaryIdentityDocument)
+        .values({
+          userId: metadata.userId,
+          fileKey: file.key,
+          fileUrl: file.ufsUrl,
+          fileName: file.name,
+          fileSize: file.size,
+        })
+        .onConflictDoUpdate({
+          target: beneficiaryIdentityDocument.userId,
+          set: {
+            fileKey: file.key,
+            fileUrl: file.ufsUrl,
+            fileName: file.name,
+            fileSize: file.size,
+            uploadedAt: new Date(),
+          },
+        });
+
+      const cleanupWarning = await deletePreviousFile(
+        previousFile?.fileKey,
+        file.key,
+        metadata.userId,
+      );
+
+      return { fileName: file.name, cleanupWarning };
     }),
 } satisfies FileRouter;
 

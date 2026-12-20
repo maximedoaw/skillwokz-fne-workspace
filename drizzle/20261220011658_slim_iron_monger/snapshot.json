@@ -1,0 +1,348 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "56350ed2-27de-4af6-bd74-4ea332ba8394",
+  "prevIds": [
+    "fbadeda7-a506-43b7-83e6-254f6623dccb"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_cv_chunk"
+      ],
+      "writes": [
+        "s|tbl|public.beneficiary_cv_chunk",
+        "n|tbl|public.beneficiary_cv_chunk",
+        "e|tbl|public.beneficiary_cv_chunk",
+        "n|rel|public.beneficiary_cv_chunk",
+        "n|type|public.beneficiary_cv_chunk",
+        "n|rel|public.beneficiary_cv_chunk_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_cv",
+        "resume_text"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_cv.resume_text",
+        "n|col|public.beneficiary_cv.resume_text",
+        "e|col|public.beneficiary_cv.resume_text"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_cv",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_cv",
+        "resume_structured"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_cv.resume_structured",
+        "n|col|public.beneficiary_cv.resume_structured",
+        "e|col|public.beneficiary_cv.resume_structured"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_cv",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_cv",
+        "extraction_status"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_cv.extraction_status",
+        "n|col|public.beneficiary_cv.extraction_status",
+        "e|col|public.beneficiary_cv.extraction_status"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_cv",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_cv",
+        "rag_index_status"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_cv.rag_index_status",
+        "n|col|public.beneficiary_cv.rag_index_status",
+        "e|col|public.beneficiary_cv.rag_index_status"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_cv",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_cv",
+        "indexed_at"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_cv.indexed_at",
+        "n|col|public.beneficiary_cv.indexed_at",
+        "e|col|public.beneficiary_cv.indexed_at"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_cv",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_cv_chunk"
+      ],
+      "writes": [
+        "s|fk|public.beneficiary_cv_chunk.beneficiary_cv_chunk_user_id_beneficiary_cv_user_id_fkey",
+        "n|fk|public.beneficiary_cv_chunk.beneficiary_cv_chunk_user_id_beneficiary_cv_user_id_fkey",
+        "e|fk|public.beneficiary_cv_chunk.beneficiary_cv_chunk_user_id_beneficiary_cv_user_id_fkey",
+        "n|con|public.beneficiary_cv_chunk.beneficiary_cv_chunk_user_id_beneficiary_cv_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_cv_chunk",
+        "n|sch|public",
+        "n|tbl|public.beneficiary_cv",
+        "n|sch|public",
+        "n|col|public.beneficiary_cv_chunk.user_id",
+        "n|col|public.beneficiary_cv.user_id",
+        "e|uniqueness|public.beneficiary_cv.user_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "beneficiary_cv_chunk",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "resume_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "resume_structured",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "extraction_status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'PENDING'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "rag_index_status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'PENDING'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv",
+        "name": "indexed_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv_chunk",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv_chunk",
+        "name": "chunk_index",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv_chunk",
+        "name": "content",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv_chunk",
+        "name": "embedding",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv_chunk",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv_chunk",
+        "name": "beneficiary_cv_chunk_user_id_beneficiary_cv_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "beneficiary_cv",
+        "columnsTo": [
+          "user_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv_chunk",
+        "name": "beneficiary_cv_chunk_pk",
+        "columns": [
+          "user_id",
+          "chunk_index"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

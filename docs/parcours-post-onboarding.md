@@ -12,7 +12,7 @@ concevoir ou à connecter.
    l’éligibilité à un programme FNE et ne donne aucun droit d’accès interne.
 2. Chaque espace ne montre que les données et actions autorisées pour le profil
    connecté.
-3. Suzan AI peut questionner, résumer et suggérer. Elle ne vérifie pas à elle
+3. suzanne AI peut questionner, résumer et suggérer. Elle ne vérifie pas à elle
    seule une identité, n’accepte ou ne rejette pas un dossier, ne confirme pas
    l’éligibilité à un dispositif et ne prend pas de décision de recrutement.
 4. Les contrôles d’identité ou de documents qui échouent doivent proposer une
@@ -26,10 +26,10 @@ concevoir ou à connecter.
 point sur ses compétences et ses objectifs, puis accéder à des propositions et
 à un suivi humain.
 
-| Étape | Parcours et résultat attendu | Intervention de Suzan AI | État actuel |
+| Étape | Parcours et résultat attendu | Intervention de suzanne AI | État actuel |
 |---|---|---|---|
-| 1. Mon dossier | Reprendre les informations d’onboarding, vérifier identité et coordonnées, préciser métier recherché, situation et compétences; ajouter le CV et, si nécessaire, un justificatif d’identité PDF. La personne peut corriger les informations avant la suite. | Pas de décision de validation. Une aide à la structuration du profil pourra signaler les éléments manquants, avec confirmation par la personne. | L’espace protégé et les dépôts privés CV/identité sont implémentés. La vérification d’identité et l’analyse automatisée ne le sont pas. |
-| 2. Diagnostic avec Sybil | Choisir le texte ou un échange vocal, puis décrire expériences, compétences, contraintes, objectifs et besoins d’accompagnement. Le mode visio reste facultatif et la personne relit la synthèse avant de poursuivre. | Conduit l’entretien, pose des questions de clarification et produit une synthèse provisoire. Elle indique les incertitudes et ne transforme pas une déclaration en compétence vérifiée. | Chat et voix temps réel connectés à l’API SkillWokz via des routes serveur FNE. L’aperçu caméra reste local; les conversations sont temporaires en mémoire API, et la synthèse n’est pas encore enregistrée dans le dossier ni transmise à un agent. |
+| 1. Mon dossier | Reprendre les informations d’onboarding, vérifier identité et coordonnées, préciser métier recherché, situation et compétences; téléverser le CV et, si demandé, la pièce d’identité. La personne peut corriger les informations avant la suite. | Pas de décision de validation. Une aide à la structuration du profil pourra signaler les éléments manquants, avec confirmation par la personne. | Le CV a son propre accordéon et accepte un PDF de 8 Mo maximum; son callback UploadThing enregistre ses métadonnées dans `beneficiary_cv`. Après consentement au traitement Gemini, le texte structuré et les chunks vectorisés sont indexés dans FNE. La pièce d’identité est enregistrée dans `beneficiary_identity_document`, uniquement en développement avec des documents fictifs et une confirmation d’accès public. Le prototype de comparaison faciale et de défi de mouvements est non décisionnel : son résultat n’est pas conservé et seule une revue explicite par un agent FNE pourrait confirmer l’identité. |
+| 2. Diagnostic avec suzanne | Choisir le chat texte ou la visio, puis décrire expériences, compétences, contraintes, objectifs et besoins d’accompagnement. La personne peut consentir séparément à l’utilisation du texte de son CV et relit la synthèse avant de poursuivre. La visio est facultative. | Conduit l’entretien en s’appuyant sur le profil, les passages du CV pertinents et des repères FNE publics sourcés. Les éléments du CV restent déclaratifs; l’agent ne prend aucune décision d’éligibilité. | Chat et visio temps réel connectés à l’API SkillWokz via des routes serveur FNE. Après consentement au traitement Gemini dans le dossier, le PDF est extrait et les embeddings des passages sont indexés dans FNE. Dans le chat, une recherche sémantique sélectionne jusqu’à quatre passages pour chaque question. La visio reçoit une sélection initiale fondée sur le profil et l’historique, sans recherche par phrase pendant l’appel. Le consentement au diagnostic, distinct, autorise l’envoi des passages pertinents à SkillWokz. La vérification d’identité de l’étape précédente n’est pas répétée. Pendant l’appel, l’aperçu caméra reste local et seul le microphone est transmis. La conversation est temporaire en mémoire API, et la synthèse n’est pas encore enregistrée ni transmise à un agent. |
 | 3. Validation par un agent FNE | Un agent examine le dossier, la synthèse et les éventuelles alertes; il peut demander une correction, proposer un rendez-vous ou confirmer que le dossier peut passer à l’orientation. La personne voit l’état et le motif d’une demande de correction. | Peut préparer une synthèse destinée à l’agent, sans se substituer à sa revue ni masquer les éléments qui contredisent la synthèse. | Page d’attente informative; aucune notification ni validation FNE n’est déclenchée. |
 | 4. Propositions | Explorer des offres, des formations ou des pistes d’orientation cohérentes avec le profil. La personne peut comparer les options et demander l’accompagnement d’un conseiller. | Peut expliquer pourquoi une piste semble pertinente et présenter les compétences à développer. La décision et les critères restent visibles et vérifiables. | Les pages internes existent comme états d’attente; les catalogues et recommandations personnalisées ne sont pas connectés. |
 | 5. Suivi | Suivre les démarches, candidatures, rendez-vous, formations, certifications et évolution de la situation professionnelle; signaler une difficulté ou mettre à jour le profil. | Peut résumer les actions en cours et aider à préparer un point de suivi, selon les données effectivement enregistrées. | Page d’attente informative; aucun statut de candidature ou résultat de formation n’est synchronisé. |
@@ -51,16 +51,16 @@ dossier ni confirmation d’éligibilité.
 actions adaptées à son stade, puis accéder à l’accompagnement et suivre les
 jalons du projet.
 
-| Étape | Parcours cible | Intervention possible de Suzan AI |
+| Étape | Parcours cible | Intervention possible de suzanne AI |
 |---|---|---|
 | 1. Tableau de bord du projet | Reprendre le stade choisi à l’onboarding (idée, préparation ou activité), le secteur, la localisation et les besoins exprimés. Compléter le nom du projet, le problème traité, les clients visés et l’état d’avancement. | Poser les questions manquantes et aider à distinguer les hypothèses des faits déjà vérifiés. |
 | 2. Diagnostic entrepreneurial | Explorer le besoin client, l’offre, le marché, les ressources, les compétences, les coûts et les risques. La personne corrige et valide le compte rendu avant de le partager. | Conduire un entretien guidé par chat ou vidéo si les modes sont disponibles, puis établir une synthèse et une liste de questions ou d’actions à examiner. Aucune promesse de financement ou de réussite. |
-| 3. Revue et orientation FNE | Un conseiller examine le projet et oriente, si pertinent, vers un accompagnement ou un programme. Les pistes peuvent inclure le CIIEJ pour la structuration d’une idée, MICROPAR pour la création ou le développement d’une micro-entreprise et PADER pour certains projets ruraux. | Préparer le résumé du projet et expliquer pourquoi une piste mérite d’être étudiée. Suzan ne confirme ni l’éligibilité ni l’octroi d’un appui. |
+| 3. Revue et orientation FNE | Un conseiller examine le projet et oriente, si pertinent, vers un accompagnement ou un programme. Les pistes peuvent inclure le CIIEJ pour la structuration d’une idée, MICROPAR pour la création ou le développement d’une micro-entreprise et PADER pour certains projets ruraux. | Préparer le résumé du projet et expliquer pourquoi une piste mérite d’être étudiée. suzanne ne confirme ni l’éligibilité ni l’octroi d’un appui. |
 | 4. Plan d’accompagnement | Définir avec le conseiller des jalons concrets : étude du marché, formalisation, formation, préparation d’un plan d’affaires ou démarches adaptées au projet. Affecter un responsable et une échéance lorsque cela est convenu. | Aider à découper un objectif en tâches et rappeler les éléments attendus; les engagements sont confirmés par le porteur et le conseiller. |
 | 5. Suivi de l’activité | Mettre à jour les jalons, difficultés, besoins de formation et état de l’activité; préparer des points de suivi et mesurer les résultats avec les données déclarées et vérifiées. | Synthétiser l’avancement et faire ressortir les points nécessitant une discussion humaine, sans produire de décision de financement automatique. |
 
 **État actuel :** l’onboarding recueille le type de profil, le stade et des
-informations de projet, mais l’espace entrepreneurial, le diagnostic Suzan et
+informations de projet, mais l’espace entrepreneurial, le diagnostic suzanne et
 le suivi métier restent à implémenter. Le ciblage d’un programme doit toujours
 être confirmé par les équipes compétentes du FNE.
 
@@ -69,7 +69,7 @@ le suivi métier restent à implémenter. Le ciblage d’un programme doit toujo
 **Objectif :** décrire un besoin de recrutement, publier une offre après les
 contrôles prévus, puis suivre les candidatures et l’issue du recrutement.
 
-| Étape | Parcours cible | Intervention possible de Suzan AI |
+| Étape | Parcours cible | Intervention possible de suzanne AI |
 |---|---|---|
 | 1. Profil de l’organisation | Reprendre le nom, le secteur, la localisation, la fonction du contact et les besoins sélectionnés à l’onboarding. Compléter les informations administratives requises selon le niveau d’action demandé. | Aider à organiser les informations et signaler les champs incomplets; les preuves et validations restent humaines ou relèvent des contrôles métier. |
 | 2. Rédaction de l’offre | Décrire missions, compétences réellement requises, expérience, lieu, contrat, rémunération si publiée et modalités de candidature. Distinguer critères indispensables et souhaités. | Proposer une première rédaction et structurer les compétences à partir du besoin. Le recruteur vérifie chaque élément et reste responsable de l’offre. |

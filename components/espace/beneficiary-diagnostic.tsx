@@ -7,7 +7,6 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  AudioLines,
   CheckCircle2,
   LoaderCircle,
   MessageCircle,
@@ -23,6 +22,7 @@ import type {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { useDeferredDocumentUploads } from "@/components/espace/deferred-document-upload-provider";
 import { workspacePaths } from "@/lib/routes";
 
 const suggestedReplies = [
@@ -31,13 +31,19 @@ const suggestedReplies = [
   "J’aimerais suivre une formation.",
 ];
 
-export function BeneficiaryDiagnostic() {
+export function BeneficiaryDiagnostic({
+  hasUploadedCv,
+}: {
+  hasUploadedCv: boolean;
+}) {
   const [mode, setMode] = useState<DiagnosticMode>("text");
   const [messages, setMessages] = useState<DiagnosticMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [hasStarted, setHasStarted] = useState(false);
   const [consentGranted, setConsentGranted] = useState(false);
+  const [includeCvContext, setIncludeCvContext] = useState(false);
+  const [isCvContextApplied, setIsCvContextApplied] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
@@ -46,6 +52,7 @@ export function BeneficiaryDiagnostic() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const { isCommitting } = useDeferredDocumentUploads();
 
   useEffect(() => {
     let active = true;
@@ -107,34 +114,6 @@ export function BeneficiaryDiagnostic() {
       return;
     }
 
-    async function startDiagnostic() {
-      if (!consentGranted || isLoading) {
-        return;
-      }
-      setIsLoading(true);
-      setError("");
-      try {
-        const session = await requestJson<DiagnosticSessionPayload>(
-          "/api/diagnostic/session",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contextMessages: [] }),
-          },
-        );
-        setMessages(session.messages);
-        setHasStarted(true);
-      } catch (caughtError) {
-        setError(
-          caughtError instanceof Error
-            ? caughtError.message
-            : "Le diagnostic n’a pas pu démarrer.",
-        );
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
     setIsSending(true);
     setError("");
     try {
@@ -163,8 +142,40 @@ export function BeneficiaryDiagnostic() {
     }
   }
 
+  async function startDiagnostic() {
+    if (!consentGranted || isLoading || isCommitting) {
+      return;
+    }
+    setIsLoading(true);
+    setError("");
+    try {
+      const session = await requestJson<DiagnosticSessionPayload>(
+        "/api/diagnostic/session",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contextMessages: [],
+            includeCv: includeCvContext,
+          }),
+        },
+      );
+      setMessages(session.messages);
+      setHasStarted(true);
+      setIsCvContextApplied(includeCvContext);
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Le diagnostic n’a pas pu démarrer.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   async function changeMode(nextMode: DiagnosticMode) {
-    if (isVoiceActive || nextMode === mode) {
+    if (isVoiceActive || isCommitting || nextMode === mode) {
       return;
     }
     setError("");
@@ -181,10 +192,12 @@ export function BeneficiaryDiagnostic() {
                 role,
                 content,
               })),
+              includeCv: includeCvContext,
             }),
           },
         );
         setMessages(session.messages);
+        setIsCvContextApplied(includeCvContext);
         setHasVoiceHistory(false);
       } catch (caughtError) {
         setError(
@@ -198,6 +211,48 @@ export function BeneficiaryDiagnostic() {
       }
     }
     setMode(nextMode);
+  }
+
+  async function applyCvContext() {
+    if (!hasUploadedCv || isLoading || isVoiceActive || isCommitting) {
+      return;
+    }
+
+    setIsLoading(true);
+    setError("");
+    setNotice("");
+    try {
+      const session = await requestJson<DiagnosticSessionPayload>(
+        "/api/diagnostic/session",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contextMessages: messages.map(({ role, content }) => ({
+              role,
+              content,
+            })),
+            includeCv: includeCvContext,
+          }),
+        },
+      );
+      setMessages(session.messages);
+      setIsCvContextApplied(includeCvContext);
+      setHasVoiceHistory(false);
+      setNotice(
+        includeCvContext
+          ? "Le texte de ton CV a été extrait et ajouté au contexte de suzanne."
+          : "Le contexte de suzanne a été recréé sans transmettre le CV.",
+      );
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Le contexte du CV n’a pas pu être appliqué.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   async function completeDiagnostic() {
@@ -250,10 +305,12 @@ export function BeneficiaryDiagnostic() {
           role,
           content,
         })),
+        includeCv: includeCvContext,
       }),
     })
       .then((session) => {
         setMessages(session.messages);
+        setIsCvContextApplied(includeCvContext);
         setHasVoiceHistory(false);
       })
       .catch((caughtError: unknown) => {
@@ -284,12 +341,11 @@ export function BeneficiaryDiagnostic() {
           </Link>
           <div className="space-y-1">
             <h1 className="text-2xl font-semibold tracking-tight text-[#17231b] sm:text-3xl">
-              Diagnostic avec Sybil
+              Diagnostic avec suzanne
             </h1>
             <p className="max-w-2xl text-sm leading-6 text-[#5b665e] sm:text-base">
               Un échange pour mieux comprendre ton parcours, tes compétences et
-              tes objectifs. Le chat suffit pour terminer; l’audio et la visio
-              sont facultatifs.
+              tes objectifs. Choisis le chat ou la visio selon ta préférence.
             </p>
           </div>
         </div>
@@ -305,7 +361,7 @@ export function BeneficiaryDiagnostic() {
               </span>
               <div>
                 <CardTitle className="text-base font-semibold text-[#22372a]">
-                  Sybil
+                  suzanne
                 </CardTitle>
                 <p className="text-xs text-[#68736b]">
                   Assistante IA · Parcours chercheur d’emploi
@@ -329,27 +385,73 @@ export function BeneficiaryDiagnostic() {
         </CardHeader>
 
         <CardContent className="space-y-4 p-4 sm:p-6">
+          {hasUploadedCv ? (
+            <section className="space-y-3 rounded-lg border border-[#dce2dc] bg-[#f7f7f3] p-3 sm:p-4">
+              <label className="flex cursor-pointer items-start gap-3 text-sm leading-5 text-[#36443b]">
+                <input
+                  type="checkbox"
+                  checked={includeCvContext}
+                  disabled={isLoading || isVoiceActive || isCommitting}
+                  onChange={(event) => {
+                    setIncludeCvContext(event.currentTarget.checked);
+                    setNotice("");
+                  }}
+                  className="mt-0.5 size-5 shrink-0 accent-[#087a49]"
+                />
+                <span>
+                  J’autorise suzanne à utiliser le texte extrait de mon CV pour le
+                  diagnostic. Il sera transmis à SkillWokz, pas affiché dans la
+                  conversation.
+                </span>
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs leading-5 text-[#657168]">
+                  {isCvContextApplied
+                    ? "Le CV a été ajouté au contexte de cette session."
+                    : "Le choix sera appliqué à la prochaine session, en reprenant l’historique affiché."}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void applyCvContext()}
+                  disabled={
+                    isLoading ||
+                    isVoiceActive ||
+                    isCommitting ||
+                    (includeCvContext && isCvContextApplied)
+                  }
+                  className="min-h-10 shrink-0 border-[#b8d7c1] bg-white text-[#17643a]"
+                >
+                  {includeCvContext
+                    ? "Appliquer le CV au contexte"
+                    : "Actualiser sans mon CV"}
+                </Button>
+              </div>
+              <p className="text-xs leading-5 text-[#657168]">
+                Analyse d’abord ton CV dans Mon dossier en autorisant Google
+                Gemini. Cet accord est distinct de celui qui permet ensuite à
+                suzanne d’utiliser son contenu.
+              </p>
+            </section>
+          ) : null}
           <div
             aria-label="Mode de conversation"
-            className="grid grid-cols-3 gap-2 rounded-lg bg-[#f2f6f2] p-1"
+            className="grid grid-cols-2 gap-2 rounded-lg bg-[#f2f6f2] p-1"
           >
             <ModeButton
               active={mode === "text"}
-              disabled={isVoiceActive || isLoading}
+              disabled={isVoiceActive || isLoading || isCommitting}
               icon={<MessageCircle size={16} aria-hidden="true" />}
               label="Texte"
               onClick={() => void changeMode("text")}
             />
             <ModeButton
-              active={mode === "audio"}
-              disabled={isLoading || (isVoiceActive && mode !== "audio")}
-              icon={<AudioLines size={16} aria-hidden="true" />}
-              label="Audio"
-              onClick={() => void changeMode("audio")}
-            />
-            <ModeButton
               active={mode === "video"}
-              disabled={isLoading || (isVoiceActive && mode !== "video")}
+              disabled={
+                isLoading ||
+                isCommitting ||
+                (isVoiceActive && mode !== "video")
+              }
               icon={<Video size={16} aria-hidden="true" />}
               label="Visio"
               onClick={() => void changeMode("video")}
@@ -380,7 +482,7 @@ export function BeneficiaryDiagnostic() {
 
           {mode === "text" ? (
             <section
-              aria-label="Conversation avec Suzan"
+              aria-label="Conversation avec suzanne"
               className="flex min-h-[min(64vh,36rem)] flex-col overflow-hidden rounded-xl border border-[#e2e8e3] bg-[#fbfcfa]"
             >
               <div
@@ -416,7 +518,7 @@ export function BeneficiaryDiagnostic() {
                       className="animate-spin"
                       aria-hidden="true"
                     />
-                    Suzan prépare sa réponse…
+                    suzanne prépare sa réponse…
                   </div>
                 ) : null}
                 {!isLoading && messages.length <= 1 && !isComplete ? (
@@ -456,7 +558,7 @@ export function BeneficiaryDiagnostic() {
                     }}
                     maxLength={4000}
                     disabled={isLoading || isSending || isComplete}
-                    aria-label="Ton message à Suzan"
+                    aria-label="Ton message à suzanne"
                     placeholder={
                       isComplete
                         ? "Diagnostic terminé"
@@ -492,7 +594,7 @@ export function BeneficiaryDiagnostic() {
           ) : (
             <BeneficiaryDiagnosticVoice
               key={mode}
-              mode={mode}
+              includeCvContext={includeCvContext}
               contextMessages={messages.map(({ role, content }) => ({
                 role,
                 content,
@@ -626,10 +728,27 @@ export function BeneficiaryDiagnostic() {
                 dans mon dossier et ne vaut pas décision de la FNE.
               </span>
             </label>
+            {hasUploadedCv ? (
+              <label className="flex cursor-pointer items-start gap-3 text-sm leading-5 text-[#36443b]">
+                <input
+                  type="checkbox"
+                  checked={includeCvContext}
+                  disabled={isLoading || isCommitting}
+                  onChange={(event) =>
+                    setIncludeCvContext(event.currentTarget.checked)
+                  }
+                  className="mt-0.5 size-5 shrink-0 accent-[#087a49]"
+                />
+                <span>
+                  J’autorise l’extraction du texte de mon CV et sa transmission
+                  à SkillWokz pour personnaliser le diagnostic.
+                </span>
+              </label>
+            ) : null}
             <Button
               type="button"
               onClick={() => void startDiagnostic()}
-              disabled={!consentGranted || isLoading}
+              disabled={!consentGranted || isLoading || isCommitting}
               className="min-h-11 w-full bg-[#087a49] text-sm font-semibold text-white hover:bg-[#06663d]"
             >
               {isLoading ? (
@@ -698,7 +817,7 @@ function ChatBubble({ message }: { message: DiagnosticMessage }) {
         }`}
       >
         <p className="mb-1 text-[11px] font-semibold opacity-75">
-          {isAssistant           ? "Sybil" : "Toi"}
+          {isAssistant ? "suzanne" : "Toi"}
           {message.source === "voice" ? " · voix" : ""}
         </p>
         <p className="whitespace-pre-wrap">{message.content}</p>

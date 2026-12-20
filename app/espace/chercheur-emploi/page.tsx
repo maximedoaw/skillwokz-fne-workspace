@@ -4,14 +4,15 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  ShieldCheck,
 } from "lucide-react";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { CvUploader } from "@/components/espace/cv-uploader";
-import { OpenSourceIdentityVerification } from "@/components/espace/open-source-identity-verification";
+import { DiagnosticTransitionLink } from "@/components/espace/diagnostic-transition-link";
+import { IdentityDocumentSection } from "@/components/espace/identity-document-section";
 import {
   Card,
   CardContent,
@@ -56,6 +57,8 @@ export default async function BeneficiaryDossierPage() {
       fileName: beneficiaryCv.fileName,
       fileSize: beneficiaryCv.fileSize,
       uploadedAt: beneficiaryCv.uploadedAt,
+      extractionStatus: beneficiaryCv.extractionStatus,
+      ragIndexStatus: beneficiaryCv.ragIndexStatus,
     })
     .from(beneficiaryCv)
     .where(eq(beneficiaryCv.userId, session.user.id))
@@ -103,16 +106,18 @@ export default async function BeneficiaryDossierPage() {
     profile.data.city &&
     session.user.email,
   );
-  const hasCareer = Boolean(profile.data.diploma || cv);
+  const hasDiploma = Boolean(profile.data.diploma);
+  const hasCv = Boolean(cv);
   const hasObjective = Boolean(
     profile.data.situation && profile.data.goal && targetRole,
   );
   const hasIdentityDocument = Boolean(identityDocument);
   const dossierSections = [
     { title: "Identité et contact", complete: hasIdentity },
-    { title: "Diplôme et parcours", complete: hasCareer },
+    { title: "Diplôme et parcours", complete: hasDiploma },
+    { title: "CV", complete: hasCv },
     { title: "Objectif et situation", complete: hasObjective },
-    { title: "Pièce d’identité", complete: hasIdentityDocument },
+    { title: "Pièce d’identité déposée", complete: hasIdentityDocument },
   ];
   const completedCount = dossierSections.filter(
     (section) => section.complete,
@@ -166,12 +171,8 @@ export default async function BeneficiaryDossierPage() {
 
             <DossierSection
               title="Diplôme et parcours"
-              summary={
-                cv
-                  ? `CV ajouté le ${formatDate(cv.uploadedAt)}`
-                  : "Ajoute ton CV ou précise ton diplôme"
-              }
-              complete={hasCareer}
+              summary={profile.data.diploma || "Diplôme à préciser"}
+              complete={hasDiploma}
             >
               <div className="space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -199,17 +200,28 @@ export default async function BeneficiaryDossierPage() {
                     </ul>
                   </div>
                 )}
-                <CvUploader
-                  currentDocument={
-                    cv
-                      ? {
-                          ...cv,
-                          uploadedAt: cv.uploadedAt.toISOString(),
-                        }
-                      : null
-                  }
-                />
               </div>
+            </DossierSection>
+
+            <DossierSection
+              title="CV"
+              summary={
+                cv
+                  ? `CV enregistré le ${formatDate(cv.uploadedAt)}`
+                  : "À téléverser · PDF de 8 Mo maximum"
+              }
+              complete={hasCv}
+            >
+              <CvUploader
+                currentDocument={
+                  cv
+                    ? {
+                        ...cv,
+                        uploadedAt: cv.uploadedAt.toISOString(),
+                      }
+                    : null
+                }
+              />
             </DossierSection>
 
             <DossierSection
@@ -229,24 +241,31 @@ export default async function BeneficiaryDossierPage() {
 
             <DossierSection
               value="identity-document"
-              title="Pièce d’identité"
+              title="Pièce d’identité déposée"
               summary={
                 identityDocument
-                  ? `Document déjà associé au dossier · ${formatDate(identityDocument.uploadedAt)}`
-                  : "Vérification à effectuer"
+                  ? `Pièce téléversée le ${formatDate(identityDocument.uploadedAt)} · contrôle technique non décisionnel`
+                  : "Pièce à téléverser · contrôle d’identité à effectuer"
               }
               complete={hasIdentityDocument}
             >
-              <div className="space-y-3">
-                <OpenSourceIdentityVerification
-                  enabled={localBiometricStatus?.enabled ?? false}
-                  unavailableReason={
-                    localBiometricConfigurationUnavailable
-                      ? "configuration"
-                      : (localBiometricStatus?.reason ?? "disabled")
-                  }
-                />
-              </div>
+              <IdentityDocumentSection
+                currentDocument={
+                  identityDocument
+                    ? {
+                        ...identityDocument,
+                        uploadedAt: identityDocument.uploadedAt.toISOString(),
+                      }
+                    : null
+                }
+                uploadEnabled={process.env.NODE_ENV === "development"}
+                verificationEnabled={localBiometricStatus?.enabled ?? false}
+                unavailableReason={
+                  localBiometricConfigurationUnavailable
+                    ? "configuration"
+                    : (localBiometricStatus?.reason ?? "disabled")
+                }
+              />
             </DossierSection>
           </CardContent>
         </Card>
@@ -304,17 +323,35 @@ export default async function BeneficiaryDossierPage() {
                   </li>
                 ))}
               </ul>
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-md border border-[#f1d49e] bg-[#fff9ed] p-3 text-xs leading-5 text-[#77400f]"
+              >
+                <ShieldCheck
+                  size={17}
+                  className="mt-0.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>
+                  <strong className="font-semibold">
+                    Validation d’identité par un agent FNE : en attente.
+                  </strong>{" "}
+                  {identityDocument
+                    ? "La pièce est déposée, mais le contrôle technique ne vaut pas une validation. La revue humaine n’est pas encore connectée."
+                    : "Elle pourra être demandée après le dépôt de la pièce. Aucun agent n’a encore validé cette étape."}
+                </span>
+              </div>
               <p className="text-xs leading-5 text-[#68736b]">
                 Cet indicateur aide à préparer ton dossier. Il ne confirme ni
                 l’identité ni l’éligibilité à un dispositif FNE.
               </p>
-              <Link
-                href={workspacePaths.beneficiaryIdentityVerification}
+              <DiagnosticTransitionLink
+                href={workspacePaths.beneficiaryDiagnostic}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#111111] px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d]"
               >
-                Suivant
+                Continuer vers le diagnostic
                 <ArrowRight size={17} aria-hidden="true" />
-              </Link>
+              </DiagnosticTransitionLink>
             </CardContent>
           </Card>
 

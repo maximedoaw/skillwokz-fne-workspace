@@ -1,0 +1,80 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "10ebf2f8-ec08-4e15-84e1-41f893bcbc07",
+  "prevIds": [
+    "56350ed2-27de-4af6-bd74-4ea332ba8394"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_cv_chunk",
+        "file_key"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_cv_chunk.file_key",
+        "n|col|public.beneficiary_cv_chunk.file_key",
+        "e|col|public.beneficiary_cv_chunk.file_key"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_cv_chunk",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_cv_chunk"
+      ],
+      "writes": [
+        "s|pk|public.beneficiary_cv_chunk"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_cv_chunk",
+        "n|sch|public",
+        "n|col|public.beneficiary_cv_chunk.user_id",
+        "n|col|public.beneficiary_cv_chunk.file_key",
+        "n|col|public.beneficiary_cv_chunk.chunk_index"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.beneficiary_cv_chunk.chunk_index.user_id"
+      ],
+      "sqlHash": "ca45e0e718ff2502"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_cv_chunk",
+        "name": "file_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"beneficiary_cv_chunk\",\"beneficiary_cv_chunk_pk\"]",
+      "set": {
+        "columns": [
+          "user_id",
+          "file_key",
+          "chunk_index"
+        ]
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-export type DiagnosticMode = "text" | "audio" | "video";
+export type DiagnosticMode = "text" | "video";
 
 export interface DiagnosticMessage {
   id: string;

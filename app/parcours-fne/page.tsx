@@ -13,7 +13,7 @@ const steps = [
     detail: "Prévoir une pièce d’identité.",
   },
   {
-    title: "Diagnostic avec Suzan",
+    title: "Diagnostic avec suzanne",
     description: "Un entretien par audio, texte ou visioconférence.",
     detail: "Parcours, compétences, expériences et objectifs.",
   },

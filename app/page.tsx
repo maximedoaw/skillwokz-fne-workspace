@@ -80,7 +80,7 @@ export default function Home() {
             <FeatureCard
               icon={MessageCircle}
               title="Un diagnostic accompagné"
-              description="Suzan aide à recueillir le parcours, les expériences, les compétences et les objectifs."
+              description="suzanne aide à recueillir le parcours, les expériences, les compétences et les objectifs."
             />
             <FeatureCard
               icon={ClipboardCheck}
@@ -160,7 +160,7 @@ export default function Home() {
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             <FeatureCard
               icon={MessageCircle}
-              title="Suzan AI"
+              title="suzanne AI"
               description="Assistant conversationnel et vocal pour les entretiens, l’accompagnement et l’assistance aux conseillers."
             />
             <FeatureCard

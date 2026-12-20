@@ -7,6 +7,7 @@ import {
   WorkspaceHeader,
   WorkspaceStepperCard,
 } from "@/components/espace/workspace-navigation";
+import { DeferredDocumentUploadProvider } from "@/components/espace/deferred-document-upload-provider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -56,38 +57,40 @@ async function AuthenticatedWorkspace({
   }
 
   return (
-    <>
-      <WorkspaceHeader userName={session.user.name} />
-      <div className="mx-auto grid max-w-7xl gap-5 px-4 py-5 sm:px-6 sm:py-7 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-7 lg:px-8">
-        <aside className="min-w-0 space-y-4">
-          <WorkspaceStepperCard />
-          <Card className="hidden border border-[#dce2dc] bg-white py-0 shadow-sm ring-0 lg:block">
-            <CardContent className="flex items-center gap-3 p-4">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e3f3e8] text-sm font-semibold text-[#087a49]">
-                {profile.data.firstName?.slice(0, 1).toLocaleUpperCase("fr") ??
-                  "B"}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[#26392d]">
-                  {profile.data.firstName} {profile.data.lastName}
-                </p>
-                <p className="text-xs text-[#68736b]">
-                  Chercheur·euse d’emploi
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </aside>
-        <div className="min-w-0">{children}</div>
-      </div>
-      <footer className="border-t border-[#e2e8e3] bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-4 text-xs leading-5 text-[#68726b] sm:px-6 lg:px-8">
-          L’accompagnement complète les dispositifs de la FNE. Une
-          recommandation automatisée n’est ni une décision d’éligibilité ni une
-          décision de rejet.
+    <DeferredDocumentUploadProvider>
+      <>
+        <WorkspaceHeader userName={session.user.name} />
+        <div className="mx-auto grid max-w-7xl gap-5 px-4 py-5 sm:px-6 sm:py-7 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-7 lg:px-8">
+          <aside className="min-w-0 space-y-4">
+            <WorkspaceStepperCard />
+            <Card className="hidden border border-[#dce2dc] bg-white py-0 shadow-sm ring-0 lg:block">
+              <CardContent className="flex items-center gap-3 p-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e3f3e8] text-sm font-semibold text-[#087a49]">
+                  {profile.data.firstName?.slice(0, 1).toLocaleUpperCase("fr") ??
+                    "B"}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[#26392d]">
+                    {profile.data.firstName} {profile.data.lastName}
+                  </p>
+                  <p className="text-xs text-[#68736b]">
+                    Chercheur·euse d’emploi
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </aside>
+          <div className="min-w-0">{children}</div>
         </div>
-      </footer>
-    </>
+        <footer className="border-t border-[#e2e8e3] bg-white">
+          <div className="mx-auto max-w-7xl px-4 py-4 text-xs leading-5 text-[#68726b] sm:px-6 lg:px-8">
+            L’accompagnement complète les dispositifs de la FNE. Une
+            recommandation automatisée n’est ni une décision d’éligibilité ni
+            une décision de rejet.
+          </div>
+        </footer>
+      </>
+    </DeferredDocumentUploadProvider>
   );
 }
 

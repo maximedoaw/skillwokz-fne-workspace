@@ -2,9 +2,14 @@ import "server-only";
 
 import type { DiagnosticContextMessage } from "@/lib/skillwokz-diagnostic";
 
-export async function readDiagnosticContextMessages(
+export interface DiagnosticSessionRequest {
+  contextMessages: DiagnosticContextMessage[];
+  includeCv: boolean;
+}
+
+export async function readDiagnosticSessionRequest(
   request: Request,
-): Promise<DiagnosticContextMessage[] | Response> {
+): Promise<DiagnosticSessionRequest | Response> {
   let body: unknown;
   try {
     body = await request.json();
@@ -12,9 +17,14 @@ export async function readDiagnosticContextMessages(
     return Response.json({ error: "Requête JSON invalide." }, { status: 400 });
   }
 
-  if (!body || typeof body !== "object" || !("contextMessages" in body)) {
+  if (
+    !body ||
+    typeof body !== "object" ||
+    !("contextMessages" in body) ||
+    ("includeCv" in body && typeof body.includeCv !== "boolean")
+  ) {
     return Response.json(
-      { error: "Le contexte de conversation est invalide." },
+      { error: "Le contexte de conversation ou le consentement au CV est invalide." },
       { status: 400 },
     );
   }
@@ -58,5 +68,8 @@ export async function readDiagnosticContextMessages(
     );
   }
 
-  return normalized;
+  return {
+    contextMessages: normalized,
+    includeCv: "includeCv" in body && body.includeCv === true,
+  };
 }

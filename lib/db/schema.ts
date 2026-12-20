@@ -4,6 +4,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -96,8 +97,55 @@ export const beneficiaryCv = pgTable("beneficiary_cv", {
   fileUrl: text("file_url"),
   fileName: text("file_name").notNull(),
   fileSize: integer("file_size").notNull(),
+  resumeText: text("resume_text"),
+  resumeStructured: jsonb("resume_structured").$type<BeneficiaryCvStructuredData>(),
+  extractionStatus: text("extraction_status").notNull().default("PENDING"),
+  ragIndexStatus: text("rag_index_status").notNull().default("PENDING"),
+  indexedAt: timestamp("indexed_at"),
   uploadedAt: timestamp("uploaded_at").notNull().defaultNow(),
 });
+
+export interface BeneficiaryCvStructuredData {
+  headline: string;
+  summary: string;
+  skills: string[];
+  experiences: Array<{
+    position: string;
+    company: string;
+    startDate?: string;
+    endDate?: string;
+    current: boolean;
+    description?: string;
+  }>;
+  education: Array<{
+    degree: string;
+    institution: string;
+    field?: string;
+    startDate?: string;
+    endDate?: string;
+    current: boolean;
+  }>;
+}
+
+export const beneficiaryCvChunk = pgTable(
+  "beneficiary_cv_chunk",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => beneficiaryCv.userId, { onDelete: "cascade" }),
+    fileKey: text("file_key").notNull(),
+    chunkIndex: integer("chunk_index").notNull(),
+    content: text("content").notNull(),
+    embedding: jsonb("embedding").$type<number[]>().notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.userId, table.fileKey, table.chunkIndex],
+      name: "beneficiary_cv_chunk_pk",
+    }),
+  ],
+);
 
 export const beneficiaryIdentityDocument = pgTable(
   "beneficiary_identity_document",

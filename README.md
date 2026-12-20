@@ -62,26 +62,64 @@ FNE. Les décisions de dossier et les habilitations restent hors de ce parcours.
 ### Espace chercheur d’emploi et dépôt du CV
 
 Après l’onboarding, le parcours chercheur d’emploi reste dans un espace protégé
-sous `/espace/chercheur-emploi`. La navigation interne couvre le dossier, le
-diagnostic avec Sybil, la validation par un agent FNE, les propositions et
-le suivi. L’étape de diagnostic propose un chat REST et un échange vocal
+sous `/espace/chercheur-emploi`. la navigation interne couvre le dossier, le
+diagnostic avec suzanne, la validation par un agent FNE, les propositions et
+le suivi. L’étape de diagnostic propose un chat REST et une visioconférence
 temps réel via le client Pipecat, sans importer le SDK SkillWokz. Les routes
 serveur FNE protègent la clé API existante et vérifient la session du
-bénéficiaire. Le mode visio affiche uniquement un aperçu caméra local : seul
-le microphone est transmis au service vocal. La conversation est actuellement
-conservée en mémoire par l’API et peut disparaître au redémarrage du service;
-la synthèse n’est pas encore enregistrée dans le dossier et ne déclenche pas
-de revue humaine. Les autres pages qui attendent une intégration l’indiquent
-explicitement et ne prétendent pas avoir exécuté une vérification ou une
-recommandation.
+bénéficiaire. La vérification expérimentale de l’identité (extraction du
+portrait et défi de mouvements) se déroule dans l’étape 1, « Mon dossier »,
+et n’est pas répétée pendant le diagnostic. Elle est réservée au développement;
+la CNI choisie localement et les captures sont transmises temporairement à
+l’API Identify, jamais téléversées dans UploadThing par ce composant. Pendant
+la visio, l’image reste un aperçu local et seul le microphone est transmis au
+service vocal. La conversation est actuellement conservée en mémoire par l’API
+et peut disparaître au redémarrage du service; la synthèse n’est pas encore
+enregistrée dans le dossier et ne déclenche pas de revue humaine. Les autres
+pages qui attendent une intégration l’indiquent explicitement et ne prétendent
+pas avoir exécuté une vérification ou une recommandation.
 
-Le CV peut être déposé ou remplacé au format PDF, jusqu’à 8 Mo. Sur l’offre
-UploadThing gratuite, il est stocké avec l’accès public par défaut : toute
-personne possédant son URL peut le consulter. L’interface demande une
+La rubrique CV est séparée et visible dans « Mon dossier ». Un PDF de 8 Mo
+maximum peut y être téléversé immédiatement. Une fois enregistré, son texte
+sélectionnable peut être extrait et aperçu dans le dossier. Sur l’offre
+UploadThing gratuite, le fichier est stocké avec l’accès public par défaut :
+toute personne possédant son URL peut le consulter. L’interface demande une
 confirmation avant l’envoi. Le lien du CV est aussi servi via `/api/cv`, qui
 nécessite une session, mais ce contrôle ne rend pas l’URL UploadThing privée.
-Configurer `UPLOADTHING_TOKEN` dans `.env` (ne pas commiter la valeur) et
-conserver l’ACL par défaut publique.
+Configurer `UPLOADTHING_TOKEN` dans `.env` (ne pas commiter la valeur).
+Quand le callback UploadThing réussit, l’application insère ou met à jour
+`beneficiary_cv` avec la clé, l’URL, le nom, la taille et la date du dépôt.
+Le PDF lui-même reste hébergé par UploadThing, pas dans la base PostgreSQL.
+La pièce d’identité suit le même principe dans
+`beneficiary_identity_document`. Les migrations de ces tables sont présentes
+dans `drizzle/`; vérifier qu’elles ont été appliquées à la base cible avec
+`npm run db:migrate`.
+
+Après un consentement distinct, Gemini analyse le PDF directement, y compris
+les documents numérisés, puis le texte extrait et les données structurées sont
+enregistrés dans `beneficiary_cv`. Le serveur découpe ce texte en passages,
+génère des embeddings Gemini et les enregistre dans `beneficiary_cv_chunk`
+sous forme de vecteurs JSONB; le retrieval calcule la similarité cosinus dans
+le périmètre du CV de la personne. Le chat sélectionne jusqu’à quatre passages
+pour chaque question et les ajoute au contexte envoyé à SkillWokz, sans les
+afficher comme message de l’utilisateur. À l’ouverture d’une session visio,
+les passages sont sélectionnés selon le profil et l’historique fourni; la
+session vocale reçoit ce contexte initial et ne fait pas de recherche distincte
+à chaque phrase prononcée. Seuls les passages pertinents sont envoyés à SkillWokz
+après le consentement au diagnostic.
+
+L’interface demande aussi un consentement explicite avant d’envoyer le PDF et
+les requêtes de recherche associées à Google Gemini. Le texte et les embeddings
+sont conservés dans FNE jusqu’au remplacement du CV ou à la suppression du
+compte. Configurer `GEMINI_API_KEY` et, si nécessaire, `GEMINI_MODEL` dans
+`.env`; ne jamais commiter la clé. Appliquer la migration CV avant d’activer ce
+traitement. Le fichier original reste hébergé par UploadThing.
+
+Le contexte de suzanne inclut également un instantané de repères publics FNE
+vérifiés le 20 décembre 2026, avec liens vers les pages officielles sur la
+démarche d’emploi, les mesures d’appui et les programmes. Les critères et
+disponibilités pouvant évoluer, l’agent doit citer les sources et orienter vers
+une agence pour confirmation.
 
 En développement, le CV est aussi déclaré dans le socle SkillWokz Identify
 après son dépôt dans FNE. Démarrer l’API Identify avec
@@ -93,12 +131,18 @@ Si l’API n’est pas joignable, le dépôt FNE reste enregistré et l’interf
 signale que la synchronisation Identify a échoué. Utiliser uniquement des
 documents fictifs : le stockage de développement reste public.
 
-Le parcours chercheur ne propose plus le dépôt de la CNI dans UploadThing. Le
-contrôle biométrique sélectionne la pièce localement, puis la transmet à l’API
-SkillWokz après consentement; il ne crée pas de fichier public ni de nouvel
-enregistrement documentaire FNE. Les anciens fichiers déposés via UploadThing
-peuvent toujours être publics en développement : ne pas y déposer de vraie
-pièce et migrer ou supprimer les anciens fichiers selon les besoins.
+La pièce d’identité sélectionnée reste elle aussi en mémoire dans le navigateur
+jusqu’au passage vers le diagnostic. Son téléversement UploadThing est limité
+au développement et aux documents fictifs : UploadThing Free rend les fichiers
+accessibles à toute personne possédant leur URL. Une confirmation distincte
+est exigée avant l’envoi, et le serveur refuse ces dépôts hors développement.
+Le document est alors enregistré dans `beneficiary_identity_document`; son
+remplacement supprime l’ancien fichier quand UploadThing confirme la
+suppression. Ne téléverse jamais une vraie pièce d’identité sur ce stockage.
+Pour le prototype biométrique, la même pièce sélectionnée est transmise à l’API
+SkillWokz après un consentement distinct; les captures ne sont pas enregistrées
+comme fichiers FNE. Les anciens fichiers déposés via UploadThing peuvent aussi
+être publics; migrer ou supprimer les anciens fichiers selon les besoins.
 
 La table `beneficiary_identity_document` peut encore contenir les métadonnées
 d’anciens dépôts; aucun numéro de pièce ni résultat de vérification n’est
@@ -131,6 +175,9 @@ puis est supprimé à l’arrêt ou à expiration. Aucun enregistrement métier 
 créé. Des buffers temporaires de requête peuvent toutefois être utilisés
 pendant le traitement. Les captures finales restent soumises à une revue
 humaine; le prototype ne décide jamais de valider ou rejeter un dossier.
+Son résultat technique n’est pas persisté (`storage: not_persisted`); seul un
+agent FNE peut confirmer la vérification, et le parcours de revue agent n’est
+pas encore connecté.
 La protection anti-rejeu du défi repose sur une mémoire locale au processus;
 ce prototype n’est donc pas adapté à une API multi-worker ou multi-instance.
 N’utiliser que des images fictives ou explicitement consenties : le stockage
@@ -268,7 +315,7 @@ L'application FNE s'appuie sur plusieurs briques technologiques issues de l'infr
 
 | Service SkillWokz          | Rôle dans l'application FNE                                                                                               |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Suzan AI**               | Assistant conversationnel et vocal destiné aux bénéficiaires et aux agents, entretiens intelligents et assistance métier. |
+| **suzanne AI**               | Assistant conversationnel en texte et en visio destiné aux bénéficiaires et aux agents, entretiens intelligents et assistance métier. |
 | **SkillWokz Matching**     | Correspondance entre compétences, profils, formations, métiers et offres d'emploi.                                        |
 | **SkillWokz Assessment**   | Évaluation des compétences, tests techniques et génération de rapports.                                                   |
 | **SkillWokz Identity**     | Outils expérimentaux de comparaison faciale et défis de mouvement, avec revue humaine requise.                            |
@@ -277,9 +324,9 @@ L'application FNE s'appuie sur plusieurs briques technologiques issues de l'infr
 
 Ces services sont intégrés à travers une architecture commune permettant leur utilisation dans l'application FNE tout en conservant leur capacité à être exploités dans d'autres environnements SkillWokz.
 
-## 6. Suzan AI : l'assistant intelligent au cœur de l'application
+## 6. suzanne AI : l'assistant intelligent au cœur de l'application
 
-Suzan constitue l'une des principales composantes de l'application FNE.
+suzanne constitue l'une des principales composantes de l'application FNE.
 
 Il intervient auprès de deux grandes catégories d'utilisateurs.
 
@@ -303,7 +350,7 @@ Il intervient auprès de deux grandes catégories d'utilisateurs.
 - Identification des dossiers nécessitant une intervention.
 - Remontée des anomalies et assistance administrative.
 
-Suzan dispose d'un environnement de connaissances adapté aux procédures, aux services, aux programmes et aux différents profils utilisateurs de la FNE.
+suzanne dispose d'un environnement de connaissances adapté aux procédures, aux services, aux programmes et aux différents profils utilisateurs de la FNE.
 
 Ses actions sont encadrées par des droits d'accès et des permissions spécifiques. Les décisions administratives sensibles restent sous la responsabilité des agents habilités.
 
