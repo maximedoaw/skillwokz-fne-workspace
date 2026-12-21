@@ -1,8 +1,9 @@
 # Parcours utilisateurs après l’onboarding
 
-Ce document décrit les parcours cibles après l’onboarding pour les trois
-profils proposés dans l’application : chercheur ou chercheuse d’emploi,
-entreprise ou recruteur, et porteur ou porteuse de projet entrepreneurial.
+Ce document décrit les parcours cibles après l’onboarding pour les profils
+proposés dans l’application : chercheur ou chercheuse d’emploi, entreprise ou
+recruteur, porteur ou porteuse de projet entrepreneurial, et agent ou conseiller
+FNE.
 Il distingue les fonctions actuellement disponibles des étapes qui restent à
 concevoir ou à connecter.
 
@@ -29,10 +30,14 @@ point sur ses compétences et ses objectifs, puis accéder à des propositions e
 | Étape | Parcours et résultat attendu | Intervention de Suzanne AI | État actuel |
 |---|---|---|---|
 | 1. Mon dossier | Reprendre les informations d’onboarding, vérifier identité et coordonnées, préciser métier recherché, situation et compétences; téléverser le CV et, si demandé, la pièce d’identité. La personne peut corriger les informations avant la suite. | Pas de décision de validation. Une aide à la structuration du profil pourra signaler les éléments manquants, avec confirmation par la personne. | Le CV a son propre accordéon et accepte un PDF de 8 Mo maximum; son callback UploadThing enregistre ses métadonnées dans `beneficiary_cv`. Après consentement au traitement Gemini, le texte structuré et les chunks vectorisés sont indexés dans FNE. La pièce d’identité est enregistrée dans `beneficiary_identity_document`, uniquement en développement avec des documents fictifs et une confirmation d’accès public. Le prototype de comparaison faciale et de défi de mouvements est non décisionnel : son résultat n’est pas conservé et seule une revue explicite par un agent FNE pourrait confirmer l’identité. |
-| 2. Diagnostic avec Suzanne | Choisir le chat texte ou la visio, puis décrire expériences, compétences, contraintes, objectifs et besoins d’accompagnement. La personne peut consentir séparément à l’utilisation du texte de son CV et relit la synthèse avant de poursuivre. La visio est facultative. | Conduit l’entretien en s’appuyant sur le profil, les données structurées du CV stockées et les passages pertinents du RAG, plus les repères FNE publics sourcés. Les éléments du CV restent déclaratifs; l’agent ne prend aucune décision d’éligibilité. | Chat et visio temps réel connectés à l’API SkillWokz via des routes serveur FNE. Après consentement au traitement Gemini dans le dossier, le PDF est extrait et les embeddings des passages sont indexés dans FNE. Dans le chat, une recherche sémantique sélectionne jusqu’à quatre passages pour chaque question, en plus des données structurées du CV. La visio reçoit les données structurées et jusqu’à quatre passages sélectionnés selon le profil et l’historique au démarrage, sans recherche par phrase pendant l’appel. Le consentement au diagnostic, distinct, autorise l’envoi de ces données à SkillWokz. Les repères FNE sont un référentiel versionné dans le code, pas une base exhaustive en base de données. La vérification d’identité de l’étape précédente n’est pas répétée. Pendant l’appel, l’aperçu caméra reste local et seul le microphone est transmis. La conversation est temporaire en mémoire API, et la synthèse n’est pas encore enregistrée ni transmise à un agent. |
-| 3. Validation par un agent FNE | Un agent examine le dossier, la synthèse et les éventuelles alertes; il peut demander une correction, proposer un rendez-vous ou confirmer que le dossier peut passer à l’orientation. La personne voit l’état et le motif d’une demande de correction. | Peut préparer une synthèse destinée à l’agent, sans se substituer à sa revue ni masquer les éléments qui contredisent la synthèse. | Page d’attente informative; aucune notification ni validation FNE n’est déclenchée. |
+| 2. Diagnostic avec Suzanne | Le chat ou la visio est facultatif, mais recommandé pour préparer l’orientation et, lorsque la situation le permet, limiter les entretiens d’orientation en agence physique. La personne peut passer directement à l’étape suivante. Si elle choisit un échange, elle décrit expériences, compétences, contraintes, objectifs et besoins d’accompagnement, consent séparément à l’utilisation du CV et relit la synthèse. Après l’échange, elle peut demander des brouillons numériques téléchargeables en PDF. | Conduit l’entretien en s’appuyant sur le profil, les données structurées du CV stockées et les passages pertinents du RAG, plus les repères FNE publics sourcés. À la demande de la personne, prépare des brouillons adaptés au parcours et signale les informations à compléter; l’agent ne prend aucune décision d’éligibilité et ne fabrique pas de justificatif officiel. | Chat et visio temps réel connectés à l’API SkillWokz via des routes serveur FNE. Les échanges sont sauvegardés dans `beneficiary_diagnostic_conversation`, avec le type `chat` ou `video`, et consultables dans l’historique du compte; les transcriptions ne sont pas automatiquement partagées avec un agent FNE. Les messages du chat sont enregistrés après chaque réponse, la transcription de la visio à la fin de l’appel ou lors d’une déconnexion détectée. Après consentement au traitement Gemini dans le dossier, le PDF est extrait et les embeddings des passages sont indexés dans FNE. Dans le chat, une recherche sémantique sélectionne jusqu’à quatre passages pour chaque question, en plus des données structurées du CV. La visio reçoit les données structurées et jusqu’à quatre passages sélectionnés selon le profil et l’historique au démarrage, sans recherche par phrase pendant l’appel. Le consentement au diagnostic, distinct, autorise l’envoi de ces données à SkillWokz et la sauvegarde de la transcription dans l’historique. La checklist papier publiée pour le chercheur d’emploi est transmise comme référence au chat et à la visio; les pièces d’identité et justificatifs restent à fournir directement par la personne au FNE. Les documents générés sont des brouillons téléchargés en PDF, non des formulaires officiels ni une soumission. Les repères FNE sont un référentiel versionné dans le code, pas une base exhaustive en base de données. La vérification d’identité de l’étape précédente n’est pas répétée. Pendant l’appel, l’aperçu caméra reste local et seul le microphone est transmis. Les sessions actives SkillWokz peuvent expirer; les transcriptions déjà sauvegardées restent consultables dans l’historique. |
+| 3. Validation par un agent FNE | Un agent examine le dossier, la synthèse et les éventuelles alertes; il peut demander une correction, proposer un rendez-vous ou confirmer que le dossier peut passer à l’orientation. La personne voit l’état de l’affectation. | Peut préparer une synthèse destinée à l’agent, sans se substituer à sa revue ni masquer les éléments qui contredisent la synthèse. | En développement seulement : l’entrée dans cette étape crée une affectation de test selon la région et la ville sélectionnées. Un dossier est attribué si un agent de la même zone a moins de 15 dossiers actifs; sinon il reste dans une file FIFO locale. |
 | 4. Propositions | Explorer des offres, des formations ou des pistes d’orientation cohérentes avec le profil. La personne peut comparer les options et demander l’accompagnement d’un conseiller. | Peut expliquer pourquoi une piste semble pertinente et présenter les compétences à développer. La décision et les critères restent visibles et vérifiables. | Les pages internes existent comme états d’attente; les catalogues et recommandations personnalisées ne sont pas connectés. |
 | 5. Suivi | Suivre les démarches, candidatures, rendez-vous, formations, certifications et évolution de la situation professionnelle; signaler une difficulté ou mettre à jour le profil. | Peut résumer les actions en cours et aider à préparer un point de suivi, selon les données effectivement enregistrées. | Page d’attente informative; aucun statut de candidature ou résultat de formation n’est synchronisé. |
+
+La transcription visio est mise à jour dans la base après chaque prise de parole
+finalisée, puis à la fin de l’appel. Si l’onglet ou le navigateur est fermé avant
+la fin d’une prise de parole, cette dernière peut ne pas être conservée.
 
 Pour les questions FNE, Suzanne répond d’abord avec les informations publiées dans
 le référentiel versionné `lib/fne-diagnostic-reference.ts` (formations,
@@ -53,7 +58,43 @@ un état compréhensible, puis transmettre les cas incertains à une revue
 humaine. Une vérification technique réussie ne vaut ni validation FNE du
 dossier ni confirmation d’éligibilité.
 
-## 2. Porteur ou porteuse de projet entrepreneurial
+## 2. Agent ou conseiller FNE
+
+L’onboarding propose un profil déclaratif pour recueillir l’agence, la fonction,
+la région d’intervention et les domaines d’accompagnement d’un agent FNE.
+Cette sélection n’authentifie pas l’appartenance au FNE, ne constitue pas une
+demande d’habilitation et ne donne aucun accès aux dossiers des bénéficiaires
+ou aux outils internes. La plateforme ne disposant pas encore d’un annuaire
+d’agents ni d’un processus de validation des habilitations, tout accès interne
+doit être accordé séparément par les responsables habilités.
+
+**État actuel :** après un onboarding complet, un espace agent responsive
+présente le tableau de bord, les files, les indicateurs et les aperçus des
+écrans de décision et de confirmation d’insertion prévus par les maquettes.
+L’affectation et la clôture des dossiers sont simulées uniquement en
+développement à partir de comptes et de profils fictifs. Elles sont désactivées
+hors développement; aucun profil déclaratif ne vaut habilitation en production.
+
+Pour le profil agent, la région et la ville sont choisies dans des listes
+dépendantes, puis l’agence est sélectionnée parmi les implantations publiées
+par le FNE. Les fonctions proposées reprennent les intitulés et services
+spécialisés documentés par le FNE; « Autre fonction » permet de préciser un
+intitulé qui n’est pas listé. Ces déclarations ne constituent pas une
+vérification d’emploi ou d’habilitation. Références officielles consultées :
+[annuaire des agences](https://fnecm.org/agences), [présentation du FNE](https://fnecm.org/fne/presentation),
+[Bureau Cadres](https://fnecm.org/bureau-cadres) et
+[Centre d’Évaluation des Compétences](https://fnecm.org/centre-evaluation).
+
+En développement, l’accès à « À valider » crée une entrée idempotente pour le
+candidat; l’algorithme affecte d’abord les plus anciens dossiers de la zone à
+l’agent ayant la charge la plus faible, sans dépasser 15 dossiers actifs par
+agent. Une clôture libère une place et déclenche la promotion FIFO suivante.
+Les dossiers n’exposent que le nom de test, le métier et la zone; ni CV, ni
+pièce d’identité, ni transcription n’est transmise dans cette simulation.
+La migration Drizzle doit être appliquée à la base de développement avant
+l’exécution de ce flux.
+
+## 3. Porteur ou porteuse de projet entrepreneurial
 
 **Objectif :** transformer une idée ou une activité existante en prochaines
 actions adaptées à son stade, puis accéder à l’accompagnement et suivre les
@@ -72,7 +113,7 @@ informations de projet, mais l’espace entrepreneurial, le diagnostic Suzanne e
 le suivi métier restent à implémenter. Le ciblage d’un programme doit toujours
 être confirmé par les équipes compétentes du FNE.
 
-## 3. Entreprise ou recruteur
+## 4. Entreprise ou recruteur
 
 **Objectif :** décrire un besoin de recrutement, publier une offre après les
 contrôles prévus, puis suivre les candidatures et l’issue du recrutement.
@@ -95,10 +136,9 @@ candidatures ne sont pas encore implémentés.
   pages qui attendent des intégrations affichent explicitement leur état.
 - **Proposition pour la suite :** `/espace/entrepreneur` et
   `/espace/recruteur`, avec des sous-routes propres à chaque parcours.
-- Les routes internes FNE (agents, responsables et administration) ne font pas
-  partie des trois profils de l’onboarding actuel. Elles nécessiteront un
-  système de rôles et d’autorisations distinct; connaître une URL ne doit jamais
-  donner accès à un dossier.
+- Un espace agent FNE nécessitera un système d’habilitation et d’autorisations
+  distinct; connaître une URL ou choisir le profil agent ne doit jamais donner
+  accès à un dossier.
 
 Voir aussi le [README du projet](../README.md) pour le périmètre fonctionnel et
 les intégrations déjà disponibles.

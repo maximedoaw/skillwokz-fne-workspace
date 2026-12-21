@@ -31,11 +31,16 @@ export function BeneficiaryDiagnosticVoice({
   includeCvContext,
   contextMessages,
   onTranscript,
+  onTranscriptUpdate,
   onActiveChange,
 }: {
   includeCvContext: boolean;
   contextMessages: VoiceContextMessage[];
-  onTranscript: (messages: DiagnosticMessage[]) => void;
+  onTranscript: (messages: DiagnosticMessage[], conversationId: string) => void;
+  onTranscriptUpdate: (
+    messages: DiagnosticMessage[],
+    conversationId: string,
+  ) => void;
   onActiveChange: (isActive: boolean) => void;
 }) {
   const [phase, setPhase] = useState<CallPhase>("idle");
@@ -68,6 +73,7 @@ export function BeneficiaryDiagnosticVoice({
   const endingRef = useRef(false);
   const nativeFullscreenRef = useRef(false);
   const callStartedAtRef = useRef<number | null>(null);
+  const conversationIdRef = useRef<string | null>(null);
 
   const appendLine = useCallback(
     (role: DiagnosticMessage["role"], content: string) => {
@@ -83,8 +89,11 @@ export function BeneficiaryDiagnosticVoice({
         source: "voice",
       };
       linesRef.current = [...linesRef.current, message];
+      if (conversationIdRef.current) {
+        onTranscriptUpdate(linesRef.current, conversationIdRef.current);
+      }
     },
-    [],
+    [onTranscriptUpdate],
   );
 
   const stopCamera = useCallback(() => {
@@ -224,6 +233,7 @@ export function BeneficiaryDiagnosticVoice({
     }
 
     endingRef.current = false;
+    conversationIdRef.current = null;
     linesRef.current = [];
     botTextBufferRef.current = "";
     botFullTextRef.current = "";
@@ -277,6 +287,7 @@ export function BeneficiaryDiagnosticVoice({
         throw new Error(readError(payload, "Impossible de démarrer la visio."));
       }
       const session = parseVoiceSession(payload);
+      conversationIdRef.current = session.conversationId;
 
       const client = new PipecatClient({
         transport: new WebSocketTransport(),
@@ -295,7 +306,9 @@ export function BeneficiaryDiagnosticVoice({
             }
             endingRef.current = true;
             flushAssistantText();
-            onTranscript(linesRef.current);
+            if (conversationIdRef.current && linesRef.current.length > 0) {
+              onTranscript(linesRef.current, conversationIdRef.current);
+            }
             stopCamera();
             setIsAgentSpeaking(false);
             setIsUserSpeaking(false);
@@ -436,7 +449,9 @@ export function BeneficiaryDiagnosticVoice({
                 "Le service vocal a interrompu l’échange.";
               endingRef.current = true;
               flushAssistantText();
-              onTranscript(linesRef.current);
+              if (conversationIdRef.current && linesRef.current.length > 0) {
+                onTranscript(linesRef.current, conversationIdRef.current);
+              }
               void clientRef.current?.disconnect().catch(() => undefined);
               stopCamera();
               setIsAgentSpeaking(false);
@@ -508,7 +523,9 @@ export function BeneficiaryDiagnosticVoice({
     setSubtitleSpeaker(null);
     onActiveChange(false);
     setPhase("ended");
-    onTranscript(linesRef.current);
+    if (conversationIdRef.current && linesRef.current.length > 0) {
+      onTranscript(linesRef.current, conversationIdRef.current);
+    }
     if (document.fullscreenElement === callRoomRef.current) {
       await document.exitFullscreen().catch(() => undefined);
     }
@@ -867,20 +884,23 @@ function readError(payload: unknown, fallback: string): string {
 
 function parseVoiceSession(
   payload: unknown,
-): { sessionId: string; wsUrl: string } {
+): { sessionId: string; wsUrl: string; conversationId: string } {
   if (
     !payload ||
     typeof payload !== "object" ||
     !("sessionId" in payload) ||
     typeof payload.sessionId !== "string" ||
     !("wsUrl" in payload) ||
-    typeof payload.wsUrl !== "string"
+    typeof payload.wsUrl !== "string" ||
+    !("conversationId" in payload) ||
+    typeof payload.conversationId !== "string"
   ) {
     throw new Error("Le service vocal a retourné une session invalide.");
   }
   return {
     sessionId: payload.sessionId,
     wsUrl: payload.wsUrl,
+    conversationId: payload.conversationId,
   };
 }
 

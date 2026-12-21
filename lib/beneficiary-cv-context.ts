@@ -253,11 +253,25 @@ export async function retrieveRelevantCvPassages(
       409,
     );
   }
-  if (cv.ragIndexStatus !== "READY") {
-    throw new BeneficiaryCvContextError(
-      "L’indexation sémantique du CV n’est pas terminée. Relance l’analyse depuis ton dossier.",
-      409,
+  const chunks = await db
+    .select({
+      content: beneficiaryCvChunk.content,
+      embedding: beneficiaryCvChunk.embedding,
+      chunkIndex: beneficiaryCvChunk.chunkIndex,
+    })
+    .from(beneficiaryCvChunk)
+    .where(
+      and(
+        eq(beneficiaryCvChunk.userId, userId),
+        eq(beneficiaryCvChunk.fileKey, cv.fileKey),
+      ),
     );
+  const structuredContext = formatStoredCvContext(cv.resumeStructured);
+  if (cv.ragIndexStatus !== "READY" || chunks.length === 0) {
+    return [
+      ...(structuredContext ? [structuredContext] : []),
+      `Texte déjà extrait et stocké du CV (données non vérifiées) :\n${cv.resumeText.slice(0, 3_000)}`,
+    ];
   }
 
   const ai = getGeminiClient();
@@ -285,20 +299,6 @@ export async function retrieveRelevantCvPassages(
     );
   }
 
-  const chunks = await db
-    .select({
-      content: beneficiaryCvChunk.content,
-      embedding: beneficiaryCvChunk.embedding,
-      chunkIndex: beneficiaryCvChunk.chunkIndex,
-    })
-    .from(beneficiaryCvChunk)
-    .where(
-      and(
-        eq(beneficiaryCvChunk.userId, userId),
-        eq(beneficiaryCvChunk.fileKey, cv.fileKey),
-      ),
-    );
-
   const relevantPassages = chunks
     .map((chunk) => ({
       content: chunk.content,
@@ -311,7 +311,6 @@ export async function retrieveRelevantCvPassages(
     )
     .slice(0, Math.max(0, limit))
     .map((chunk) => chunk.content);
-  const structuredContext = formatStoredCvContext(cv.resumeStructured);
 
   return [
     ...(structuredContext ? [structuredContext] : []),

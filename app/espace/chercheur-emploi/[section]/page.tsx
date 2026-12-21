@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -17,6 +18,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BeneficiaryDiagnostic } from "@/components/espace/beneficiary-diagnostic";
 import { DiagnosticTransitionLink } from "@/components/espace/diagnostic-transition-link";
 import { auth } from "@/lib/auth";
+import {
+  ensureBeneficiaryAgentAssignment,
+  getBeneficiaryQueuePosition,
+  isFneAssignmentSimulationEnabled,
+  type BeneficiaryAgentAssignment,
+} from "@/lib/beneficiary-agent-assignment";
+import { db } from "@/lib/db";
+import { onboardingProfile } from "@/lib/db/schema";
 import { hasBeneficiaryCv } from "@/lib/beneficiary-cv-context";
 import { workspacePaths } from "@/lib/routes";
 
@@ -25,9 +34,9 @@ const sections = {
     step: "ÉTAPE 2 SUR 5",
     title: "Préparer mon diagnostic avec Suzanne",
     description:
-      "Fais le point sur ton parcours, tes compétences et tes objectifs professionnels avant de préparer une synthèse pour ton accompagnement.",
+      "Le chat ou la visio avec Suzanne est facultatif, mais recommandé pour préparer ton orientation et limiter, selon ta situation, les entretiens en agence physique. Tu peux passer directement à l’étape suivante.",
     status:
-      "Le chat et la visio sont connectés à l’API SkillWokz. La conversation reste temporaire et la synthèse n’est pas encore enregistrée dans ton dossier.",
+      "Les transcriptions chat et visio sont conservées dans l’historique de ton compte. Elles ne sont pas partagées automatiquement avec un agent FNE, et la synthèse ne vaut pas validation du dossier.",
     icon: MessageCircle,
     previous: {
       label: "Revoir mon dossier et la vérification",
@@ -44,7 +53,7 @@ const sections = {
     description:
       "Un conseiller FNE doit pouvoir examiner le dossier, la synthèse du diagnostic et les éventuelles alertes avant de confirmer l’orientation proposée.",
     status:
-      "La revue humaine n’est pas encore connectée. Aucun agent n’a été notifié et aucun dossier n’a été validé depuis cette page.",
+      "L’affectation des dossiers est simulée en développement avec des profils de test et selon la région, la ville et la capacité des agents.",
     icon: ShieldCheck,
     previous: {
       label: "Revoir le diagnostic",
@@ -164,6 +173,52 @@ async function BeneficiarySectionContent({
       />
     );
   }
+  let agentAssignment:
+    | {
+        enabled: boolean;
+        assignment: BeneficiaryAgentAssignment | null;
+        queuePosition: number | null;
+      }
+    | undefined;
+  if (section === "validation-agent") {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session) {
+      redirect("/connexion");
+    }
+
+    const [profile] = await db
+      .select({
+        data: onboardingProfile.data,
+        completedAt: onboardingProfile.completedAt,
+      })
+      .from(onboardingProfile)
+      .where(eq(onboardingProfile.userId, session.user.id))
+      .limit(1);
+
+    if (
+      profile?.completedAt &&
+      profile.data.profileType === "beneficiary" &&
+      isFneAssignmentSimulationEnabled()
+    ) {
+      const assignment = await ensureBeneficiaryAgentAssignment(
+        session.user.id,
+        profile.data,
+      );
+      agentAssignment = {
+        enabled: true,
+        assignment,
+        queuePosition: assignment
+          ? await getBeneficiaryQueuePosition(assignment)
+          : null,
+      };
+    } else {
+      agentAssignment = {
+        enabled: isFneAssignmentSimulationEnabled(),
+        assignment: null,
+        queuePosition: null,
+      };
+    }
+  }
   const content = Object.entries(sections).find(
     ([key]) => key === section,
   )?.[1];
@@ -225,7 +280,11 @@ async function BeneficiarySectionContent({
             role="status"
             className="rounded-md border border-[#e4e6df] bg-[#f7f7f3] p-4 text-sm leading-6 text-[#4f5c53]"
           >
-            {content.status}
+            {section === "validation-agent" && agentAssignment ? (
+              <BeneficiaryAgentAssignmentStatus {...agentAssignment} />
+            ) : (
+              content.status
+            )}
           </p>
         </CardContent>
       </Card>
@@ -257,6 +316,59 @@ async function BeneficiarySectionContent({
         </Link>
       </div>
     </main>
+  );
+}
+
+function BeneficiaryAgentAssignmentStatus({
+  enabled,
+  assignment,
+  queuePosition,
+}: {
+  enabled: boolean;
+  assignment: BeneficiaryAgentAssignment | null;
+  queuePosition: number | null;
+}) {
+  if (!enabled) {
+    return (
+      <>
+        <strong>Simulation désactivée hors développement.</strong> Aucun
+        dossier réel n’est affecté par cette fonctionnalité.
+      </>
+    );
+  }
+  if (!assignment) {
+    return (
+      <>
+        <strong>Aucune affectation de test n’a été créée.</strong> Vérifie que
+        ton profil de test contient une région et une ville desservies.
+      </>
+    );
+  }
+  if (assignment.status === "queued") {
+    return (
+      <>
+        <strong>Dossier en file d’attente.</strong> Zone : {assignment.city},{" "}
+        {assignment.region}
+        {queuePosition ? ` · Position ${queuePosition}` : ""}. Les dossiers
+        sont attribués dans l’ordre d’arrivée lorsqu’un agent de cette zone a
+        de la capacité.
+      </>
+    );
+  }
+  if (assignment.status === "completed") {
+    return (
+      <>
+        <strong>Revue de test terminée.</strong> Un agent de {assignment.city},{" "}
+        {assignment.region} a clôturé la validation.
+      </>
+    );
+  }
+
+  return (
+    <>
+      <strong>Dossier attribué à un agent de ta zone.</strong> La revue de test
+      est en cours à {assignment.city}, {assignment.region}.
+    </>
   );
 }
 

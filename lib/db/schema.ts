@@ -3,6 +3,7 @@ import {
   index,
   integer,
   jsonb,
+  pgEnum,
   pgTable,
   primaryKey,
   text,
@@ -161,4 +162,90 @@ export const beneficiaryIdentityDocument = pgTable(
   },
 );
 
-export const authSchema = { user, session, account, verification };
+export const diagnosticConversationType = pgEnum(
+  "diagnostic_conversation_type",
+  ["chat", "video"],
+);
+
+export const beneficiaryDiagnosticConversation = pgTable(
+  "beneficiary_diagnostic_conversation",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    providerSessionId: text("provider_session_id").notNull(),
+    type: diagnosticConversationType("type").notNull(),
+    messages: jsonb("messages")
+      .$type<
+        Array<{
+          id: string;
+          role: "user" | "assistant";
+          content: string;
+          createdAt: string;
+          source: "text" | "voice";
+        }>
+      >()
+      .notNull()
+      .default([]),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("beneficiary_diagnostic_conversation_user_created_index").on(
+      table.userId,
+      table.createdAt,
+    ),
+    uniqueIndex("beneficiary_diagnostic_conversation_provider_unique").on(
+      table.userId,
+      table.type,
+      table.providerSessionId,
+    ),
+  ],
+);
+
+export const beneficiaryAgentAssignmentStatus = pgEnum(
+  "beneficiary_agent_assignment_status",
+  ["queued", "assigned", "completed"],
+);
+
+export const beneficiaryAgentAssignment = pgTable(
+  "beneficiary_agent_assignment",
+  {
+    id: text("id").primaryKey(),
+    candidateUserId: text("candidate_user_id")
+      .notNull()
+      .unique()
+      .references(() => user.id, { onDelete: "cascade" }),
+    agentUserId: text("agent_user_id").references(() => user.id),
+    region: text("region").notNull(),
+    city: text("city").notNull(),
+    status: beneficiaryAgentAssignmentStatus("status")
+      .notNull()
+      .default("queued"),
+    queuedAt: timestamp("queued_at").notNull().defaultNow(),
+    assignedAt: timestamp("assigned_at"),
+    completedAt: timestamp("completed_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("beneficiary_agent_assignment_zone_queue_index").on(
+      table.region,
+      table.city,
+      table.status,
+      table.queuedAt,
+    ),
+    index("beneficiary_agent_assignment_agent_status_index").on(
+      table.agentUserId,
+      table.status,
+    ),
+  ],
+);
+
+export const authSchema = {
+  user,
+  session,
+  account,
+  verification,
+};

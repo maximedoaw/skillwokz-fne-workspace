@@ -1,0 +1,44 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "81faf753-950f-41f9-a484-db75489c8045",
+  "prevIds": [
+    "cf1994f5-4412-40bb-b41e-ed09bac56410"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_agent_assignment"
+      ],
+      "writes": [
+        "s|fk|public.beneficiary_agent_assignment.beneficiary_agent_assignment_agent_user_id_user_id_fkey",
+        "n|fk|public.beneficiary_agent_assignment.beneficiary_agent_assignment_agent_user_id_user_id_fkey",
+        "e|fk|public.beneficiary_agent_assignment.beneficiary_agent_assignment_agent_user_id_user_id_fkey",
+        "n|con|public.beneficiary_agent_assignment.beneficiary_agent_assignment_agent_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_assignment",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.beneficiary_agent_assignment.agent_user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ],
+      "sqlHash": "9e636143a11bed36"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"beneficiary_agent_assignment\",\"beneficiary_agent_assignment_agent_user_id_user_id_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    }
+  ]
+}

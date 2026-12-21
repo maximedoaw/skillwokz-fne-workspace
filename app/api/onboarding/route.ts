@@ -2,6 +2,10 @@ import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
+import {
+  isFneAssignmentSimulationEnabled,
+  promoteQueuedAssignments,
+} from "@/lib/beneficiary-agent-assignment";
 import { db } from "@/lib/db";
 import { onboardingProfile } from "@/lib/db/schema";
 import {
@@ -120,6 +124,16 @@ export async function PUT(request: Request) {
         updatedAt: new Date(),
       },
     });
+
+  if (
+    complete &&
+    data.profileType === "fne_agent" &&
+    data.region &&
+    data.city &&
+    isFneAssignmentSimulationEnabled()
+  ) {
+    await promoteQueuedAssignments(data.region, data.city);
+  }
 
   return Response.json({ data, completedAt });
 }

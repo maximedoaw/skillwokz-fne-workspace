@@ -1,3 +1,5 @@
+import type { DiagnosticApplicationDraft } from "@/lib/diagnostic-documents";
+
 export type DiagnosticMode = "text" | "video";
 
 export interface DiagnosticMessage {
@@ -6,4 +8,5 @@ export interface DiagnosticMessage {
   content: string;
   createdAt: string;
   source?: "text" | "voice";
+  applicationDraft?: DiagnosticApplicationDraft | null;
 }

@@ -4,6 +4,7 @@ export const profileTypes = [
   "beneficiary",
   "entrepreneur",
   "recruiter",
+  "fne_agent",
 ] as const;
 
 export const situations = [
@@ -18,6 +19,46 @@ export const situations = [
 ] as const;
 
 export const entrepreneurStages = ["idea", "preparing", "operating"] as const;
+
+export const fneRegions = [
+  "Adamaoua",
+  "Centre",
+  "Est",
+  "Extrême-Nord",
+  "Littoral",
+  "Nord",
+  "Nord-Ouest",
+  "Ouest",
+  "Sud",
+  "Sud-Ouest",
+] as const;
+
+export const fneAgencyDirectory = [
+  { region: "Adamaoua", city: "Ngaoundéré", name: "Agence de Ngaoundéré" },
+  { region: "Centre", city: "Yaoundé", name: "Agence Centrale" },
+  { region: "Centre", city: "Yaoundé", name: "Agence de Mvolyé" },
+  { region: "Centre", city: "Bafia", name: "Agence de Bafia" },
+  { region: "Est", city: "Bertoua", name: "Agence de Bertoua" },
+  { region: "Extrême-Nord", city: "Maroua", name: "Agence de Maroua" },
+  { region: "Littoral", city: "Douala", name: "Agence de Bonabéri" },
+  { region: "Littoral", city: "Douala", name: "Agence de Douala Bali" },
+  { region: "Littoral", city: "Douala", name: "Agence de Douala Bassa" },
+  { region: "Littoral", city: "Nkongsamba", name: "Agence de Nkongsamba" },
+  { region: "Nord", city: "Garoua", name: "Agence de Garoua" },
+  { region: "Nord-Ouest", city: "Bamenda", name: "Agence de Bamenda" },
+  { region: "Ouest", city: "Bafoussam", name: "Agence de Bafoussam" },
+  { region: "Sud", city: "Ebolowa", name: "Agence d’Ebolowa" },
+  { region: "Sud", city: "Kribi", name: "Agence de Kribi" },
+  { region: "Sud", city: "Sangmélima", name: "Agence de Sangmélima" },
+  { region: "Sud-Ouest", city: "Limbé", name: "Agence de Limbé" },
+] as const;
+
+export const fneAdvisorTypes = [
+  "Conseiller emploi (orientation et placement)",
+  "Conseiller Emploi du Bureau Cadres",
+  "Expert évaluateur du Centre d’Évaluation des Compétences (CEC)",
+  "Autre fonction au FNE",
+] as const;
 
 export const beneficiaryTargetRoles = [
   "Assistant administratif",
@@ -59,6 +100,12 @@ export const focusOptions = {
     "Présélection de candidats",
     "Suivi des recrutements",
   ],
+  fne_agent: [
+    "Accompagnement des chercheurs d’emploi",
+    "Orientation vers les services et programmes FNE",
+    "Suivi des parcours et dossiers",
+    "Information sur les formations et compétences",
+  ],
 } as const satisfies Record<
   Exclude<ProfileType, "beneficiary">,
   readonly string[]
@@ -89,6 +136,7 @@ export const onboardingDraftSchema = z
     customTargetRole: optionalText(120),
     organizationName: optionalText(160),
     position: optionalText(120),
+    fneAdvisorType: z.enum(fneAdvisorTypes).optional(),
     sector: optionalText(120),
     region: optionalText(100),
     skills: z
@@ -126,6 +174,31 @@ function requireText(
   }
 }
 
+function requireFneGeography(draft: OnboardingDraft, ctx: z.RefinementCtx) {
+  requireText(draft.region, "region", "La région", ctx);
+
+  if (draft.region && !fneRegions.some((region) => region === draft.region)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["region"],
+      message: "Choisis une région du Cameroun dans la liste.",
+    });
+  }
+  if (
+    draft.region &&
+    draft.city &&
+    !fneAgencyDirectory.some(
+      (agency) => agency.region === draft.region && agency.city === draft.city,
+    )
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["city"],
+      message: "Choisis une ville qui possède une agence dans cette région.",
+    });
+  }
+}
+
 function requireProfileBasics(
   draft: OnboardingDraft,
   ctx: z.RefinementCtx,
@@ -144,6 +217,7 @@ function requireProfileBasics(
   requireText(draft.city, "city", "La ville", ctx);
 
   if (draft.profileType === "beneficiary") {
+    requireFneGeography(draft, ctx);
     requireText(draft.targetRole, "targetRole", "Le métier recherché", ctx);
     if (draft.targetRole === "Autre") {
       requireText(
@@ -164,10 +238,34 @@ function requireProfileBasics(
       ctx,
     );
     requireText(draft.sector, "sector", "Le secteur d’activité", ctx);
-  } else {
+  } else if (draft.profileType === "recruiter") {
     requireText(draft.organizationName, "organizationName", "L’entreprise", ctx);
     requireText(draft.position, "position", "La fonction", ctx);
     requireText(draft.sector, "sector", "Le secteur d’activité", ctx);
+  } else {
+    requireText(draft.organizationName, "organizationName", "L’agence FNE", ctx);
+    requireFneGeography(draft, ctx);
+    requireText(draft.fneAdvisorType, "fneAdvisorType", "Le type de fonction au FNE", ctx);
+    if (
+      draft.region &&
+      draft.city &&
+      draft.organizationName &&
+      !fneAgencyDirectory.some(
+        (agency) =>
+          agency.region === draft.region &&
+          agency.city === draft.city &&
+          agency.name === draft.organizationName,
+      )
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["organizationName"],
+        message: "Choisis une agence correspondant à la ville et à la région.",
+      });
+    }
+    if (draft.fneAdvisorType === "Autre fonction au FNE") {
+      requireText(draft.position, "position", "La fonction au FNE", ctx);
+    }
   }
 
   const allowedFocusAreas = focusOptions[draft.profileType];

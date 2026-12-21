@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 
 import { getBeneficiaryDiagnosticProfile } from "@/lib/beneficiary-diagnostic-access";
+import { createVideoDiagnosticConversation } from "@/lib/diagnostic-conversations";
 import { readDiagnosticSessionRequest } from "@/lib/diagnostic-request";
 import { BeneficiaryCvContextError } from "@/lib/beneficiary-cv-context";
 import { retrieveRelevantCvPassages } from "@/lib/cv-retrieval";
@@ -49,6 +50,19 @@ export async function POST(request: Request) {
       sessionRequest.contextMessages,
       resumePassages,
     );
+    let conversationId: string;
+    try {
+      conversationId = await createVideoDiagnosticConversation(
+        access.userId,
+        session.sessionId,
+      );
+    } catch (error) {
+      console.error("diagnostic_video_conversation_create_failed", error);
+      return Response.json(
+        { error: "L’historique de la visioconférence n’a pas pu être préparé." },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     if (sessionRequest.includeCv) {
       cookieStore.set(
         diagnosticCvConsentCookieName,
@@ -62,7 +76,7 @@ export async function POST(request: Request) {
         },
       );
     }
-    return Response.json(session, {
+    return Response.json({ ...session, conversationId }, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {

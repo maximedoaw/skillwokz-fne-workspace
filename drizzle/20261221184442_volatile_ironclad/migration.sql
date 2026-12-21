@@ -1,0 +1,1 @@
+ALTER TABLE "beneficiary_agent_assignment" DROP CONSTRAINT "beneficiary_agent_assignment_agent_user_id_user_id_fkey", ADD CONSTRAINT "beneficiary_agent_assignment_agent_user_id_user_id_fkey" FOREIGN KEY ("agent_user_id") REFERENCES "user"("id");

@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Building2,
   Check,
+  ClipboardCheck,
   Languages,
   Plus,
   Sprout,
@@ -32,6 +33,9 @@ import {
   beneficiaryGoals,
   beneficiaryTargetRoles,
   entrepreneurStages,
+  fneAdvisorTypes,
+  fneAgencyDirectory,
+  fneRegions,
   focusOptions,
   getOnboardingResumeStep,
   onboardingCompletionSchema,
@@ -78,12 +82,20 @@ const profileOptions: {
     description: "Présenter mes besoins et suivre les recrutements.",
     Icon: Building2,
   },
+  {
+    value: "fne_agent",
+    label: "Agent ou conseiller FNE",
+    description:
+      "Déclarer mon agence, ma fonction et mes domaines d’intervention.",
+    Icon: ClipboardCheck,
+  },
 ];
 
 const profileLabels: Record<ProfileType, string> = {
   beneficiary: "Chercheur ou chercheuse d’emploi",
   entrepreneur: "Porteur ou porteuse de projet",
   recruiter: "Entreprise ou recruteur",
+  fne_agent: "Agent ou conseiller FNE",
 };
 
 const situationOptions: {
@@ -138,18 +150,20 @@ const skillLabels: Record<ProfileType, string> = {
   beneficiary: "Compétences à valoriser",
   entrepreneur: "Compétences ou appuis utiles au projet",
   recruiter: "Compétences recherchées",
+  fne_agent: "Domaines d’intervention",
 };
 
 const skillSuggestions: Record<ProfileType, string[]> = {
   beneficiary: ["Communication", "Bureautique", "Vente", "Informatique"],
   entrepreneur: ["Gestion", "Comptabilité", "Vente", "Agriculture"],
   recruiter: ["Relation client", "Commerce", "Logistique", "Informatique"],
+  fne_agent: ["Orientation", "Emploi", "Formation", "Accompagnement"],
 };
 
 const actorJourneys: Record<ProfileType, string[]> = {
   beneficiary: [
     "Compléter mon dossier et préciser mes compétences et mon projet.",
-    "Faire un diagnostic avec Suzanne (facultatif) ou un conseiller FNE.",
+    "Choisir les services d’accompagnement qui correspondent à mes besoins.",
     "Explorer les offres, formations et dispositifs adaptés à ma situation.",
   ],
   entrepreneur: [
@@ -161,6 +175,11 @@ const actorJourneys: Record<ProfileType, string[]> = {
     "Décrire les besoins et publier les offres de mon entreprise.",
     "Examiner les profils accessibles selon les permissions.",
     "Suivre les candidatures et renseigner les résultats.",
+  ],
+  fne_agent: [
+    "Préciser mon agence, ma fonction et mes domaines d’intervention.",
+    "Découvrir les outils d’accompagnement prévus pour les agents FNE.",
+    "Demander aux responsables FNE l’activation séparée des accès internes, si nécessaire.",
   ],
 };
 
@@ -245,6 +264,41 @@ export function OnboardingWizard({
     value: OnboardingDraft[Key],
   ) {
     setDraft((current) => ({ ...current, [key]: value }));
+    setIsComplete(false);
+    setSavedNotice("");
+    setError("");
+  }
+
+  function updateFneRegion(value: string | null) {
+    if (value === null) return;
+    const region = fneRegions.find((candidate) => candidate === value);
+    if (!region) return;
+
+    setDraft((current) => ({
+      ...current,
+      region,
+      city: undefined,
+      organizationName: undefined,
+    }));
+    setIsComplete(false);
+    setSavedNotice("");
+    setError("");
+  }
+
+  function updateFneCity(value: string | null) {
+    if (value === null) return;
+    const city = fneCities.find((candidate) => candidate === value);
+    if (!city) return;
+
+    const matchingAgencies = fneAgencyDirectory.filter(
+      (agency) => agency.region === draft.region && agency.city === city,
+    );
+    setDraft((current) => ({
+      ...current,
+      city,
+      organizationName:
+        matchingAgencies.length === 1 ? matchingAgencies[0].name : undefined,
+    }));
     setIsComplete(false);
     setSavedNotice("");
     setError("");
@@ -364,6 +418,10 @@ export function OnboardingWizard({
       router.replace(workspacePaths.beneficiary);
       return;
     }
+    if (draft.profileType === "fne_agent") {
+      router.replace(workspacePaths.fneAgent);
+      return;
+    }
 
     router.refresh();
   }
@@ -388,6 +446,7 @@ export function OnboardingWizard({
         : undefined,
       organizationName: undefined,
       position: undefined,
+      fneAdvisorType: undefined,
       sector: undefined,
       region: undefined,
       skills: keepLegacyBeneficiaryData ? current.skills ?? [] : [],
@@ -407,16 +466,33 @@ export function OnboardingWizard({
       : draft.targetRole;
   const isBeneficiary = profileType === "beneficiary";
   const roleJourneys = profileType ? actorJourneys[profileType] : [];
+  const fneCities = draft.region
+    ? Array.from(
+        new Set(
+          fneAgencyDirectory
+            .filter((agency) => agency.region === draft.region)
+            .map((agency) => agency.city),
+        ),
+      )
+    : [];
+  const fneAgencies = fneAgencyDirectory.filter(
+    (agency) =>
+      agency.region === draft.region && agency.city === draft.city,
+  );
   const consentCopy = isBeneficiary
     ? "J’accepte que mon profil et mon diagnostic soient partagés avec mon agent FNE pour m’accompagner."
     : profileType === "entrepreneur"
       ? "Je confirme que les informations fournies sur mon projet sont exactes et j’accepte leur utilisation pour me proposer un accompagnement adapté."
-      : "Je confirme être autorisé(e) à renseigner les informations de cette entreprise et j’accepte leur utilisation pour le suivi des recrutements.";
+      : profileType === "recruiter"
+        ? "Je confirme être autorisé(e) à renseigner les informations de cette entreprise et j’accepte leur utilisation pour le suivi des recrutements."
+        : "Je confirme l’exactitude des informations professionnelles déclarées. Je comprends que ce profil ne vérifie pas mon identité d’agent et ne donne aucun accès aux dossiers ou outils internes.";
   const completionMessage = isBeneficiary
     ? "Ton profil est prêt à démarrer le dossier FNE. Suzanne pourra te guider dans les démarches et le diagnostic, si tu choisis d’utiliser son aide."
     : profileType === "entrepreneur"
       ? "Ton projet est enregistré. Un conseiller pourra t’orienter vers les dispositifs correspondant à ta situation et à ton activité."
-      : "Le profil de ton entreprise est enregistré pour préparer le suivi de ses recrutements.";
+      : profileType === "recruiter"
+        ? "Le profil de ton entreprise est enregistré pour préparer le suivi de ses recrutements."
+        : "Ton profil professionnel est enregistré. Pour accéder à des outils ou dossiers internes, rapproche-toi des responsables habilités du FNE. Cette inscription ne donne aucun accès privilégié.";
 
   return (
     <main
@@ -591,12 +667,89 @@ export function OnboardingWizard({
                       value={draft.lastName}
                       onChange={(value) => updateDraft("lastName", value)}
                     />
-                    <Field
-                      id="city"
-                      label="Ville"
-                      value={draft.city}
-                      onChange={(value) => updateDraft("city", value)}
-                    />
+                    {profileType === "fne_agent" || isBeneficiary ? (
+                      <>
+                        <div className="space-y-2">
+                          <Label htmlFor="region">
+                            {isBeneficiary
+                              ? "Région de résidence"
+                              : "Région d’intervention"}
+                          </Label>
+                          <Select
+                            value={draft.region ?? null}
+                            onValueChange={updateFneRegion}
+                          >
+                            <SelectTrigger
+                              id="region"
+                              aria-required="true"
+                              className="h-12 w-full rounded-md border-[#d3d8df] bg-white focus-visible:border-[#20ae5a] focus-visible:ring-[#20ae5a]/20"
+                            >
+                              <SelectValue placeholder="Choisis une région" />
+                            </SelectTrigger>
+                            <SelectContent
+                              align="start"
+                              className="bg-white text-[#111111]"
+                            >
+                              {fneRegions.map((region) => (
+                                <SelectItem
+                                  key={region}
+                                  value={region}
+                                  className="focus:bg-[#e7f8ed] focus:text-[#17643d]"
+                                >
+                                  {region}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="city">
+                            {isBeneficiary
+                              ? "Ville de résidence"
+                              : "Ville de l’agence"}
+                          </Label>
+                          <Select
+                            value={draft.city ?? null}
+                            onValueChange={updateFneCity}
+                            disabled={!draft.region}
+                          >
+                            <SelectTrigger
+                              id="city"
+                              aria-required="true"
+                              className="h-12 w-full rounded-md border-[#d3d8df] bg-white focus-visible:border-[#20ae5a] focus-visible:ring-[#20ae5a]/20"
+                            >
+                              <SelectValue placeholder="Choisis une ville" />
+                            </SelectTrigger>
+                            <SelectContent
+                              align="start"
+                              className="bg-white text-[#111111]"
+                            >
+                              {fneCities.map((city) => (
+                                <SelectItem
+                                  key={city}
+                                  value={city}
+                                  className="focus:bg-[#e7f8ed] focus:text-[#17643d]"
+                                >
+                                  {city}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs leading-5 text-[#68726b]">
+                            {isBeneficiary
+                              ? "Les villes proposées correspondent aux zones desservies par les agences FNE."
+                              : "Les villes proposées correspondent aux agences répertoriées pour cette région."}
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <Field
+                        id="city"
+                        label="Ville"
+                        value={draft.city}
+                        onChange={(value) => updateDraft("city", value)}
+                      />
+                    )}
 
                     {isBeneficiary ? (
                       <>
@@ -673,22 +826,18 @@ export function OnboardingWizard({
                       </>
                     ) : (
                       <>
-                        <Field
-                          id="organizationName"
-                          label={
-                            profileType === "entrepreneur"
-                              ? "Nom de l’activité (facultatif)"
-                              : "Nom de l’entreprise"
-                          }
-                          value={draft.organizationName}
-                          onChange={(value) =>
-                            updateDraft("organizationName", value)
-                          }
-                          maxLength={160}
-                          required={profileType !== "entrepreneur"}
-                        />
                         {profileType === "entrepreneur" ? (
                           <>
+                            <Field
+                              id="organizationName"
+                              label="Nom de l’activité (facultatif)"
+                              value={draft.organizationName}
+                              onChange={(value) =>
+                                updateDraft("organizationName", value)
+                              }
+                              maxLength={160}
+                              required={false}
+                            />
                             <div className="space-y-2">
                               <Label htmlFor="entrepreneurStage">
                                 Où en es-tu dans ton projet ?
@@ -738,11 +887,20 @@ export function OnboardingWizard({
                               placeholder="Ex. agriculture, élevage, services…"
                             />
                           </>
-                        ) : (
+                        ) : profileType === "recruiter" ? (
                           <>
                             <Field
+                              id="organizationName"
+                              label="Nom de l’entreprise"
+                              value={draft.organizationName}
+                              onChange={(value) =>
+                                updateDraft("organizationName", value)
+                              }
+                              maxLength={160}
+                            />
+                            <Field
                               id="position"
-                              label="Ta fonction"
+                              label="Ta fonction dans l’entreprise"
                               value={draft.position}
                               onChange={(value) => updateDraft("position", value)}
                             />
@@ -752,6 +910,114 @@ export function OnboardingWizard({
                               value={draft.sector}
                               onChange={(value) => updateDraft("sector", value)}
                             />
+                          </>
+                        ) : (
+                          <>
+                            <div className="space-y-2">
+                              <Label htmlFor="organizationName">
+                                Agence FNE
+                              </Label>
+                              <Select
+                                value={draft.organizationName ?? null}
+                                onValueChange={(value) => {
+                                  const agency = fneAgencies.find(
+                                    (candidate) => candidate.name === value,
+                                  );
+                                  if (agency) {
+                                    updateDraft(
+                                      "organizationName",
+                                      agency.name,
+                                    );
+                                  }
+                                }}
+                                disabled={!draft.city}
+                              >
+                                <SelectTrigger
+                                  id="organizationName"
+                                  aria-required="true"
+                                  className="h-12 w-full rounded-md border-[#d3d8df] bg-white focus-visible:border-[#20ae5a] focus-visible:ring-[#20ae5a]/20"
+                                >
+                                  <SelectValue placeholder="Choisis une agence" />
+                                </SelectTrigger>
+                                <SelectContent
+                                  align="start"
+                                  className="bg-white text-[#111111]"
+                                >
+                                  {fneAgencies.map((agency) => (
+                                    <SelectItem
+                                      key={agency.name}
+                                      value={agency.name}
+                                      className="focus:bg-[#e7f8ed] focus:text-[#17643d]"
+                                    >
+                                      {agency.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <p className="text-xs leading-5 text-[#68726b]">
+                                {fneAgencies.length > 1
+                                  ? "Plusieurs agences correspondent à cette ville."
+                                  : "L’agence est proposée à partir de la ville choisie."}
+                              </p>
+                            </div>
+                            <div className="space-y-2">
+                              <Label htmlFor="fneAdvisorType">
+                                Type de fonction au FNE
+                              </Label>
+                              <Select
+                                value={draft.fneAdvisorType ?? null}
+                                onValueChange={(value) => {
+                                  const advisorType = fneAdvisorTypes.find(
+                                    (candidate) => candidate === value,
+                                  );
+                                  if (advisorType) {
+                                    updateDraft("fneAdvisorType", advisorType);
+                                    if (
+                                      advisorType !== "Autre fonction au FNE"
+                                    ) {
+                                      updateDraft("position", undefined);
+                                    }
+                                  }
+                                }}
+                              >
+                                <SelectTrigger
+                                  id="fneAdvisorType"
+                                  aria-required="true"
+                                  className="h-12 w-full rounded-md border-[#d3d8df] bg-white focus-visible:border-[#20ae5a] focus-visible:ring-[#20ae5a]/20"
+                                >
+                                  <SelectValue placeholder="Choisis ton type de fonction" />
+                                </SelectTrigger>
+                                <SelectContent
+                                  align="start"
+                                  className="bg-white text-[#111111]"
+                                >
+                                  {fneAdvisorTypes.map((advisorType) => (
+                                    <SelectItem
+                                      key={advisorType}
+                                      value={advisorType}
+                                      className="focus:bg-[#e7f8ed] focus:text-[#17643d]"
+                                    >
+                                      {advisorType}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <p className="text-xs leading-5 text-[#68726b]">
+                                Les fonctions proposées reprennent les services
+                                spécialisés présentés par le FNE.
+                              </p>
+                            </div>
+                            {draft.fneAdvisorType ===
+                              "Autre fonction au FNE" && (
+                              <Field
+                                id="position"
+                                label="Précise ta fonction au FNE"
+                                value={draft.position}
+                                onChange={(value) =>
+                                  updateDraft("position", value)
+                                }
+                              />
+                            )}
                           </>
                         )}
                       </>
@@ -1058,18 +1324,20 @@ export function OnboardingWizard({
                     </fieldset>
                   )}
 
-                  {profileType === "beneficiary" ? (
-                    <div className="mt-6 rounded-lg border border-[#b8e9c9] bg-[#eaf9ef] p-4 text-sm leading-6 text-[#31513d]">
-                      <strong>Suzanne est facultative.</strong> Elle peut t’aider
-                      à comprendre les étapes et conduire ton diagnostic. Tu
-                      pourras relire et corriger sa synthèse avant le partage.
-                    </div>
-                  ) : profileType === "entrepreneur" ? (
+                  {profileType === "entrepreneur" ? (
                     <div className="mt-6 rounded-lg border border-[#b8e9c9] bg-[#eaf9ef] p-4 text-sm leading-6 text-[#31513d]">
                       Suzanne peut t’aider à clarifier ton idée et les prochaines
                       étapes. L’orientation vers CIIEJ, MICROPAR, PADER ou un
                       autre dispositif dépendra de ton projet et des critères
                       vérifiés avec un conseiller FNE.
+                    </div>
+                  ) : profileType === "fne_agent" ? (
+                    <div className="mt-6 rounded-lg border border-[#f1d59a] bg-[#fff8e8] p-4 text-sm leading-6 text-[#5b4822]">
+                      <strong>Profil déclaratif uniquement.</strong> Le choix
+                      « Agent FNE » ne vérifie pas ton identité et n’ouvre aucun
+                      accès aux dossiers de bénéficiaires ni aux outils internes.
+                      Ces accès nécessitent une autorisation distincte des
+                      responsables habilités.
                     </div>
                   ) : null}
 
@@ -1094,6 +1362,13 @@ export function OnboardingWizard({
                         {profileLabels[profileType]} · {draft.city || "Ville à préciser"}
                         {draft.organizationName
                           ? ` · ${draft.organizationName}`
+                          : ""}
+                        {draft.position && profileType !== "fne_agent"
+                          ? ` · ${draft.position}`
+                          : ""}
+                        {profileType === "fne_agent" &&
+                        draft.fneAdvisorType
+                          ? ` · ${draft.fneAdvisorType}`
                           : ""}
                       </p>
                       {draft.skills && draft.skills.length > 0 && (
@@ -1193,6 +1468,12 @@ export function OnboardingWizard({
                   <p className="mt-1 text-sm text-[#666965]">
                     {draft.city}
                     {draft.region ? ` · ${draft.region}` : ""}
+                  </p>
+                )}
+                {profileType === "fne_agent" && draft.fneAdvisorType && (
+                  <p className="mt-1 text-sm text-[#666965]">
+                    Fonction : {draft.fneAdvisorType}
+                    {draft.position ? ` · ${draft.position}` : ""}
                   </p>
                 )}
               </div>
