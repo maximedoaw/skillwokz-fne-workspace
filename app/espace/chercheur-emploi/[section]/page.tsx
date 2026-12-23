@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BeneficiaryDiagnostic } from "@/components/espace/beneficiary-diagnostic";
+import { BeneficiaryAssignmentStatusLive } from "@/components/espace/beneficiary-assignment-status-live";
 import { DiagnosticTransitionLink } from "@/components/espace/diagnostic-transition-link";
 import { auth } from "@/lib/auth";
 import {
@@ -87,7 +88,7 @@ const sections = {
     description:
       "Cette étape est destinée au suivi de tes démarches, de tes formations et de ta situation professionnelle avec les équipes qui t’accompagnent.",
     status:
-      "Aucun statut de candidature, résultat de formation ou rendez-vous n’est actuellement synchronisé ici. Les informations apparaîtront lorsque les services de suivi seront disponibles.",
+      "Le statut de validation FNE et les pièces manquantes du dossier physique sont actualisés automatiquement.",
     icon: ClipboardCheck,
     previous: {
       label: "Revoir les propositions",
@@ -180,7 +181,7 @@ async function BeneficiarySectionContent({
         queuePosition: number | null;
       }
     | undefined;
-  if (section === "validation-agent") {
+  if (section === "validation-agent" || section === "suivi") {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) {
       redirect("/connexion");
@@ -270,22 +271,28 @@ async function BeneficiarySectionContent({
               État de cette étape
             </CardTitle>
             <p className="text-sm leading-5 text-[#657168]">
-              Cette page présente le parcours prévu sans laisser croire qu’un
-              service non connecté a déjà effectué une action.
+              {section === "validation-agent" || section === "suivi"
+                ? "Le statut du dossier est synchronisé avec le système d’affectation en développement."
+                : "Cette page présente le parcours prévu sans laisser croire qu’un service non connecté a déjà effectué une action."}
             </p>
           </div>
         </CardHeader>
         <CardContent className="p-4 pt-4 sm:p-6 sm:pt-4">
-          <p
-            role="status"
-            className="rounded-md border border-[#e4e6df] bg-[#f7f7f3] p-4 text-sm leading-6 text-[#4f5c53]"
-          >
-            {section === "validation-agent" && agentAssignment ? (
-              <BeneficiaryAgentAssignmentStatus {...agentAssignment} />
-            ) : (
-              content.status
-            )}
-          </p>
+          {agentAssignment &&
+          (section === "validation-agent" || section === "suivi") ? (
+            <BeneficiaryAssignmentStatusLive
+              initialEnabled={agentAssignment.enabled}
+              initialAssignment={agentAssignment.assignment}
+              initialQueuePosition={agentAssignment.queuePosition}
+            />
+          ) : (
+            <p
+              role="status"
+              className="rounded-md border border-[#e4e6df] bg-[#f7f7f3] p-4 text-sm leading-6 text-[#4f5c53]"
+            >
+              {content.status}
+            </p>
+          )}
         </CardContent>
       </Card>
 
@@ -316,59 +323,6 @@ async function BeneficiarySectionContent({
         </Link>
       </div>
     </main>
-  );
-}
-
-function BeneficiaryAgentAssignmentStatus({
-  enabled,
-  assignment,
-  queuePosition,
-}: {
-  enabled: boolean;
-  assignment: BeneficiaryAgentAssignment | null;
-  queuePosition: number | null;
-}) {
-  if (!enabled) {
-    return (
-      <>
-        <strong>Simulation désactivée hors développement.</strong> Aucun
-        dossier réel n’est affecté par cette fonctionnalité.
-      </>
-    );
-  }
-  if (!assignment) {
-    return (
-      <>
-        <strong>Aucune affectation de test n’a été créée.</strong> Vérifie que
-        ton profil de test contient une région et une ville desservies.
-      </>
-    );
-  }
-  if (assignment.status === "queued") {
-    return (
-      <>
-        <strong>Dossier en file d’attente.</strong> Zone : {assignment.city},{" "}
-        {assignment.region}
-        {queuePosition ? ` · Position ${queuePosition}` : ""}. Les dossiers
-        sont attribués dans l’ordre d’arrivée lorsqu’un agent de cette zone a
-        de la capacité.
-      </>
-    );
-  }
-  if (assignment.status === "completed") {
-    return (
-      <>
-        <strong>Revue de test terminée.</strong> Un agent de {assignment.city},{" "}
-        {assignment.region} a clôturé la validation.
-      </>
-    );
-  }
-
-  return (
-    <>
-      <strong>Dossier attribué à un agent de ta zone.</strong> La revue de test
-      est en cours à {assignment.city}, {assignment.region}.
-    </>
   );
 }
 

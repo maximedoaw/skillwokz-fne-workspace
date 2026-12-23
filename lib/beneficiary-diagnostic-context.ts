@@ -1,3 +1,5 @@
+import { fnePhysicalDossierDocuments } from "@/lib/fne-physical-dossier";
+
 export const beneficiaryDiagnosticOrganizationContext = {
   organization: {
     name: "Fonds National de l’Emploi du Cameroun",
@@ -10,13 +12,7 @@ export const beneficiaryDiagnosticOrganizationContext = {
       title: "Dossier papier du chercheur d’emploi — liste publiée par le FNE",
       audience: "beneficiary",
       kind: "agency_submission",
-      items: [
-        "Photocopie du diplôme le plus élevé",
-        "Photocopie de la Carte Nationale d’Identité (CNI)",
-        "Curriculum Vitae (CV)",
-        "Deux photos au format 4×4",
-        "Photocopies des certificats de travail, si expérience professionnelle",
-      ],
+      items: fnePhysicalDossierDocuments.map((document) => document.label),
       sourceUrls: ["https://fnecm.org/mesures-appui"],
     },
     {

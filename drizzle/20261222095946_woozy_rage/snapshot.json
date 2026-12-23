@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c4d6d033-99de-4c75-90b9-c63153d455d8",
+  "prevIds": [
+    "81faf753-950f-41f9-a484-db75489c8045"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_agent_assignment",
+        "diagnostic_summary"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_agent_assignment.diagnostic_summary",
+        "n|col|public.beneficiary_agent_assignment.diagnostic_summary",
+        "e|col|public.beneficiary_agent_assignment.diagnostic_summary"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_assignment",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_assignment",
+        "name": "diagnostic_summary",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

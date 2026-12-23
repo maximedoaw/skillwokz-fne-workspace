@@ -50,6 +50,15 @@ export function BeneficiaryDiagnostic({
   const [isSending, setIsSending] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
+  const [shareSummaryConsent, setShareSummaryConsent] = useState(false);
+  const [isSharingSummary, setIsSharingSummary] = useState(false);
+  const [summaryShareStatus, setSummaryShareStatus] = useState<
+    "queued" | "assigned" | "completed" | null
+  >(null);
+  const [summaryQueuePosition, setSummaryQueuePosition] = useState<number | null>(
+    null,
+  );
+  const [summaryShareError, setSummaryShareError] = useState("");
   const [isVoiceActive, setIsVoiceActive] = useState(false);
   const [hasVoiceHistory, setHasVoiceHistory] = useState(false);
   const [companionState, setCompanionState] =
@@ -360,6 +369,35 @@ export function BeneficiaryDiagnostic({
       );
     } finally {
       setIsLoading(false);
+    }
+  }
+
+  async function shareDiagnosticSummary() {
+    if (!shareSummaryConsent || !isComplete || isSharingSummary) {
+      return;
+    }
+
+    setIsSharingSummary(true);
+    setSummaryShareError("");
+    try {
+      const result = await requestJson<{
+        status: "queued" | "assigned" | "completed";
+        queuePosition: number | null;
+      }>("/api/diagnostic/share-summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shareSummary: true }),
+      });
+      setSummaryShareStatus(result.status);
+      setSummaryQueuePosition(result.queuePosition);
+    } catch (caughtError) {
+      setSummaryShareError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "La synthèse n’a pas pu être transmise.",
+      );
+    } finally {
+      setIsSharingSummary(false);
     }
   }
 
@@ -891,9 +929,51 @@ export function BeneficiaryDiagnostic({
               </p>
               <p className="text-sm leading-5 text-[#455149]">
                 Relis la synthèse affichée dans la conversation. Elle reste à
-                discuter avec un agent FNE et n’est pas encore enregistrée dans
-                ton dossier.
+                discuter avec un agent FNE et ne vaut pas validation de ton
+                dossier.
               </p>
+              <label className="flex cursor-pointer items-start gap-3 rounded-md border border-[#dce2dc] bg-white p-3 text-sm leading-5 text-[#36443b]">
+                <input
+                  type="checkbox"
+                  checked={shareSummaryConsent}
+                  disabled={summaryShareStatus !== null || isSharingSummary}
+                  onChange={(event) =>
+                    setShareSummaryConsent(event.currentTarget.checked)
+                  }
+                  className="mt-0.5 size-5 shrink-0 accent-[#087a49]"
+                />
+                <span>
+                  J’autorise le partage de cette synthèse et des informations
+                  de profil utiles (métier et localisation) avec un conseiller
+                  FNE de ma zone. La transcription complète et mon CV ne sont
+                  pas transmis à l’agent.
+                </span>
+              </label>
+              {summaryShareError ? (
+                <p role="alert" className="text-sm text-red-800">
+                  {summaryShareError}
+                </p>
+              ) : null}
+              {summaryShareStatus ? (
+                <p role="status" className="text-sm leading-5 text-[#17643a]">
+                  {summaryShareStatus === "queued"
+                    ? `Synthèse transmise. Le dossier attend qu’un conseiller de ta zone ait une place.${summaryQueuePosition ? ` Position dans la file : ${summaryQueuePosition}.` : ""}`
+                    : summaryShareStatus === "completed"
+                      ? "La synthèse a déjà été examinée par un conseiller."
+                      : "Synthèse transmise et dossier attribué à un conseiller de ta zone."}
+                </p>
+              ) : (
+                <Button
+                  type="button"
+                  onClick={() => void shareDiagnosticSummary()}
+                  disabled={!shareSummaryConsent || isSharingSummary}
+                  className="min-h-11 w-full bg-[#087a49] px-4 text-sm font-semibold text-white hover:bg-[#06663d] sm:w-auto"
+                >
+                  {isSharingSummary
+                    ? "Transmission en cours…"
+                    : "Transmettre la synthèse à un conseiller FNE"}
+                </Button>
+              )}
               <Link
                 href={workspacePaths.beneficiaryAgentReview}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#087a49] px-4 py-2 text-sm font-semibold text-white hover:bg-[#06663d] sm:w-auto"
@@ -1009,7 +1089,8 @@ export function BeneficiaryDiagnostic({
                 soient transmises à SkillWokz pour ce diagnostic. Je comprends
                 que la transcription sera sauvegardée dans l’historique de mon
                 compte, que la synthèse est indicative et ne vaut pas décision
-                de la FNE. Elle n’est pas partagée automatiquement avec un agent.
+                de la FNE. Elle ne sera partagée avec un agent FNE que si je le
+                confirme séparément après l’entretien.
               </span>
             </label>
             {hasUploadedCv ? (

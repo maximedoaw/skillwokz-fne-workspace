@@ -11,6 +11,8 @@ import {
 import Link from "next/link";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { FneAgentAssignedCase } from "@/components/espace/fne-agent-assigned-cases";
+import { FNE_ACTIVE_CASE_LIMIT } from "@/lib/fne-agent-assignment-constants";
 
 export type FneAgentSection =
   | "dashboard"
@@ -47,8 +49,15 @@ const sectionContent: Record<
 
 export function FneAgentWorkspace({
   section,
+  dashboardData,
 }: {
   section: FneAgentSection;
+  dashboardData?: {
+    cases: FneAgentAssignedCase[];
+    activeCount: number;
+    queuedCount: number;
+    simulationEnabled: boolean;
+  };
 }) {
   const content = sectionContent[section];
 
@@ -63,7 +72,14 @@ export function FneAgentWorkspace({
         </p>
       </header>
 
-      {section === "dashboard" ? <DashboardContent /> : null}
+      {section === "dashboard" ? (
+        <DashboardContent
+          cases={dashboardData?.cases ?? []}
+          activeCount={dashboardData?.activeCount ?? 0}
+          queuedCount={dashboardData?.queuedCount ?? 0}
+          simulationEnabled={dashboardData?.simulationEnabled ?? false}
+        />
+      ) : null}
       {section === "validation" ? <ValidationContent /> : null}
       {section === "dossiers" ? <DossiersContent /> : null}
       {section === "offres" ? <OffersContent /> : null}
@@ -72,22 +88,44 @@ export function FneAgentWorkspace({
   );
 }
 
-function DashboardContent() {
+function DashboardContent({
+  cases,
+  activeCount,
+  queuedCount,
+  simulationEnabled,
+}: {
+  cases: FneAgentAssignedCase[];
+  activeCount: number;
+  queuedCount: number;
+  simulationEnabled: boolean;
+}) {
   const metrics = [
-    { title: "À valider", Icon: FileClock, detail: "Données non connectées" },
     {
-      title: "Diagnostics en cours",
+      title: "À valider",
+      Icon: FileClock,
+      value: simulationEnabled ? String(activeCount) : "—",
+      detail: simulationEnabled
+        ? `Maximum ${FNE_ACTIVE_CASE_LIMIT} dossiers actifs`
+        : "Données non connectées",
+    },
+    {
+      title: "En attente d’attribution",
       Icon: Users,
-      detail: "Données non connectées",
+      value: simulationEnabled ? String(queuedCount) : "—",
+      detail: simulationEnabled
+        ? "Dans votre zone"
+        : "Données non connectées",
     },
     {
       title: "En formation ou en recherche",
       Icon: GraduationCap,
+      value: "—",
       detail: "Données non connectées",
     },
     {
       title: "Insertions à confirmer",
       Icon: BriefcaseBusiness,
+      value: "—",
       detail: "Données non connectées",
       highlight: true,
     },
@@ -99,7 +137,7 @@ function DashboardContent() {
         aria-label="Indicateurs de l’activité"
         className="grid grid-cols-2 gap-3 xl:grid-cols-4"
       >
-        {metrics.map(({ title, Icon, detail, highlight }) => (
+        {metrics.map(({ title, Icon, value, detail, highlight }) => (
           <Card
             key={title}
             className={`gap-3 border py-4 shadow-none ${
@@ -117,14 +155,19 @@ function DashboardContent() {
                   aria-hidden="true"
                 />
               </div>
-              <p className="text-3xl font-semibold text-[#111111]">—</p>
+              <p className="text-3xl font-semibold text-[#111111]">{value}</p>
               <p className="text-xs leading-4 text-[#7a817c]">{detail}</p>
             </CardContent>
           </Card>
         ))}
       </section>
 
-      <ValidationQueue compact />
+      <ValidationQueue
+        compact
+        cases={cases}
+        queuedCount={queuedCount}
+        simulationEnabled={simulationEnabled}
+      />
 
       <p className="flex items-start gap-2 text-xs leading-5 text-[#68726b]">
         <ChartNoAxesColumnIncreasing
@@ -132,8 +175,8 @@ function DashboardContent() {
           className="mt-0.5 shrink-0"
           aria-hidden="true"
         />
-        Les chiffres ne seront affichés qu’après activation des accès et
-        connexion des services de suivi.
+        Les autres indicateurs apparaîtront lorsque leurs services de suivi
+        seront connectés.
       </p>
     </>
   );
@@ -145,16 +188,28 @@ function ValidationContent() {
   );
 }
 
-function ValidationQueue({ compact = false }: { compact?: boolean }) {
+function ValidationQueue({
+  compact = false,
+  cases = [],
+  queuedCount = 0,
+  simulationEnabled = false,
+}: {
+  compact?: boolean;
+  cases?: FneAgentAssignedCase[];
+  queuedCount?: number;
+  simulationEnabled?: boolean;
+}) {
   return (
     <Card className="gap-0 border border-[#d3d8df] bg-white py-0 shadow-none">
       <CardHeader className="gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
           <CardTitle className="text-lg font-semibold text-[#111111]">
-            {compact ? "File à valider" : "Dossiers en attente"}
+            {compact ? "Mes dossiers à examiner" : "Dossiers attribués"}
           </CardTitle>
           <p className="mt-1 text-sm text-[#626b64]">
-            Aucun dossier bénéficiaire n’est accessible pour ce profil.
+            {simulationEnabled
+              ? `${queuedCount} dossier${queuedCount === 1 ? "" : "s"} en attente d’attribution dans votre zone. Les dossiers listés ici vous sont déjà attribués.`
+              : "Les dossiers attribués ne sont pas disponibles hors du mode de développement."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -164,16 +219,76 @@ function ValidationQueue({ compact = false }: { compact?: boolean }) {
         </div>
       </CardHeader>
       <CardContent className="px-4 pb-5 sm:px-6">
-        <div className="hidden grid-cols-[1.2fr_1fr_1fr_1fr] border-b border-[#e5e7e5] px-3 py-3 text-xs font-medium text-[#626b64] md:grid">
+        <div className="hidden grid-cols-[1.05fr_1fr_0.85fr_1.35fr_0.75fr_auto] border-b border-[#e5e7e5] px-3 py-3 text-xs font-medium text-[#626b64] md:grid">
           <span>Chercheur</span>
           <span>Profil</span>
-          <span>Contrôles</span>
+          <span>Statut</span>
+          <span>Diagnostic</span>
           <span>Reçu</span>
+          <span className="sr-only">Action</span>
         </div>
-        <EmptyState
-          title="La file de validation est vide"
-          description="Les dossiers apparaîtront ici uniquement après l’attribution d’une habilitation et le raccordement du service de dossiers."
-        />
+        {cases.length ? (
+          <ul className="divide-y divide-[#e5e7e5]">
+            {cases.map((item) => (
+              <li key={item.id}>
+                <Link
+                  href={`/espace/agent-fne/dossiers#${item.id}`}
+                  className="grid gap-2 px-3 py-3 text-sm transition-colors hover:bg-[#f8faf8] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#16854d] md:grid-cols-[1.05fr_1fr_0.85fr_1.35fr_0.75fr_auto] md:items-center"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-[#222]">
+                      {item.candidateName}
+                    </span>
+                    <span className="block text-xs text-[#737a75]">
+                      {item.city}
+                    </span>
+                  </span>
+                  <span className="text-[#3d4640]">{item.targetRole}</span>
+                  <span>
+                    <AssignmentStatus status={item.assignmentStatus} />
+                  </span>
+                  <span className="min-w-0">
+                    {item.diagnosticSummary ? (
+                      <>
+                        <span className="block font-medium text-[#198a4d]">
+                          ✓ Analyse Suzanne reçue
+                        </span>
+                        <span className="line-clamp-2 text-xs leading-5 text-[#68726b]">
+                          {item.diagnosticSummary}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-xs text-[#a64c05]">
+                        Dossier d’onboarding
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className="text-[#626b64]"
+                  >
+                    {formatAssignmentDate(item.assignedAt)}
+                  </span>
+                  <span className="font-semibold text-[#087a49] underline underline-offset-2 md:text-right">
+                    Ouvrir
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            title={
+              simulationEnabled
+                ? "Aucun dossier ne vous est attribué"
+                : "File de validation indisponible"
+            }
+            description={
+              simulationEnabled
+                ? "Les dossiers affectés à votre compte apparaîtront ici. Les dossiers en attente restent dans la file de votre zone."
+                : "Les dossiers n’apparaissent qu’après attribution et activation des accès."
+            }
+          />
+        )}
       </CardContent>
       <div className="border-t border-[#e5e7e5] px-4 py-3 text-xs leading-5 text-[#68726b] sm:px-6">
         Les contrôles automatiques ne remplacent pas la revue humaine et ne
@@ -190,6 +305,37 @@ function ValidationQueue({ compact = false }: { compact?: boolean }) {
         </div>
       ) : null}
     </Card>
+  );
+}
+
+function formatAssignmentDate(assignedAt: string) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    dateStyle: "medium",
+  }).format(new Date(assignedAt));
+}
+
+function AssignmentStatus({
+  status,
+}: {
+  status: FneAgentAssignedCase["assignmentStatus"];
+}) {
+  const labels = {
+    queued: "En attente",
+    assigned: "À valider",
+    completed: "Terminé",
+  } as const;
+  const styles = {
+    queued: "bg-[#fff4df] text-[#8a4b05]",
+    assigned: "bg-[#fff4df] text-[#8a4b05]",
+    completed: "bg-[#eaf9ef] text-[#155e35]",
+  } as const;
+
+  return (
+    <span
+      className={`inline-flex w-fit rounded-md px-2 py-1 text-xs font-semibold ${styles[status]}`}
+    >
+      {labels[status]}
+    </span>
   );
 }
 

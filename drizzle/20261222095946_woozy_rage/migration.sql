@@ -1,0 +1,1 @@
+ALTER TABLE "beneficiary_agent_assignment" ADD COLUMN "diagnostic_summary" text;

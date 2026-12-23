@@ -209,6 +209,11 @@ export const beneficiaryAgentAssignmentStatus = pgEnum(
   ["queued", "assigned", "completed"],
 );
 
+export const beneficiaryAgentReviewDecision = pgEnum(
+  "beneficiary_agent_review_decision",
+  ["approved", "needs_documents"],
+);
+
 export const beneficiaryAgentAssignment = pgTable(
   "beneficiary_agent_assignment",
   {
@@ -220,6 +225,15 @@ export const beneficiaryAgentAssignment = pgTable(
     agentUserId: text("agent_user_id").references(() => user.id),
     region: text("region").notNull(),
     city: text("city").notNull(),
+    diagnosticSummary: text("diagnostic_summary"),
+    reviewDecision: beneficiaryAgentReviewDecision("review_decision"),
+    reviewNote: text("review_note"),
+    missingDocuments: jsonb("missing_documents")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    matricule: text("matricule"),
+    decidedAt: timestamp("decided_at"),
     status: beneficiaryAgentAssignmentStatus("status")
       .notNull()
       .default("queued"),
@@ -239,6 +253,9 @@ export const beneficiaryAgentAssignment = pgTable(
     index("beneficiary_agent_assignment_agent_status_index").on(
       table.agentUserId,
       table.status,
+    ),
+    uniqueIndex("beneficiary_agent_assignment_matricule_unique").on(
+      table.matricule,
     ),
   ],
 );

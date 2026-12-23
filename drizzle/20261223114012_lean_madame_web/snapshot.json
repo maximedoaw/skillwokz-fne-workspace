@@ -1,0 +1,256 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fa12c9e2-c297-4dfd-b202-7e97e9d94520",
+  "prevIds": [
+    "c4d6d033-99de-4c75-90b9-c63153d455d8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "beneficiary_agent_review_decision"
+      ],
+      "writes": [
+        "s|enum|public.beneficiary_agent_review_decision",
+        "n|enum|public.beneficiary_agent_review_decision",
+        "e|enum|public.beneficiary_agent_review_decision",
+        "n|type|public.beneficiary_agent_review_decision"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_agent_assignment",
+        "review_decision"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_agent_assignment.review_decision",
+        "n|col|public.beneficiary_agent_assignment.review_decision",
+        "e|col|public.beneficiary_agent_assignment.review_decision"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_assignment",
+        "n|sch|public",
+        "n|enum|public.beneficiary_agent_review_decision"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_agent_assignment",
+        "review_note"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_agent_assignment.review_note",
+        "n|col|public.beneficiary_agent_assignment.review_note",
+        "e|col|public.beneficiary_agent_assignment.review_note"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_assignment",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_agent_assignment",
+        "missing_documents"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_agent_assignment.missing_documents",
+        "n|col|public.beneficiary_agent_assignment.missing_documents",
+        "e|col|public.beneficiary_agent_assignment.missing_documents"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_assignment",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_agent_assignment",
+        "matricule"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_agent_assignment.matricule",
+        "n|col|public.beneficiary_agent_assignment.matricule",
+        "e|col|public.beneficiary_agent_assignment.matricule"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_assignment",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "beneficiary_agent_assignment",
+        "decided_at"
+      ],
+      "writes": [
+        "s|col|public.beneficiary_agent_assignment.decided_at",
+        "n|col|public.beneficiary_agent_assignment.decided_at",
+        "e|col|public.beneficiary_agent_assignment.decided_at"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_assignment",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "beneficiary_agent_assignment",
+        "beneficiary_agent_assignment_matricule_unique"
+      ],
+      "writes": [
+        "s|idx|public.beneficiary_agent_assignment_matricule_unique",
+        "n|idx|public.beneficiary_agent_assignment_matricule_unique",
+        "e|idx|public.beneficiary_agent_assignment_matricule_unique",
+        "n|rel|public.beneficiary_agent_assignment_matricule_unique"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_assignment",
+        "n|sch|public",
+        "n|col|public.beneficiary_agent_assignment.matricule"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "beneficiary_agent_review_decision",
+        "values": [
+          "approved",
+          "needs_documents"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_assignment",
+        "name": "review_decision",
+        "type": "beneficiary_agent_review_decision",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_assignment",
+        "name": "review_note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_assignment",
+        "name": "missing_documents",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_assignment",
+        "name": "matricule",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_assignment",
+        "name": "decided_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_assignment",
+        "name": "beneficiary_agent_assignment_matricule_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "matricule",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

@@ -5,6 +5,19 @@ import { useState } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FNE_ACTIVE_CASE_LIMIT } from "@/lib/fne-agent-assignment-constants";
+import {
+  fnePhysicalDossierDocuments,
+  type FnePhysicalDossierDocumentId,
+} from "@/lib/fne-physical-dossier";
+
+type BeneficiaryAssignmentProfile = {
+  situation: string | null;
+  goal: string | null;
+  diploma: string | null;
+  targetRole: string;
+  skills: string[];
+  focusAreas: string[];
+};
 
 export type FneAgentAssignedCase = {
   id: string;
@@ -12,7 +25,14 @@ export type FneAgentAssignedCase = {
   targetRole: string;
   city: string;
   region: string;
-  queuedAt: string;
+  assignmentStatus: "queued" | "assigned" | "completed";
+  assignedAt: string;
+  reviewDecision: "approved" | "needs_documents" | null;
+  reviewNote: string | null;
+  missingDocuments: string[];
+  matricule: string | null;
+  diagnosticSummary: string | null;
+  beneficiaryProfile: BeneficiaryAssignmentProfile;
 };
 
 export function FneAgentAssignedCases({
@@ -48,14 +68,23 @@ export function FneAgentAssignedCases({
     );
   }
 
-  async function completeReview(assignmentId: string) {
+  async function submitReview(
+    assignmentId: string,
+    decision: "approved" | "needs_documents",
+    missingDocuments: FnePhysicalDossierDocumentId[],
+    note: string,
+  ) {
     setPendingId(assignmentId);
     setError("");
 
     try {
       const response = await fetch(
         `/api/fne-agent/assignments/${assignmentId}/complete`,
-        { method: "POST" },
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision, missingDocuments, note }),
+        },
       );
       const result = (await response.json()) as { error?: string };
       if (!response.ok) {
@@ -123,32 +152,139 @@ export function FneAgentAssignedCases({
         <ul className="space-y-3">
           {cases.map((item) => (
             <li key={item.id}>
-              <Card className="border border-[#d3d8df] bg-white shadow-none">
+              <Card
+                id={item.id}
+                className="scroll-mt-6 border border-[#d3d8df] bg-white shadow-none"
+              >
                 <CardHeader className="gap-1">
-                  <CardTitle className="text-base">
-                    {item.candidateName}
-                  </CardTitle>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <CardTitle className="text-base">
+                      {item.candidateName}
+                    </CardTitle>
+                    <AssignmentStatus
+                      status={item.assignmentStatus}
+                      reviewDecision={item.reviewDecision}
+                    />
+                  </div>
                   <p className="text-sm text-[#626b64]">
                     {item.targetRole} · {item.city}, {item.region}
                   </p>
                   <p className="text-xs text-[#737a75]">
-                    En file depuis{" "}
+                    Attribué le{" "}
                     {new Intl.DateTimeFormat("fr-FR", {
                       dateStyle: "medium",
-                    }).format(new Date(item.queuedAt))}
+                    }).format(new Date(item.assignedAt))}
                   </p>
                 </CardHeader>
                 <CardContent>
-                  <button
-                    type="button"
-                    disabled={pendingId !== null}
-                    onClick={() => void completeReview(item.id)}
-                    className="min-h-11 rounded-md bg-[#111111] px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {pendingId === item.id
-                      ? "Mise à jour…"
-                      : "Terminer la revue de test"}
-                  </button>
+                  {item.diagnosticSummary ? (
+                    <section className="mb-4 rounded-md bg-[#f5f4f1] p-4">
+                      <h2 className="text-sm font-semibold text-[#26392d]">
+                        Analyse d’orientation de Suzanne
+                      </h2>
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#455149]">
+                        {item.diagnosticSummary}
+                      </p>
+                      <p className="mt-3 text-xs leading-5 text-[#68726b]">
+                        Analyse indicative partagée avec l’accord du
+                        bénéficiaire; elle ne constitue pas une décision FNE.
+                      </p>
+                    </section>
+                  ) : (
+                    <section className="mb-4 rounded-md bg-[#f5f4f1] p-4">
+                      <h2 className="text-sm font-semibold text-[#26392d]">
+                        Dossier sans analyse Suzanne partagée
+                      </h2>
+                      <p className="mt-1 text-sm leading-5 text-[#626b64]">
+                        Le dossier reprend les informations d’onboarding,
+                        déclaratives. Aucune analyse d’entretien n’a été
+                        transmise à l’agent.
+                      </p>
+                    </section>
+                  )}
+                  <section className="mb-4 space-y-3 rounded-md border border-[#e5e7e5] bg-white p-4">
+                    <h2 className="text-sm font-semibold text-[#26392d]">
+                      Informations du dossier candidat
+                    </h2>
+                    <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                      <ProfileDetail
+                        label="Situation"
+                        value={formatSituation(item.beneficiaryProfile.situation)}
+                      />
+                      <ProfileDetail
+                        label="Objectif professionnel"
+                        value={item.beneficiaryProfile.goal}
+                      />
+                      <ProfileDetail
+                        label="Métier recherché"
+                        value={item.beneficiaryProfile.targetRole}
+                      />
+                      <ProfileDetail
+                        label="Diplôme déclaré"
+                        value={item.beneficiaryProfile.diploma}
+                      />
+                      <ProfileDetail
+                        label="Compétences déclarées"
+                        value={item.beneficiaryProfile.skills.join(", ")}
+                      />
+                      <ProfileDetail
+                        label="Domaines d’accompagnement souhaités"
+                        value={item.beneficiaryProfile.focusAreas.join(", ")}
+                      />
+                    </dl>
+                  </section>
+                  {item.reviewDecision === "approved" ? (
+                    <section className="rounded-md bg-[#f5f4f1] p-4 text-sm leading-6">
+                      <p className="font-semibold">Dossier validé</p>
+                      {item.matricule ? (
+                        <p>Matricule FNE : {item.matricule}</p>
+                      ) : (
+                        <p>
+                          Matricule non attribué : la nomenclature officielle
+                          FNE doit être confirmée.
+                        </p>
+                      )}
+                    </section>
+                  ) : (
+                    <>
+                      {item.reviewDecision === "needs_documents" ? (
+                        <section className="mb-4 rounded-md bg-[#fff9ed] p-4 text-sm leading-6 text-[#77400f]">
+                          <p className="font-semibold">
+                            Pièces complémentaires en attente
+                          </p>
+                          {item.reviewNote ? <p>{item.reviewNote}</p> : null}
+                          <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
+                            {item.missingDocuments.map((documentId) => {
+                              const document =
+                                fnePhysicalDossierDocuments.find(
+                                  (item) => item.id === documentId,
+                                );
+                              return document ? (
+                                <li key={documentId}>{document.label}</li>
+                              ) : null;
+                            })}
+                          </ul>
+                          <p className="mt-1 text-xs">
+                            Tu peux reprendre la revue après réception physique
+                            des pièces.
+                          </p>
+                        </section>
+                      ) : null}
+                      <ReviewControls
+                        assignmentId={item.id}
+                        pending={pendingId !== null}
+                        submitting={pendingId === item.id}
+                        onSubmit={(decision, missingDocuments, note) =>
+                          void submitReview(
+                            item.id,
+                            decision,
+                            missingDocuments,
+                            note,
+                          )
+                        }
+                      />
+                    </>
+                  )}
                 </CardContent>
               </Card>
             </li>
@@ -163,5 +299,170 @@ export function FneAgentAssignedCases({
         </Card>
       )}
     </div>
+  );
+}
+
+function ReviewControls({
+  assignmentId,
+  pending,
+  submitting,
+  onSubmit,
+}: {
+  assignmentId: string;
+  pending: boolean;
+  submitting: boolean;
+  onSubmit: (
+    decision: "approved" | "needs_documents",
+    missingDocuments: FnePhysicalDossierDocumentId[],
+    note: string,
+  ) => void;
+}) {
+  const [missingDocuments, setMissingDocuments] = useState<
+    FnePhysicalDossierDocumentId[]
+  >([]);
+  const [note, setNote] = useState("");
+
+  function toggleDocument(documentId: FnePhysicalDossierDocumentId) {
+    setMissingDocuments((current) =>
+      current.includes(documentId)
+        ? current.filter((id) => id !== documentId)
+        : [...current, documentId],
+    );
+  }
+
+  return (
+    <section className="space-y-4 rounded-md border border-[#d3d8df] p-4">
+      <div>
+        <h2 className="font-semibold text-[#26392d]">
+          Revue du dossier physique
+        </h2>
+        <p className="mt-1 text-xs leading-5 text-[#68726b]">
+          Liste publiée par le FNE. Sélectionne uniquement les pièces que le
+          bénéficiaire doit encore présenter.
+        </p>
+      </div>
+      <fieldset disabled={pending} className="space-y-2">
+        <legend className="mb-2 text-sm font-medium">
+          Pièces manquantes
+        </legend>
+        {fnePhysicalDossierDocuments.map((document) => {
+          const inputId = `${assignmentId}-missing-${document.id}`;
+          return (
+            <label
+              key={document.id}
+              htmlFor={inputId}
+              className="flex min-h-11 items-center gap-3 text-sm text-[#3d4640]"
+            >
+              <input
+                id={inputId}
+                type="checkbox"
+                checked={missingDocuments.includes(document.id)}
+                onChange={() => toggleDocument(document.id)}
+                className="size-4 accent-[#087a49]"
+              />
+              {document.label}
+            </label>
+          );
+        })}
+      </fieldset>
+      <label className="block space-y-1 text-sm font-medium text-[#3d4640]">
+        Précision pour le bénéficiaire (facultatif)
+        <textarea
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          disabled={pending}
+          maxLength={1000}
+          rows={3}
+          className="w-full rounded-md border border-[#d3d8df] px-3 py-2 text-sm font-normal disabled:bg-[#f4f4f2]"
+        />
+      </label>
+      <p className="rounded-md bg-[#fff9ed] p-3 text-xs leading-5 text-[#77400f]">
+        L’attribution automatique du matricule reste suspendue jusqu’à
+        confirmation de la nomenclature officielle FNE. Aucune référence
+        provisoire ne sera présentée comme un matricule FNE.
+      </p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button
+          type="button"
+          disabled={pending || missingDocuments.length > 0}
+          onClick={() => onSubmit("approved", [], note)}
+          className="min-h-11 rounded-md bg-[#087a49] px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {submitting ? "Enregistrement…" : "Valider le dossier"}
+        </button>
+        <button
+          type="button"
+          disabled={pending || missingDocuments.length === 0}
+          onClick={() => onSubmit("needs_documents", missingDocuments, note)}
+          className="min-h-11 rounded-md border border-[#b45a11] px-4 text-sm font-semibold text-[#8a4b05] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Demander les pièces sélectionnées
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function ProfileDetail({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | null;
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium text-[#68726b]">{label}</dt>
+      <dd className="mt-1 break-words text-[#26392d]">
+        {value?.trim() || "Non renseigné"}
+      </dd>
+    </div>
+  );
+}
+
+function formatSituation(situation: string | null) {
+  const labels: Record<string, string> = {
+    young_graduate: "Jeune diplômé·e",
+    first_job: "Premier emploi",
+    job_seeker: "En recherche d’emploi",
+    career_change: "En reconversion",
+    experienced_professional: "Professionnel·le expérimenté·e",
+    returning_diaspora: "De retour de l’étranger",
+    rural_job_seeker: "Projet professionnel en zone rurale",
+    adapted_support: "Parcours d’insertion adapté",
+  };
+  return situation ? labels[situation] ?? situation : null;
+}
+
+function AssignmentStatus({
+  status,
+  reviewDecision,
+}: {
+  status: "queued" | "assigned" | "completed";
+  reviewDecision: "approved" | "needs_documents" | null;
+}) {
+  const labels = {
+    queued: "En attente d’attribution",
+    assigned: "À valider",
+    completed: "Revue terminée",
+  } as const;
+  const styles = {
+    queued: "bg-[#fff4df] text-[#8a4b05]",
+    assigned: "bg-[#fff4df] text-[#8a4b05]",
+    completed: "bg-[#eaf9ef] text-[#155e35]",
+  } as const;
+  const style =
+    status === "completed" && reviewDecision === "needs_documents"
+      ? "bg-[#fff4df] text-[#8a4b05]"
+      : styles[status];
+
+  return (
+    <span
+      className={`rounded-md px-2.5 py-1 text-xs font-semibold ${style}`}
+    >
+      {status === "completed" && reviewDecision === "needs_documents"
+        ? "Pièces attendues"
+        : labels[status]}
+    </span>
   );
 }

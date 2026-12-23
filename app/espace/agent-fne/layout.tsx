@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import {
   FneAgentDesktopNavigation,
   FneAgentMobileHeader,
-  FneAgentMobileNavigation,
 } from "@/components/espace/fne-agent-navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -62,8 +61,12 @@ export default async function FneAgentLayout({
     <div className="min-h-screen bg-[#f5f4f1] text-[#111111] lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
       <FneAgentDesktopNavigation userName={fullName} agency={agency} />
       <div className="min-w-0">
-        <FneAgentMobileHeader firstName={firstName} agency={agency} />
-        <main className="mx-auto min-h-[calc(100vh-12rem)] max-w-[1600px] space-y-5 px-4 py-5 pb-28 sm:px-6 sm:py-7 lg:px-8 lg:pb-10">
+        <FneAgentMobileHeader
+          firstName={firstName}
+          userName={fullName}
+          agency={agency}
+        />
+        <main className="mx-auto min-h-[calc(100vh-8rem)] max-w-[1600px] space-y-5 px-4 py-5 pb-8 sm:px-6 sm:py-7 lg:px-8 lg:pb-10">
           <p className="hidden text-sm text-[#626b64] lg:block">
             Bonjour {firstName} · {agency}
           </p>
@@ -90,7 +93,6 @@ export default async function FneAgentLayout({
           {children}
         </main>
       </div>
-      <FneAgentMobileNavigation />
     </div>
   );
 }

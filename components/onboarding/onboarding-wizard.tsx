@@ -480,7 +480,7 @@ export function OnboardingWizard({
       agency.region === draft.region && agency.city === draft.city,
   );
   const consentCopy = isBeneficiary
-    ? "J’accepte que mon profil et mon diagnostic soient partagés avec mon agent FNE pour m’accompagner."
+    ? "J’accepte que les informations de mon dossier d’onboarding soient transmises à un conseiller FNE de ma zone pour examen. Le diagnostic avec Suzanne est facultatif; seule son analyse pourra être partagée avec mon accord séparé."
     : profileType === "entrepreneur"
       ? "Je confirme que les informations fournies sur mon projet sont exactes et j’accepte leur utilisation pour me proposer un accompagnement adapté."
       : profileType === "recruiter"

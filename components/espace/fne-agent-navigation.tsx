@@ -8,38 +8,45 @@ import {
   FolderOpen,
   House,
   ListChecks,
+  Menu,
+  X,
 } from "lucide-react";
+import { useState } from "react";
 
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { workspacePaths } from "@/lib/routes";
 
 const navigationItems = [
   {
     label: "Tableau de bord",
-    shortLabel: "Accueil",
     href: workspacePaths.fneAgent,
     Icon: House,
   },
   {
     label: "À valider",
-    shortLabel: "À valider",
     href: `${workspacePaths.fneAgent}/validation`,
     Icon: ListChecks,
   },
   {
     label: "Mes dossiers",
-    shortLabel: "Dossiers",
     href: `${workspacePaths.fneAgent}/dossiers`,
     Icon: FolderOpen,
   },
   {
     label: "Offres et formations",
-    shortLabel: "Offres",
     href: `${workspacePaths.fneAgent}/offres`,
     Icon: BriefcaseBusiness,
   },
   {
     label: "Tableau d’impact",
-    shortLabel: "Impact",
     href: `${workspacePaths.fneAgent}/impact`,
     Icon: ChartNoAxesColumnIncreasing,
   },
@@ -102,46 +109,90 @@ export function FneAgentDesktopNavigation({
   );
 }
 
-export function FneAgentMobileNavigation() {
+export function FneAgentMobileNavigation({
+  userName,
+  agency,
+}: {
+  userName: string;
+  agency: string;
+}) {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
 
   return (
-    <nav
-      aria-label="Navigation mobile de l’espace agent FNE"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d8ded8] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(20,40,25,0.08)] lg:hidden"
-    >
-      <ul className="mx-auto grid max-w-xl grid-cols-5">
-        {navigationItems.map(({ shortLabel, href, Icon }) => {
-          const isActive =
-            pathname === href || (href !== workspacePaths.fneAgent && pathname.startsWith(`${href}/`));
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger
+        type="button"
+        aria-label="Ouvrir la navigation"
+        className="grid size-11 shrink-0 place-items-center rounded-md text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b9f4cc] lg:hidden"
+      >
+        <Menu size={23} aria-hidden="true" />
+      </SheetTrigger>
+      <SheetContent
+        side="left"
+        showCloseButton={false}
+        className="w-[min(19rem,85vw)] border-r-0 bg-[#063e24] p-0 text-white"
+      >
+        <SheetHeader className="relative border-b border-[#2b6948] px-6 pb-5 pt-7 text-left">
+          <SheetClose
+            aria-label="Fermer la navigation"
+            className="absolute right-4 top-4 grid size-9 place-items-center rounded-md text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b9f4cc]"
+          >
+            <X size={19} aria-hidden="true" />
+          </SheetClose>
+          <SheetTitle className="text-2xl font-semibold tracking-tight text-white">
+            Skill<span className="text-[#42dc82]">Wokz</span>
+          </SheetTitle>
+          <SheetDescription className="text-[#a6e8be]">
+            Espace partenaire FNE
+          </SheetDescription>
+        </SheetHeader>
 
-          return (
-            <li key={href}>
+        <nav
+          aria-label="Navigation de l’espace agent FNE"
+          className="flex-1 space-y-1 px-4 py-5"
+        >
+          {navigationItems.map(({ label, href, Icon }) => {
+            const isActive =
+              pathname === href ||
+              (href !== workspacePaths.fneAgent &&
+                pathname.startsWith(`${href}/`));
+
+            return (
               <Link
+                key={href}
                 href={href}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex min-h-[4.25rem] flex-col items-center justify-center gap-1 border-t-2 px-1 text-[11px] leading-4 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#16854d] ${
+                onClick={() => setOpen(false)}
+                className={`flex min-h-12 items-center gap-3 rounded-md px-3 py-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#42dc82] ${
                   isActive
-                    ? "border-[#42dc82] font-semibold text-[#14261a]"
-                    : "border-transparent text-[#606b63]"
+                    ? "bg-[#145b36] font-semibold text-white"
+                    : "text-[#d1f1dc] hover:bg-[#104e2f] hover:text-white"
                 }`}
               >
-                <Icon size={21} aria-hidden="true" />
-                <span className="truncate">{shortLabel}</span>
+                <Icon size={19} aria-hidden="true" />
+                {label}
               </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+            );
+          })}
+        </nav>
+
+        <div className="mt-auto border-t border-[#2b6948] p-5">
+          <p className="truncate text-sm font-semibold">{userName}</p>
+          <p className="mt-1 text-xs leading-5 text-[#b8e9c9]">{agency}</p>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
 export function FneAgentMobileHeader({
   firstName,
+  userName,
   agency,
 }: {
   firstName: string;
+  userName: string;
   agency: string;
 }) {
   const initials = firstName.slice(0, 1).toLocaleUpperCase("fr") || "F";
@@ -149,9 +200,15 @@ export function FneAgentMobileHeader({
   return (
     <header className="bg-gradient-to-br from-[#07542e] via-[#087a49] to-[#1ca558] px-5 pb-6 pt-5 text-white lg:hidden">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xl font-semibold tracking-tight">
-          SkillWokz <span className="rounded bg-[#42dc82] px-1.5 py-0.5 text-sm text-[#082c19]">FNE</span>
-        </p>
+        <div className="flex min-w-0 items-center gap-3">
+          <FneAgentMobileNavigation userName={userName} agency={agency} />
+          <p className="truncate text-xl font-semibold tracking-tight">
+            SkillWokz{" "}
+            <span className="rounded bg-[#42dc82] px-1.5 py-0.5 text-sm text-[#082c19]">
+              FNE
+            </span>
+          </p>
+        </div>
         <span
           aria-label={`Profil de ${firstName}`}
           className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-sm font-semibold text-[#12502f]"
