@@ -9,6 +9,7 @@ import {
   fnePhysicalDossierDocuments,
   type FnePhysicalDossierDocumentId,
 } from "@/lib/fne-physical-dossier";
+import { notify } from "@/lib/toast-notifications";
 
 type BeneficiaryAssignmentProfile = {
   situation: string | null;
@@ -47,8 +48,10 @@ export function FneAgentAssignedCases({
   queuedCount: number;
 }) {
   const router = useRouter();
-  const [pendingId, setPendingId] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const [pendingAction, setPendingAction] = useState<{
+    assignmentId: string;
+    decision: "approved" | "needs_documents";
+  } | null>(null);
 
   if (!enabled) {
     return (
@@ -73,9 +76,8 @@ export function FneAgentAssignedCases({
     decision: "approved" | "needs_documents",
     missingDocuments: FnePhysicalDossierDocumentId[],
     note: string,
-  ) {
-    setPendingId(assignmentId);
-    setError("");
+  ): Promise<boolean> {
+    setPendingAction({ assignmentId, decision });
 
     try {
       const response = await fetch(
@@ -86,17 +88,40 @@ export function FneAgentAssignedCases({
           body: JSON.stringify({ decision, missingDocuments, note }),
         },
       );
-      const result = (await response.json()) as { error?: string };
+      let result: { error?: string };
+      try {
+        result = (await response.json()) as { error?: string };
+      } catch {
+        notify(
+          "error",
+          "Le serveur n’a pas renvoyé de réponse exploitable. Vérifie l’état du dossier avant de réessayer.",
+        );
+        return false;
+      }
       if (!response.ok) {
-        setError(result.error ?? "Impossible de terminer cette revue.");
-        return;
+        notify(
+          "error",
+          result.error ?? "Impossible d’enregistrer cette action.",
+        );
+        return false;
       }
 
+      notify(
+        "success",
+        decision === "approved"
+          ? "Le dossier a été validé."
+          : "La demande de pièces a été transmise au bénéficiaire.",
+      );
       router.refresh();
+      return true;
     } catch {
-      setError("Une erreur réseau a empêché la mise à jour. Réessaie.");
+      notify(
+        "error",
+        "Une erreur réseau a empêché l’enregistrement. Réessaie.",
+      );
+      return false;
     } finally {
-      setPendingId(null);
+      setPendingAction(null);
     }
   }
 
@@ -138,15 +163,6 @@ export function FneAgentAssignedCases({
           </CardContent>
         </Card>
       </section>
-
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-md border border-[#f1c2be] bg-[#fff3f2] p-3 text-sm text-[#9b2720]"
-        >
-          {error}
-        </p>
-      ) : null}
 
       {cases.length ? (
         <ul className="space-y-3">
@@ -244,6 +260,12 @@ export function FneAgentAssignedCases({
                           FNE doit être confirmée.
                         </p>
                       )}
+                      {item.reviewNote ? (
+                        <p>
+                          <strong>Message transmis :</strong>{" "}
+                          {item.reviewNote}
+                        </p>
+                      ) : null}
                     </section>
                   ) : (
                     <>
@@ -252,7 +274,12 @@ export function FneAgentAssignedCases({
                           <p className="font-semibold">
                             Pièces complémentaires en attente
                           </p>
-                          {item.reviewNote ? <p>{item.reviewNote}</p> : null}
+                          {item.reviewNote ? (
+                            <p>
+                              <strong>Message transmis :</strong>{" "}
+                              {item.reviewNote}
+                            </p>
+                          ) : null}
                           <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
                             {item.missingDocuments.map((documentId) => {
                               const document =
@@ -272,10 +299,14 @@ export function FneAgentAssignedCases({
                       ) : null}
                       <ReviewControls
                         assignmentId={item.id}
-                        pending={pendingId !== null}
-                        submitting={pendingId === item.id}
+                        pending={pendingAction !== null}
+                        submittingDecision={
+                          pendingAction?.assignmentId === item.id
+                            ? pendingAction.decision
+                            : null
+                        }
                         onSubmit={(decision, missingDocuments, note) =>
-                          void submitReview(
+                          submitReview(
                             item.id,
                             decision,
                             missingDocuments,
@@ -305,17 +336,17 @@ export function FneAgentAssignedCases({
 function ReviewControls({
   assignmentId,
   pending,
-  submitting,
+  submittingDecision,
   onSubmit,
 }: {
   assignmentId: string;
   pending: boolean;
-  submitting: boolean;
+  submittingDecision: "approved" | "needs_documents" | null;
   onSubmit: (
     decision: "approved" | "needs_documents",
     missingDocuments: FnePhysicalDossierDocumentId[],
     note: string,
-  ) => void;
+  ) => Promise<boolean>;
 }) {
   const [missingDocuments, setMissingDocuments] = useState<
     FnePhysicalDossierDocumentId[]
@@ -328,6 +359,17 @@ function ReviewControls({
         ? current.filter((id) => id !== documentId)
         : [...current, documentId],
     );
+  }
+
+  async function submit(
+    decision: "approved" | "needs_documents",
+    documents: FnePhysicalDossierDocumentId[],
+  ) {
+    const succeeded = await onSubmit(decision, documents, note);
+    if (succeeded) {
+      setNote("");
+      setMissingDocuments([]);
+    }
   }
 
   return (
@@ -366,7 +408,7 @@ function ReviewControls({
         })}
       </fieldset>
       <label className="block space-y-1 text-sm font-medium text-[#3d4640]">
-        Précision pour le bénéficiaire (facultatif)
+        Message ou précision à joindre à l’action (facultatif)
         <textarea
           value={note}
           onChange={(event) => setNote(event.target.value)}
@@ -385,18 +427,24 @@ function ReviewControls({
         <button
           type="button"
           disabled={pending || missingDocuments.length > 0}
-          onClick={() => onSubmit("approved", [], note)}
+          onClick={() => void submit("approved", [])}
           className="min-h-11 rounded-md bg-[#087a49] px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {submitting ? "Enregistrement…" : "Valider le dossier"}
+          {submittingDecision === "approved"
+            ? "Enregistrement…"
+            : "Valider le dossier"}
         </button>
         <button
           type="button"
           disabled={pending || missingDocuments.length === 0}
-          onClick={() => onSubmit("needs_documents", missingDocuments, note)}
+          onClick={() =>
+            void submit("needs_documents", missingDocuments)
+          }
           className="min-h-11 rounded-md border border-[#b45a11] px-4 text-sm font-semibold text-[#8a4b05] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Demander les pièces sélectionnées
+          {submittingDecision === "needs_documents"
+            ? "Transmission…"
+            : "Demander les pièces sélectionnées"}
         </button>
       </div>
     </section>

@@ -975,10 +975,10 @@ export function BeneficiaryDiagnostic({
                 </Button>
               )}
               <Link
-                href={workspacePaths.beneficiaryAgentReview}
+                href={workspacePaths.beneficiaryFollowUp}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#087a49] px-4 py-2 text-sm font-semibold text-white hover:bg-[#06663d] sm:w-auto"
               >
-                Continuer vers la revue FNE
+                Continuer vers le suivi du dossier
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </div>
@@ -1020,10 +1020,10 @@ export function BeneficiaryDiagnostic({
                 </Button>
                 {!isVoiceActive ? (
                   <Link
-                    href={workspacePaths.beneficiaryAgentReview}
+                    href={workspacePaths.beneficiaryFollowUp}
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-[#b8d7c1] bg-white px-4 py-2 text-sm font-semibold text-[#17643a] hover:bg-[#f1f8f3]"
                   >
-                    Passer et continuer
+                    Passer et suivre mon dossier
                     <ArrowRight size={17} aria-hidden="true" />
                   </Link>
                 ) : (
@@ -1131,10 +1131,10 @@ export function BeneficiaryDiagnostic({
               )}
             </Button>
             <Link
-              href={workspacePaths.beneficiaryAgentReview}
+              href={workspacePaths.beneficiaryFollowUp}
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-[#b8d7c1] bg-white px-4 py-2 text-sm font-semibold text-[#17643a] hover:bg-[#f1f8f3]"
             >
-              Passer le diagnostic et continuer
+              Passer le diagnostic et suivre mon dossier
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </CardContent>

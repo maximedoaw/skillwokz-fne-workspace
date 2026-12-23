@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import {
+  FneAgentDesktopHeader,
   FneAgentDesktopNavigation,
   FneAgentMobileHeader,
 } from "@/components/espace/fne-agent-navigation";
@@ -67,9 +68,7 @@ export default async function FneAgentLayout({
           agency={agency}
         />
         <main className="mx-auto min-h-[calc(100vh-8rem)] max-w-[1600px] space-y-5 px-4 py-5 pb-8 sm:px-6 sm:py-7 lg:px-8 lg:pb-10">
-          <p className="hidden text-sm text-[#626b64] lg:block">
-            Bonjour {firstName} · {agency}
-          </p>
+          <FneAgentDesktopHeader firstName={firstName} agency={agency} />
           <div
             role="status"
             className="rounded-md border border-[#f1d49e] bg-[#fff9ed] px-4 py-3 text-sm leading-5 text-[#77400f]"

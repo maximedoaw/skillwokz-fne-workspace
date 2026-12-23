@@ -34,24 +34,143 @@ export const fneRegions = [
 ] as const;
 
 export const fneAgencyDirectory = [
-  { region: "Adamaoua", city: "Ngaoundéré", name: "Agence de Ngaoundéré" },
-  { region: "Centre", city: "Yaoundé", name: "Agence Centrale" },
-  { region: "Centre", city: "Yaoundé", name: "Agence de Mvolyé" },
-  { region: "Centre", city: "Bafia", name: "Agence de Bafia" },
-  { region: "Est", city: "Bertoua", name: "Agence de Bertoua" },
-  { region: "Extrême-Nord", city: "Maroua", name: "Agence de Maroua" },
-  { region: "Littoral", city: "Douala", name: "Agence de Bonabéri" },
-  { region: "Littoral", city: "Douala", name: "Agence de Douala Bali" },
-  { region: "Littoral", city: "Douala", name: "Agence de Douala Bassa" },
-  { region: "Littoral", city: "Nkongsamba", name: "Agence de Nkongsamba" },
-  { region: "Nord", city: "Garoua", name: "Agence de Garoua" },
-  { region: "Nord-Ouest", city: "Bamenda", name: "Agence de Bamenda" },
-  { region: "Ouest", city: "Bafoussam", name: "Agence de Bafoussam" },
-  { region: "Sud", city: "Ebolowa", name: "Agence d’Ebolowa" },
-  { region: "Sud", city: "Kribi", name: "Agence de Kribi" },
-  { region: "Sud", city: "Sangmélima", name: "Agence de Sangmélima" },
-  { region: "Sud-Ouest", city: "Limbé", name: "Agence de Limbé" },
+  {
+    region: "Adamaoua",
+    city: "Ngaoundéré",
+    name: "Agence de Ngaoundéré",
+    address: "Camp fonctionnaire",
+    phone: "222 25 11 41",
+  },
+  {
+    region: "Centre",
+    city: "Yaoundé",
+    name: "Agence Centrale",
+    address: "Quartier Fouda (face Jouvence Hôtel)",
+    phone: "222 23 00 62 - 222 23 41 34",
+  },
+  {
+    region: "Centre",
+    city: "Yaoundé",
+    name: "Agence de Mvolyé",
+    address: "À côté de Shell Nsimeyong",
+    phone: "222 31 18 88",
+  },
+  {
+    region: "Centre",
+    city: "Bafia",
+    name: "Agence de Bafia",
+    address: "En face de la Préfecture",
+    phone: "222 28 51 79",
+  },
+  {
+    region: "Est",
+    city: "Bertoua",
+    name: "Agence de Bertoua",
+    address: "Quartier Mokolo",
+    phone: "222 24 23 34 - 242 72 66 35",
+  },
+  {
+    region: "Extrême-Nord",
+    city: "Maroua",
+    name: "Agence de Maroua",
+    address: "Rue ancien CIMENCAM",
+    phone: "679 31 00 03 - 696 54 51 16 - 662 72 45 45",
+  },
+  {
+    region: "Littoral",
+    city: "Douala",
+    name: "Agence de Bonabéri",
+    address: "Derrière la Sous-préfecture de Bonassama",
+    phone: "233 39 77 62",
+  },
+  {
+    region: "Littoral",
+    city: "Douala",
+    name: "Agence de Douala Bali",
+    address: "3, rue Douala Manga Bell (Sonel Koumassi)",
+    phone: "233 43 26 51 - 233 43 26 60",
+  },
+  {
+    region: "Littoral",
+    city: "Douala",
+    name: "Agence de Douala Bassa",
+    address: "Bellavie Ndokoti",
+    phone: "233 41 33 21",
+  },
+  {
+    region: "Littoral",
+    city: "Nkongsamba",
+    name: "Agence de Nkongsamba",
+    address: "À côté de la Préfecture",
+    phone: "6 77 67 01 38",
+  },
+  {
+    region: "Nord",
+    city: "Garoua",
+    name: "Agence de Garoua",
+    address: "Quartier du Plateau - Bâtiment Inspection du Travail",
+    phone: "222 27 12 47",
+  },
+  {
+    region: "Nord-Ouest",
+    city: "Bamenda",
+    name: "Agence de Bamenda",
+    address: "Quartier Old Town",
+    phone: "233 36 17 68",
+  },
+  {
+    region: "Ouest",
+    city: "Bafoussam",
+    name: "Agence de Bafoussam",
+    address: "Face TALOTEL",
+    phone: "695 38 10 08 - 233 44 37 63",
+  },
+  {
+    region: "Sud",
+    city: "Ebolowa",
+    name: "Agence d’Ebolowa",
+    address: "Province",
+    phone: "222 28 49 81",
+  },
+  {
+    region: "Sud",
+    city: "Kribi",
+    name: "Agence de Kribi",
+    address: "À côté de la Préfecture",
+    phone: "233 46 17 65",
+  },
+  {
+    region: "Sud",
+    city: "Sangmélima",
+    name: "Agence de Sangmélima",
+    address: "Derrière la Mairie et face au Commissariat central",
+    phone: "222 248 894",
+  },
+  {
+    region: "Sud-Ouest",
+    city: "Limbé",
+    name: "Agence de Limbé",
+    address: "GRA - BOTA",
+    phone: "233 33 29 59",
+  },
 ] as const;
+
+export type FneAgency = (typeof fneAgencyDirectory)[number];
+
+export function findFneAgency(
+  name: string | null | undefined,
+  region: string,
+  city: string,
+): FneAgency | null {
+  return (
+    fneAgencyDirectory.find(
+      (agency) =>
+        agency.name === name &&
+        agency.region === region &&
+        agency.city === city,
+    ) ?? null
+  );
+}
 
 export const fneAdvisorTypes = [
   "Conseiller emploi (orientation et placement)",

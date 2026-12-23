@@ -214,6 +214,11 @@ export const beneficiaryAgentReviewDecision = pgEnum(
   ["approved", "needs_documents"],
 );
 
+export type BeneficiaryAgentReviewEventAction =
+  | "approved"
+  | "needs_documents"
+  | "message";
+
 export const beneficiaryAgentAssignment = pgTable(
   "beneficiary_agent_assignment",
   {
@@ -256,6 +261,35 @@ export const beneficiaryAgentAssignment = pgTable(
     ),
     uniqueIndex("beneficiary_agent_assignment_matricule_unique").on(
       table.matricule,
+    ),
+  ],
+);
+
+export const beneficiaryAgentAssignmentReviewEvent = pgTable(
+  "beneficiary_agent_assignment_review_event",
+  {
+    id: text("id").primaryKey(),
+    assignmentId: text("assignment_id")
+      .notNull()
+      .references(() => beneficiaryAgentAssignment.id, { onDelete: "cascade" }),
+    agentUserId: text("agent_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    action: text("action")
+      .$type<BeneficiaryAgentReviewEventAction>()
+      .notNull(),
+    missingDocuments: jsonb("missing_documents")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    note: text("note"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("beneficiary_agent_assignment_review_event_history_index").on(
+      table.assignmentId,
+      table.createdAt,
+      table.id,
     ),
   ],
 );

@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import {
   getBeneficiaryAgentAssignment,
+  getBeneficiaryAgentAssignmentReviewHistory,
   getBeneficiaryQueuePosition,
   isFneAssignmentSimulationEnabled,
 } from "@/lib/beneficiary-agent-assignment";
@@ -23,12 +24,15 @@ export async function GET() {
   const enabled = isFneAssignmentSimulationEnabled();
   if (!enabled) {
     return Response.json(
-      { enabled, assignment: null, queuePosition: null },
+      { enabled, assignment: null, reviewHistory: [], queuePosition: null },
       { headers: noCacheHeaders },
     );
   }
 
   const assignment = await getBeneficiaryAgentAssignment(session.user.id);
+  const reviewHistory = assignment
+    ? await getBeneficiaryAgentAssignmentReviewHistory(assignment.id)
+    : [];
   return Response.json(
     {
       enabled,
@@ -41,11 +45,16 @@ export async function GET() {
             matricule: assignment.matricule,
             region: assignment.region,
             city: assignment.city,
+            agency: assignment.agency,
             queuedAt: assignment.queuedAt.toISOString(),
             assignedAt: assignment.assignedAt?.toISOString() ?? null,
             decidedAt: assignment.decidedAt?.toISOString() ?? null,
           }
         : null,
+      reviewHistory: reviewHistory.map((event) => ({
+        ...event,
+        createdAt: event.createdAt.toISOString(),
+      })),
       queuePosition: assignment
         ? await getBeneficiaryQueuePosition(assignment)
         : null,

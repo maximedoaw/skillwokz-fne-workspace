@@ -8,8 +8,12 @@ import {
   WorkspaceStepperCard,
 } from "@/components/espace/workspace-navigation";
 import { DeferredDocumentUploadProvider } from "@/components/espace/deferred-document-upload-provider";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { auth } from "@/lib/auth";
+import {
+  getBeneficiaryAgentAssignment,
+  isFneAssignmentSimulationEnabled,
+} from "@/lib/beneficiary-agent-assignment";
 import { db } from "@/lib/db";
 import { onboardingProfile } from "@/lib/db/schema";
 import { isOnboardingComplete } from "@/lib/onboarding";
@@ -56,13 +60,18 @@ async function AuthenticatedWorkspace({
     redirect("/onboarding");
   }
 
+  const proposalsUnlocked =
+    !isFneAssignmentSimulationEnabled() ||
+    (await getBeneficiaryAgentAssignment(session.user.id))
+      ?.reviewDecision === "approved";
+
   return (
     <DeferredDocumentUploadProvider>
       <>
         <WorkspaceHeader userName={session.user.name} />
         <div className="mx-auto grid max-w-7xl gap-5 px-4 py-5 sm:px-6 sm:py-7 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-7 lg:px-8">
           <aside className="min-w-0 space-y-4">
-            <WorkspaceStepperCard />
+            <WorkspaceStepperCard proposalsUnlocked={proposalsUnlocked} />
             <Card className="hidden border border-[#dce2dc] bg-white py-0 shadow-sm ring-0 lg:block">
               <CardContent className="flex items-center gap-3 p-4">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e3f3e8] text-sm font-semibold text-[#087a49]">

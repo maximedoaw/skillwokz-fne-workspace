@@ -215,3 +215,17 @@ Implémenter un moteur d'affectation déterministe, configurable et testable. Ne
 `Résidence → Agence compétente → File d'attente → Agent habilité le moins chargé → Traitement humain.`
 
 La configuration territoriale réelle des 17 agences devra être validée par la FNE avant activation de l'affectation automatique en production.
+
+## Parcours bénéficiaire dans le MVP de développement
+
+- Le dossier issu de l'onboarding est transmis au mécanisme d'affectation lorsqu'il arrive dans l'espace **Suivi**. L'entretien avec Suzanne est facultatif ; s'il est effectué, sa synthèse n'est partagée avec l'agent qu'après consentement explicite.
+- **Suivi** est l'unique étape consacrée à l'affectation et à la revue par un agent. L'ancienne adresse `/espace/chercheur-emploi/validation-agent` redirige vers cette étape.
+- L'agent peut valider le dossier ou signaler une ou plusieurs pièces manquantes, avec un message facultatif lié à cette action. Chaque décision ou signalement est conservé dans `beneficiary_agent_assignment_review_event`; l'historique et les pièces en vert sont visibles dans Suivi et actualisés périodiquement.
+- Les confirmations et nouvelles demandes sont présentées avec `react-toastify` et le son `public/effect/notification.mp3`. Le navigateur peut bloquer la lecture automatique du son ; le toast reste affiché.
+- L'affectation et ces interactions restent simulées en développement jusqu'à validation par la FNE des agences, des zones couvertes et des règles de matricule.
+
+## Indicateurs de délai du dashboard agent
+
+Dans la simulation, un dossier **en attente depuis trop longtemps** est un dossier encore dans la file d'attribution de la zone plus de **48 heures calendaires** après `queued_at`. Il apparaît en rouge dans le dashboard; les cinq plus anciens sont listés. Le dashboard affiche également les cinq validations les plus récentes de l'agent.
+
+Ce seuil de 48 heures est un repère provisoire d'interface, pas un engagement de délai ou un SLA officiel de la FNE. Il est centralisé dans `FNE_QUEUE_OVERDUE_AFTER_HOURS` et devra être confirmé ou remplacé par la FNE avant une mise en production.

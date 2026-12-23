@@ -1,17 +1,36 @@
 import "server-only";
 
-import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import {
   beneficiaryAgentAssignment,
+  beneficiaryAgentAssignmentReviewEvent,
   onboardingProfile,
 } from "@/lib/db/schema";
-import { FNE_ACTIVE_CASE_LIMIT } from "@/lib/fne-agent-assignment-constants";
+import {
+  FNE_ACTIVE_CASE_LIMIT,
+  FNE_QUEUE_OVERDUE_AFTER_MS,
+} from "@/lib/fne-agent-assignment-constants";
 import type { FnePhysicalDossierDocumentId } from "@/lib/fne-physical-dossier";
-import { fneAgencyDirectory, type OnboardingDraft } from "@/lib/onboarding";
+import {
+  findFneAgency,
+  fneAgencyDirectory,
+  type FneAgency,
+  type OnboardingDraft,
+} from "@/lib/onboarding";
 
-export type BeneficiaryAgentReviewDecision = "approved" | "needs_documents";
+export type BeneficiaryAgentReviewDecision =
+  | "approved"
+  | "needs_documents";
+
+export type BeneficiaryAgentReviewHistoryEntry = {
+  id: string;
+  action: "approved" | "needs_documents" | "message";
+  missingDocuments: string[];
+  note: string | null;
+  createdAt: Date;
+};
 
 export type BeneficiaryAgentAssignment = {
   id: string;
@@ -25,6 +44,7 @@ export type BeneficiaryAgentAssignment = {
   missingDocuments: string[];
   matricule: string | null;
   decidedAt: Date | null;
+  agency: FneAgency | null;
   status: "queued" | "assigned" | "completed";
   queuedAt: Date;
   createdAt: Date;
@@ -123,7 +143,46 @@ export async function getBeneficiaryAgentAssignment(candidateUserId: string) {
     .where(eq(beneficiaryAgentAssignment.candidateUserId, candidateUserId))
     .limit(1);
 
-  return assignment ?? null;
+  if (!assignment) return null;
+
+  const [agentProfile] = assignment.agentUserId
+    ? await db
+        .select({ data: onboardingProfile.data })
+        .from(onboardingProfile)
+        .where(eq(onboardingProfile.userId, assignment.agentUserId))
+        .limit(1)
+    : [];
+  const agency = findFneAgency(
+    agentProfile?.data.organizationName,
+    assignment.region,
+    assignment.city,
+  );
+
+  return { ...assignment, agency };
+}
+
+export async function getBeneficiaryAgentAssignmentReviewHistory(
+  assignmentId: string,
+) {
+  if (!isFneAssignmentSimulationEnabled()) return [];
+
+  return db
+    .select({
+      id: beneficiaryAgentAssignmentReviewEvent.id,
+      action: beneficiaryAgentAssignmentReviewEvent.action,
+      missingDocuments:
+        beneficiaryAgentAssignmentReviewEvent.missingDocuments,
+      note: beneficiaryAgentAssignmentReviewEvent.note,
+      createdAt: beneficiaryAgentAssignmentReviewEvent.createdAt,
+    })
+    .from(beneficiaryAgentAssignmentReviewEvent)
+    .where(
+      eq(beneficiaryAgentAssignmentReviewEvent.assignmentId, assignmentId),
+    )
+    .orderBy(
+      asc(beneficiaryAgentAssignmentReviewEvent.createdAt),
+      asc(beneficiaryAgentAssignmentReviewEvent.id),
+    );
 }
 
 export async function getBeneficiaryQueuePosition(
@@ -246,43 +305,74 @@ export async function reviewBeneficiaryAgentAssignment(
 ) {
   if (!isFneAssignmentSimulationEnabled()) return null;
 
-  const [completed] = await db
-    .update(beneficiaryAgentAssignment)
-    .set({
-      status: "completed",
-      completedAt: new Date(),
-      reviewDecision: decision,
-      reviewNote,
-      missingDocuments,
-      matricule: null,
-      decidedAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(beneficiaryAgentAssignment.id, assignmentId),
-        eq(beneficiaryAgentAssignment.agentUserId, agentUserId),
-        or(
-          eq(beneficiaryAgentAssignment.status, "assigned"),
-          and(
-            eq(beneficiaryAgentAssignment.status, "completed"),
-            eq(
-              beneficiaryAgentAssignment.reviewDecision,
-              "needs_documents",
-            ),
-          ),
-        ),
+  type ReviewedAssignment = {
+    id: string;
+    region: string;
+    city: string;
+    status: "completed";
+    reviewDecision: BeneficiaryAgentReviewDecision;
+    reviewNote: string | null;
+    missingDocuments: string[];
+    matricule: string | null;
+  };
+
+  const [completed] = await db.execute<ReviewedAssignment>(
+    sql`
+      WITH reviewed AS (
+        UPDATE ${beneficiaryAgentAssignment}
+        SET
+          status = 'completed',
+          completed_at = now(),
+          review_decision = ${decision},
+          review_note = ${reviewNote},
+          missing_documents = ${JSON.stringify(missingDocuments)}::jsonb,
+          matricule = null,
+          decided_at = now(),
+          updated_at = now()
+        WHERE ${beneficiaryAgentAssignment.id} = ${assignmentId}
+          AND ${beneficiaryAgentAssignment.agentUserId} = ${agentUserId}
+          AND (
+            ${beneficiaryAgentAssignment.status} = 'assigned'
+            OR (
+              ${beneficiaryAgentAssignment.status} = 'completed'
+              AND ${beneficiaryAgentAssignment.reviewDecision} = 'needs_documents'
+            )
+          )
+        RETURNING
+          ${beneficiaryAgentAssignment.id} AS id,
+          ${beneficiaryAgentAssignment.region} AS region,
+          ${beneficiaryAgentAssignment.city} AS city,
+          ${beneficiaryAgentAssignment.status} AS status,
+          ${beneficiaryAgentAssignment.reviewDecision} AS "reviewDecision",
+          ${beneficiaryAgentAssignment.reviewNote} AS "reviewNote",
+          ${beneficiaryAgentAssignment.missingDocuments} AS "missingDocuments",
+          ${beneficiaryAgentAssignment.matricule} AS matricule
       ),
-    )
-    .returning({
-      region: beneficiaryAgentAssignment.region,
-      city: beneficiaryAgentAssignment.city,
-      status: beneficiaryAgentAssignment.status,
-      reviewDecision: beneficiaryAgentAssignment.reviewDecision,
-      reviewNote: beneficiaryAgentAssignment.reviewNote,
-      missingDocuments: beneficiaryAgentAssignment.missingDocuments,
-      matricule: beneficiaryAgentAssignment.matricule,
-    });
+      logged AS (
+        INSERT INTO ${beneficiaryAgentAssignmentReviewEvent} (
+          id,
+          assignment_id,
+          agent_user_id,
+          action,
+          missing_documents,
+          note
+        )
+        SELECT
+          ${crypto.randomUUID()},
+          id,
+          ${agentUserId},
+          "reviewDecision"::text,
+          "missingDocuments",
+          "reviewNote"
+        FROM reviewed
+        RETURNING assignment_id
+      )
+      SELECT reviewed.*
+      FROM reviewed
+      INNER JOIN logged ON logged.assignment_id = reviewed.id
+    `,
+    "objects",
+  );
 
   if (!completed) {
     const [alreadyReviewed] = await db
@@ -309,7 +399,7 @@ export async function reviewBeneficiaryAgentAssignment(
       !alreadyReviewed ||
       JSON.stringify(alreadyReviewed.missingDocuments) !==
         JSON.stringify(missingDocuments) ||
-      alreadyReviewed.reviewNote !== reviewNote
+      (reviewNote !== null && alreadyReviewed.reviewNote !== reviewNote)
     ) {
       return null;
     }
@@ -321,9 +411,19 @@ export async function reviewBeneficiaryAgentAssignment(
   return completed;
 }
 
-export async function getAgentAssignmentOverview(agentUserId: string) {
+export async function getAgentAssignmentOverview(
+  agentUserId: string,
+  includeDashboardCollections = false,
+) {
   if (!isFneAssignmentSimulationEnabled()) {
-    return { assignments: [], activeCount: 0, queuedCount: 0 };
+    return {
+      assignments: [],
+      activeCount: 0,
+      queuedCount: 0,
+      overdueQueuedCount: 0,
+      overdueQueue: [],
+      recentlyValidated: [],
+    };
   }
 
   const [agentProfile] = await db
@@ -335,7 +435,14 @@ export async function getAgentAssignmentOverview(agentUserId: string) {
   const region = agentProfile?.data.region;
   const city = agentProfile?.data.city;
   if (!region || !city) {
-    return { assignments: [], activeCount: 0, queuedCount: 0 };
+    return {
+      assignments: [],
+      activeCount: 0,
+      queuedCount: 0,
+      overdueQueuedCount: 0,
+      overdueQueue: [],
+      recentlyValidated: [],
+    };
   }
 
   await promoteQueuedAssignments(region, city);
@@ -376,9 +483,83 @@ export async function getAgentAssignmentOverview(agentUserId: string) {
       asc(beneficiaryAgentAssignment.assignedAt),
       asc(beneficiaryAgentAssignment.queuedAt),
     );
-  const candidateIds = assignments.map(
-    (assignment) => assignment.candidateUserId,
-  );
+  const overdueBefore = new Date(Date.now() - FNE_QUEUE_OVERDUE_AFTER_MS);
+  const [queue] = await db
+    .select({
+      queuedCount: count(),
+      overdueQueuedCount:
+        sql<number>`count(*) filter (where ${beneficiaryAgentAssignment.queuedAt} < ${overdueBefore})`.mapWith(
+          Number,
+        ),
+    })
+    .from(beneficiaryAgentAssignment)
+    .where(
+      and(
+        eq(beneficiaryAgentAssignment.region, region),
+        eq(beneficiaryAgentAssignment.city, city),
+        eq(beneficiaryAgentAssignment.status, "queued"),
+      ),
+    );
+
+  const recentlyValidated = includeDashboardCollections
+    ? await db
+        .select({
+          id: beneficiaryAgentAssignment.id,
+          candidateUserId: beneficiaryAgentAssignment.candidateUserId,
+          city: beneficiaryAgentAssignment.city,
+          region: beneficiaryAgentAssignment.region,
+          decidedAt: beneficiaryAgentAssignment.decidedAt,
+          updatedAt: beneficiaryAgentAssignment.updatedAt,
+        })
+        .from(beneficiaryAgentAssignment)
+        .where(
+          and(
+            eq(beneficiaryAgentAssignment.agentUserId, agentUserId),
+            eq(beneficiaryAgentAssignment.status, "completed"),
+            eq(beneficiaryAgentAssignment.reviewDecision, "approved"),
+          ),
+        )
+        .orderBy(
+          desc(
+            sql`coalesce(${beneficiaryAgentAssignment.decidedAt}, ${beneficiaryAgentAssignment.updatedAt})`,
+          ),
+          desc(beneficiaryAgentAssignment.id),
+        )
+        .limit(5)
+    : [];
+  const overdueQueue = includeDashboardCollections
+    ? await db
+        .select({
+          id: beneficiaryAgentAssignment.id,
+          candidateUserId: beneficiaryAgentAssignment.candidateUserId,
+          city: beneficiaryAgentAssignment.city,
+          region: beneficiaryAgentAssignment.region,
+          queuedAt: beneficiaryAgentAssignment.queuedAt,
+        })
+        .from(beneficiaryAgentAssignment)
+        .where(
+          and(
+            eq(beneficiaryAgentAssignment.region, region),
+            eq(beneficiaryAgentAssignment.city, city),
+            eq(beneficiaryAgentAssignment.status, "queued"),
+            lt(beneficiaryAgentAssignment.queuedAt, overdueBefore),
+          ),
+        )
+        .orderBy(
+          asc(beneficiaryAgentAssignment.queuedAt),
+          asc(beneficiaryAgentAssignment.createdAt),
+          asc(beneficiaryAgentAssignment.id),
+        )
+        .limit(5)
+    : [];
+
+  const candidateIds = [
+    ...new Set([
+      ...assignments.map((assignment) => assignment.candidateUserId),
+      ...recentlyValidated.map((assignment) => assignment.candidateUserId),
+      ...overdueQueue.map((assignment) => assignment.candidateUserId),
+    ]),
+  ];
   const candidateProfiles = candidateIds.length
     ? await db
         .select({
@@ -392,29 +573,16 @@ export async function getAgentAssignmentOverview(agentUserId: string) {
     candidateProfiles.map((profile) => [profile.userId, profile.data]),
   );
 
-  const [queue] = await db
-    .select({ queuedCount: count() })
-    .from(beneficiaryAgentAssignment)
-    .where(
-      and(
-        eq(beneficiaryAgentAssignment.region, region),
-        eq(beneficiaryAgentAssignment.city, city),
-        eq(beneficiaryAgentAssignment.status, "queued"),
-      ),
-    );
+  const getProfile = (candidateUserId: string) =>
+    profilesByUserId.get(candidateUserId);
 
   return {
     assignments: assignments.map((assignment) => {
-      const profile = profilesByUserId.get(assignment.candidateUserId);
+      const profile = getProfile(assignment.candidateUserId);
       return {
         ...assignment,
-        candidateName:
-          [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
-          "Chercheur·euse de test",
-        targetRole:
-          profile?.targetRole === "Autre"
-            ? profile.customTargetRole || "Métier à préciser"
-            : profile?.targetRole || "Métier à préciser",
+        candidateName: getCandidateName(profile),
+        targetRole: getCandidateTargetRole(profile),
         beneficiaryProfile: {
           situation: profile?.situation ?? null,
           goal:
@@ -422,10 +590,7 @@ export async function getAgentAssignmentOverview(agentUserId: string) {
               ? profile.customGoal ?? null
               : profile?.goal ?? null,
           diploma: profile?.diploma ?? null,
-          targetRole:
-            profile?.targetRole === "Autre"
-              ? profile.customTargetRole || "Métier à préciser"
-              : profile?.targetRole || "Métier à préciser",
+          targetRole: getCandidateTargetRole(profile),
           skills: profile?.skills ?? [],
           focusAreas: profile?.focusAreas ?? [],
         } satisfies BeneficiaryAssignmentProfile,
@@ -433,5 +598,34 @@ export async function getAgentAssignmentOverview(agentUserId: string) {
     }),
     activeCount: assignments.filter((assignment) => assignment.status === "assigned").length,
     queuedCount: queue?.queuedCount ?? 0,
+    overdueQueuedCount: queue?.overdueQueuedCount ?? 0,
+    overdueQueue: overdueQueue.map((assignment) => ({
+      ...assignment,
+      candidateName: getCandidateName(getProfile(assignment.candidateUserId)),
+      targetRole: getCandidateTargetRole(
+        getProfile(assignment.candidateUserId),
+      ),
+    })),
+    recentlyValidated: recentlyValidated.map((assignment) => ({
+      ...assignment,
+      candidateName: getCandidateName(getProfile(assignment.candidateUserId)),
+      targetRole: getCandidateTargetRole(
+        getProfile(assignment.candidateUserId),
+      ),
+      decidedAt: assignment.decidedAt ?? assignment.updatedAt,
+    })),
   };
+}
+
+function getCandidateName(profile: OnboardingDraft | undefined) {
+  return (
+    [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
+    "Chercheur·euse de test"
+  );
+}
+
+function getCandidateTargetRole(profile: OnboardingDraft | undefined) {
+  return profile?.targetRole === "Autre"
+    ? profile.customTargetRole || "Métier à préciser"
+    : profile?.targetRole || "Métier à préciser";
 }

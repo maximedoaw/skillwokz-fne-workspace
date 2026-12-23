@@ -27,7 +27,8 @@ const reviewSchema = z
         ),
       )
       .max(fnePhysicalDossierDocuments.length)
-      .refine((documents) => new Set(documents).size === documents.length),
+      .refine((documents) => new Set(documents).size === documents.length)
+      .default([]),
     note: z.string().trim().max(1000).optional(),
   })
   .refine(
@@ -95,13 +96,24 @@ export async function POST(
     );
   }
 
-  const reviewed = await reviewBeneficiaryAgentAssignment(
-    parsedId.data,
-    session.user.id,
-    parsedReview.data.decision,
-    parsedReview.data.missingDocuments,
-    parsedReview.data.note || null,
-  );
+  let reviewed: Awaited<
+    ReturnType<typeof reviewBeneficiaryAgentAssignment>
+  >;
+  try {
+    reviewed = await reviewBeneficiaryAgentAssignment(
+      parsedId.data,
+      session.user.id,
+      parsedReview.data.decision,
+      parsedReview.data.missingDocuments,
+      parsedReview.data.note || null,
+    );
+  } catch (error) {
+    console.error("Failed to save FNE assignment review.", error);
+    return Response.json(
+      { error: "Une erreur serveur a empêché l’enregistrement de l’action." },
+      { status: 500 },
+    );
+  }
   if (!reviewed) {
     return Response.json(
       { error: "Ce dossier n’est plus attribué à votre compte." },

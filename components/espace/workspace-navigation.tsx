@@ -29,22 +29,16 @@ const journeySteps = [
     href: workspacePaths.beneficiaryDiagnostic,
   },
   {
-    id: "validation-agent",
-    title: "Validation par un agent FNE",
-    description: "Revue humaine du dossier",
-    href: workspacePaths.beneficiaryAgentReview,
+    id: "suivi",
+    title: "Suivi",
+    description: "Revue et progression du dossier",
+    href: workspacePaths.beneficiaryFollowUp,
   },
   {
     id: "propositions",
     title: "Propositions",
-    description: "Emploi et formation",
+    description: "Emploi et formation après validation",
     href: workspacePaths.beneficiaryProposals,
-  },
-  {
-    id: "suivi",
-    title: "Suivi",
-    description: "Progression et insertion",
-    href: workspacePaths.beneficiaryFollowUp,
   },
 ] as const;
 
@@ -217,7 +211,11 @@ function WorkspaceHeaderContent({ userName }: { userName: string }) {
   );
 }
 
-export function WorkspaceStepper() {
+export function WorkspaceStepper({
+  proposalsUnlocked,
+}: {
+  proposalsUnlocked: boolean;
+}) {
   const segment = useSelectedLayoutSegment();
   const currentSegment =
     segment === "offres" || segment === "formation"
@@ -282,7 +280,15 @@ export function WorkspaceStepper() {
 
           return (
             <li key={step.title} className="shrink-0 lg:shrink">
-              {step.id === "diagnostic" ? (
+              {step.id === "propositions" && !proposalsUnlocked ? (
+                <span
+                  aria-disabled="true"
+                  aria-label={`${index + 1}. ${step.title}, accessible après validation du dossier`}
+                  className={`${linkClassName} cursor-not-allowed opacity-55`}
+                >
+                  {linkContents}
+                </span>
+              ) : step.id === "diagnostic" ? (
                 <DiagnosticTransitionLink
                   href={step.href}
                   {...linkAccessibility}
@@ -307,15 +313,23 @@ export function WorkspaceStepper() {
   );
 }
 
-export function WorkspaceStepperCard() {
+export function WorkspaceStepperCard({
+  proposalsUnlocked,
+}: {
+  proposalsUnlocked: boolean;
+}) {
   return (
     <Suspense fallback={<WorkspaceStepperFallback />}>
-      <WorkspaceStepperCardContent />
+      <WorkspaceStepperCardContent proposalsUnlocked={proposalsUnlocked} />
     </Suspense>
   );
 }
 
-function WorkspaceStepperCardContent() {
+function WorkspaceStepperCardContent({
+  proposalsUnlocked,
+}: {
+  proposalsUnlocked: boolean;
+}) {
   const segment = useSelectedLayoutSegment();
   const isDiagnosticPage = segment === "diagnostic";
 
@@ -330,7 +344,7 @@ function WorkspaceStepperCardContent() {
           Mon parcours FNE
         </CardTitle>
       </CardHeader>
-      <WorkspaceStepper />
+      <WorkspaceStepper proposalsUnlocked={proposalsUnlocked} />
     </Card>
   );
 }

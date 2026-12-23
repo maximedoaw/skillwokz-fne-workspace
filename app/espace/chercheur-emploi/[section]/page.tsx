@@ -10,7 +10,6 @@ import {
   ClipboardCheck,
   GraduationCap,
   MessageCircle,
-  ShieldCheck,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -21,9 +20,12 @@ import { DiagnosticTransitionLink } from "@/components/espace/diagnostic-transit
 import { auth } from "@/lib/auth";
 import {
   ensureBeneficiaryAgentAssignment,
+  getBeneficiaryAgentAssignment,
+  getBeneficiaryAgentAssignmentReviewHistory,
   getBeneficiaryQueuePosition,
   isFneAssignmentSimulationEnabled,
   type BeneficiaryAgentAssignment,
+  type BeneficiaryAgentReviewHistoryEntry,
 } from "@/lib/beneficiary-agent-assignment";
 import { db } from "@/lib/db";
 import { onboardingProfile } from "@/lib/db/schema";
@@ -32,7 +34,7 @@ import { workspacePaths } from "@/lib/routes";
 
 const sections = {
   diagnostic: {
-    step: "ÉTAPE 2 SUR 5",
+    step: "ÉTAPE 2 SUR 4",
     title: "Préparer mon diagnostic avec Suzanne",
     description:
       "Le chat ou la visio avec Suzanne est facultatif, mais recommandé pour préparer ton orientation et limiter, selon ta situation, les entretiens en agence physique. Tu peux passer directement à l’étape suivante.",
@@ -44,18 +46,18 @@ const sections = {
       href: workspacePaths.beneficiaryIdentityVerification,
     },
     next: {
-      label: "Voir la validation par un agent FNE",
-      href: workspacePaths.beneficiaryAgentReview,
+      label: "Suivre mon dossier",
+      href: workspacePaths.beneficiaryFollowUp,
     },
   },
-  "validation-agent": {
-    step: "ÉTAPE 3 SUR 5",
-    title: "Validation par un agent FNE",
+  suivi: {
+    step: "ÉTAPE 3 SUR 4",
+    title: "Suivre mon parcours",
     description:
-      "Un conseiller FNE doit pouvoir examiner le dossier, la synthèse du diagnostic et les éventuelles alertes avant de confirmer l’orientation proposée.",
+      "Suis l’affectation et la validation de ton dossier par un agent FNE. Les propositions d’emploi et de formation seront accessibles après validation.",
     status:
-      "L’affectation des dossiers est simulée en développement avec des profils de test et selon la région, la ville et la capacité des agents.",
-    icon: ShieldCheck,
+      "Le statut de validation FNE et les pièces manquantes du dossier physique sont actualisés automatiquement.",
+    icon: ClipboardCheck,
     previous: {
       label: "Revoir le diagnostic",
       href: workspacePaths.beneficiaryDiagnostic,
@@ -66,33 +68,16 @@ const sections = {
     },
   },
   propositions: {
-    step: "ÉTAPE 4 SUR 5",
+    step: "ÉTAPE 4 SUR 4",
     title: "Explorer les pistes adaptées",
     description:
-      "Les offres et les formations peuvent être consultées depuis cet espace. Les recommandations personnalisées seront proposées quand le diagnostic et les catalogues seront connectés.",
+      "Après validation de ton dossier par un agent FNE, consulte les opportunités d’emploi et de formation disponibles.",
     status:
       "Les recommandations personnalisées ne sont pas encore activées. Tu peux consulter les espaces de découverte ci-dessous.",
     icon: ClipboardCheck,
     previous: {
-      label: "Retour à la validation FNE",
-      href: workspacePaths.beneficiaryAgentReview,
-    },
-    next: {
-      label: "Voir le suivi",
+      label: "Retour au suivi de mon dossier",
       href: workspacePaths.beneficiaryFollowUp,
-    },
-  },
-  suivi: {
-    step: "ÉTAPE 5 SUR 5",
-    title: "Suivre mon parcours",
-    description:
-      "Cette étape est destinée au suivi de tes démarches, de tes formations et de ta situation professionnelle avec les équipes qui t’accompagnent.",
-    status:
-      "Le statut de validation FNE et les pièces manquantes du dossier physique sont actualisés automatiquement.",
-    icon: ClipboardCheck,
-    previous: {
-      label: "Revoir les propositions",
-      href: workspacePaths.beneficiaryProposals,
     },
     next: {
       label: "Retour à mon dossier",
@@ -163,6 +148,22 @@ async function BeneficiarySectionContent({
   if (section === "verifications") {
     redirect(workspacePaths.beneficiaryIdentityVerification);
   }
+  if (section === "validation-agent") {
+    redirect(workspacePaths.beneficiaryFollowUp);
+  }
+  if (
+    ["propositions", "offres", "formation"].includes(section) &&
+    isFneAssignmentSimulationEnabled()
+  ) {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session) {
+      redirect("/connexion");
+    }
+    const assignment = await getBeneficiaryAgentAssignment(session.user.id);
+    if (assignment?.reviewDecision !== "approved") {
+      redirect(workspacePaths.beneficiaryFollowUp);
+    }
+  }
   if (section === "diagnostic") {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) {
@@ -179,9 +180,10 @@ async function BeneficiarySectionContent({
         enabled: boolean;
         assignment: BeneficiaryAgentAssignment | null;
         queuePosition: number | null;
+        reviewHistory: BeneficiaryAgentReviewHistoryEntry[];
       }
     | undefined;
-  if (section === "validation-agent" || section === "suivi") {
+  if (section === "suivi") {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) {
       redirect("/connexion");
@@ -211,12 +213,16 @@ async function BeneficiarySectionContent({
         queuePosition: assignment
           ? await getBeneficiaryQueuePosition(assignment)
           : null,
+        reviewHistory: assignment
+          ? await getBeneficiaryAgentAssignmentReviewHistory(assignment.id)
+          : [],
       };
     } else {
       agentAssignment = {
         enabled: isFneAssignmentSimulationEnabled(),
         assignment: null,
         queuePosition: null,
+        reviewHistory: [],
       };
     }
   }
@@ -271,19 +277,19 @@ async function BeneficiarySectionContent({
               État de cette étape
             </CardTitle>
             <p className="text-sm leading-5 text-[#657168]">
-              {section === "validation-agent" || section === "suivi"
+              {section === "suivi"
                 ? "Le statut du dossier est synchronisé avec le système d’affectation en développement."
                 : "Cette page présente le parcours prévu sans laisser croire qu’un service non connecté a déjà effectué une action."}
             </p>
           </div>
         </CardHeader>
         <CardContent className="p-4 pt-4 sm:p-6 sm:pt-4">
-          {agentAssignment &&
-          (section === "validation-agent" || section === "suivi") ? (
+          {agentAssignment && section === "suivi" ? (
             <BeneficiaryAssignmentStatusLive
               initialEnabled={agentAssignment.enabled}
               initialAssignment={agentAssignment.assignment}
               initialQueuePosition={agentAssignment.queuePosition}
+              initialReviewHistory={agentAssignment.reviewHistory}
             />
           ) : (
             <p
@@ -314,13 +320,24 @@ async function BeneficiarySectionContent({
             {content.previous.label}
           </Link>
         )}
-        <Link
-          href={content.next.href}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#087a49] px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[#06663d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d] sm:w-auto"
-        >
-          {content.next.label}
-          <ArrowRight size={17} aria-hidden="true" />
-        </Link>
+        {section === "suivi" &&
+        isFneAssignmentSimulationEnabled() &&
+        agentAssignment?.assignment?.reviewDecision !== "approved" ? (
+          <span
+            aria-disabled="true"
+            className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-md bg-[#aab5ad] px-5 py-3 text-center text-sm font-semibold text-white sm:w-auto"
+          >
+            Disponible après validation du dossier
+          </span>
+        ) : (
+          <Link
+            href={content.next.href}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#087a49] px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[#06663d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d] sm:w-auto"
+          >
+            {content.next.label}
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        )}
       </div>
     </main>
   );

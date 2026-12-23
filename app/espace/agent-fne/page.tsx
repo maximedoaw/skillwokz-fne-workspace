@@ -2,7 +2,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import type { FneAgentAssignedCase } from "@/components/espace/fne-agent-assigned-cases";
-import { FneAgentWorkspace } from "@/components/espace/fne-agent-workspace";
+import {
+  FneAgentWorkspace,
+  type FneAgentDashboardOverdueCase,
+  type FneAgentDashboardRecentValidation,
+} from "@/components/espace/fne-agent-workspace";
 import { auth } from "@/lib/auth";
 import {
   getAgentAssignmentOverview,
@@ -15,7 +19,7 @@ export default async function FneAgentDashboardPage() {
     redirect("/connexion");
   }
 
-  const overview = await getAgentAssignmentOverview(session.user.id);
+  const overview = await getAgentAssignmentOverview(session.user.id, true);
   const cases: FneAgentAssignedCase[] = overview.assignments.map(
     (assignment) => ({
       id: assignment.id,
@@ -35,12 +39,33 @@ export default async function FneAgentDashboardPage() {
       beneficiaryProfile: assignment.beneficiaryProfile,
     }),
   );
+  const recentlyValidated: FneAgentDashboardRecentValidation[] =
+    overview.recentlyValidated.map((assignment) => ({
+      id: assignment.id,
+      candidateName: assignment.candidateName,
+      targetRole: assignment.targetRole,
+      city: assignment.city,
+      region: assignment.region,
+      decidedAt: assignment.decidedAt.toISOString(),
+    }));
+  const overdueQueue: FneAgentDashboardOverdueCase[] =
+    overview.overdueQueue.map((assignment) => ({
+      id: assignment.id,
+      candidateName: assignment.candidateName,
+      targetRole: assignment.targetRole,
+      city: assignment.city,
+      region: assignment.region,
+      queuedAt: assignment.queuedAt.toISOString(),
+    }));
 
   return (
     <FneAgentWorkspace
       section="dashboard"
       dashboardData={{
         cases,
+        recentlyValidated,
+        overdueQueue,
+        overdueQueuedCount: overview.overdueQueuedCount,
         activeCount: overview.activeCount,
         queuedCount: overview.queuedCount,
         simulationEnabled: isFneAssignmentSimulationEnabled(),

@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
+  ArrowLeft,
   BriefcaseBusiness,
   ChartNoAxesColumnIncreasing,
   FolderOpen,
@@ -65,12 +67,17 @@ export function FneAgentDesktopNavigation({
     <aside className="sticky top-0 hidden h-screen min-h-[38rem] flex-col bg-[#063e24] px-4 py-6 text-white lg:flex">
       <Link
         href={workspacePaths.fneAgent}
-        className="rounded-sm px-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#42dc82]"
+        aria-label="SkillWokz FNE, tableau de bord"
+        className="flex items-center gap-3 rounded-sm px-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#42dc82]"
       >
-        <span className="block text-3xl font-semibold tracking-tight">
-          Skill<span className="text-[#42dc82]">Wokz</span>
-        </span>
-        <span className="mt-2 block text-sm text-[#a6e8be]">
+        <Image
+          src="/logo.png"
+          alt="SkillWokz"
+          width={50}
+          height={62}
+          className="h-[3.875rem] w-[3.125rem] object-contain"
+        />
+        <span className="text-sm leading-5 text-[#a6e8be]">
           Espace partenaire FNE
         </span>
       </Link>
@@ -140,8 +147,15 @@ export function FneAgentMobileNavigation({
           >
             <X size={19} aria-hidden="true" />
           </SheetClose>
-          <SheetTitle className="text-2xl font-semibold tracking-tight text-white">
-            Skill<span className="text-[#42dc82]">Wokz</span>
+          <SheetTitle className="flex items-center gap-3 text-base font-semibold tracking-tight text-white">
+            <Image
+              src="/logo.png"
+              alt=""
+              width={40}
+              height={50}
+              className="h-[3.125rem] w-10 object-contain"
+            />
+            SkillWokz
           </SheetTitle>
           <SheetDescription className="text-[#a6e8be]">
             Espace partenaire FNE
@@ -202,12 +216,13 @@ export function FneAgentMobileHeader({
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <FneAgentMobileNavigation userName={userName} agency={agency} />
-          <p className="truncate text-xl font-semibold tracking-tight">
-            SkillWokz{" "}
-            <span className="rounded bg-[#42dc82] px-1.5 py-0.5 text-sm text-[#082c19]">
-              FNE
-            </span>
-          </p>
+          <Image
+            src="/logo.png"
+            alt="SkillWokz"
+            width={38}
+            height={48}
+            className="h-12 w-[2.375rem] object-contain"
+          />
         </div>
         <span
           aria-label={`Profil de ${firstName}`}
@@ -219,6 +234,40 @@ export function FneAgentMobileHeader({
       <p className="mt-5 text-2xl font-semibold">Bonjour {firstName}</p>
       <p className="mt-1 text-sm text-[#d3f5df]">Espace agent FNE · {agency}</p>
     </header>
+  );
+}
+
+export function FneAgentDesktopHeader({
+  firstName,
+  agency,
+}: {
+  firstName: string;
+  agency: string;
+}) {
+  const pathname = usePathname();
+  const basePath = workspacePaths.fneAgent;
+  const backHref =
+    pathname.startsWith(`${basePath}/dossiers/`)
+      ? `${basePath}/dossiers`
+      : pathname.startsWith(`${basePath}/validation/`)
+        ? `${basePath}/validation`
+        : basePath;
+
+  return (
+    <div className="hidden min-h-8 items-center gap-4 lg:flex">
+      {pathname !== basePath ? (
+        <Link
+          href={backHref}
+          className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-md px-2 text-sm font-medium text-[#087a49] transition-colors hover:bg-[#eaf3ec] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d]"
+        >
+          <ArrowLeft size={17} aria-hidden="true" />
+          Retour
+        </Link>
+      ) : null}
+      <p className="text-sm text-[#626b64]">
+        Bonjour {firstName} · {agency}
+      </p>
+    </div>
   );
 }
 

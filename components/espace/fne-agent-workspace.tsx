@@ -1,6 +1,8 @@
 import {
+  CircleAlert,
   BriefcaseBusiness,
   ChartNoAxesColumnIncreasing,
+  CheckCircle2,
   FileCheck2,
   FileClock,
   FolderOpen,
@@ -12,7 +14,28 @@ import Link from "next/link";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { FneAgentAssignedCase } from "@/components/espace/fne-agent-assigned-cases";
-import { FNE_ACTIVE_CASE_LIMIT } from "@/lib/fne-agent-assignment-constants";
+import {
+  FNE_ACTIVE_CASE_LIMIT,
+  FNE_QUEUE_OVERDUE_AFTER_HOURS,
+} from "@/lib/fne-agent-assignment-constants";
+
+export type FneAgentDashboardRecentValidation = {
+  id: string;
+  candidateName: string;
+  targetRole: string;
+  city: string;
+  region: string;
+  decidedAt: string;
+};
+
+export type FneAgentDashboardOverdueCase = {
+  id: string;
+  candidateName: string;
+  targetRole: string;
+  city: string;
+  region: string;
+  queuedAt: string;
+};
 
 export type FneAgentSection =
   | "dashboard"
@@ -54,6 +77,9 @@ export function FneAgentWorkspace({
   section: FneAgentSection;
   dashboardData?: {
     cases: FneAgentAssignedCase[];
+    recentlyValidated: FneAgentDashboardRecentValidation[];
+    overdueQueue: FneAgentDashboardOverdueCase[];
+    overdueQueuedCount: number;
     activeCount: number;
     queuedCount: number;
     simulationEnabled: boolean;
@@ -75,6 +101,9 @@ export function FneAgentWorkspace({
       {section === "dashboard" ? (
         <DashboardContent
           cases={dashboardData?.cases ?? []}
+          recentlyValidated={dashboardData?.recentlyValidated ?? []}
+          overdueQueue={dashboardData?.overdueQueue ?? []}
+          overdueQueuedCount={dashboardData?.overdueQueuedCount ?? 0}
           activeCount={dashboardData?.activeCount ?? 0}
           queuedCount={dashboardData?.queuedCount ?? 0}
           simulationEnabled={dashboardData?.simulationEnabled ?? false}
@@ -90,11 +119,17 @@ export function FneAgentWorkspace({
 
 function DashboardContent({
   cases,
+  recentlyValidated,
+  overdueQueue,
+  overdueQueuedCount,
   activeCount,
   queuedCount,
   simulationEnabled,
 }: {
   cases: FneAgentAssignedCase[];
+  recentlyValidated: FneAgentDashboardRecentValidation[];
+  overdueQueue: FneAgentDashboardOverdueCase[];
+  overdueQueuedCount: number;
   activeCount: number;
   queuedCount: number;
   simulationEnabled: boolean;
@@ -168,6 +203,149 @@ function DashboardContent({
         queuedCount={queuedCount}
         simulationEnabled={simulationEnabled}
       />
+
+      <section
+        aria-label="Dossiers récemment validés et dossiers en retard"
+        className="grid gap-4 xl:grid-cols-2"
+      >
+        <Card className="gap-0 border border-[#b8dfc4] bg-white py-0 shadow-none">
+          <CardHeader className="gap-1 px-4 py-4 sm:px-5">
+            <div className="flex items-center gap-2">
+              <CheckCircle2
+                size={18}
+                className="text-[#16854d]"
+                aria-hidden="true"
+              />
+              <CardTitle className="text-base font-semibold text-[#173b25]">
+                Validés récemment
+              </CardTitle>
+            </div>
+            <p className="text-xs leading-5 text-[#68726b]">
+              Les cinq validations les plus récentes de votre portefeuille.
+            </p>
+          </CardHeader>
+          <CardContent className="px-4 pb-4 sm:px-5">
+            {simulationEnabled && recentlyValidated.length ? (
+              <ol className="divide-y divide-[#e5eee7]">
+                {recentlyValidated.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#26392d]">
+                        {item.candidateName}
+                      </p>
+                      <p className="text-xs text-[#5b665e]">
+                        {item.targetRole} · {item.city}, {item.region}
+                      </p>
+                    </div>
+                    <time
+                      dateTime={item.decidedAt}
+                      className="shrink-0 text-xs font-medium text-[#17643a]"
+                    >
+                      {formatDashboardDate(item.decidedAt)}
+                    </time>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="rounded-md bg-[#f4faf5] p-3 text-sm text-[#5b665e]">
+                {simulationEnabled
+                  ? "Aucun dossier validé pour le moment."
+                  : "Les validations seront affichées lorsque le suivi sera activé."}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card
+          className={`gap-0 border py-0 shadow-none ${
+            overdueQueuedCount
+              ? "border-[#e7aaa5] bg-[#fff5f4]"
+              : "border-[#d3d8df] bg-white"
+          }`}
+        >
+          <CardHeader className="gap-1 px-4 py-4 sm:px-5">
+            <div className="flex items-center gap-2">
+              <CircleAlert
+                size={18}
+                className={
+                  overdueQueuedCount ? "text-[#b42318]" : "text-[#68726b]"
+                }
+                aria-hidden="true"
+              />
+              <CardTitle
+                className={`text-base font-semibold ${
+                  overdueQueuedCount ? "text-[#8f1d16]" : "text-[#26392d]"
+                }`}
+              >
+                En attente depuis trop longtemps
+              </CardTitle>
+              <span
+                className={`ml-auto rounded-full px-2.5 py-1 text-xs font-bold ${
+                  overdueQueuedCount
+                    ? "bg-[#b42318] text-white"
+                    : "bg-[#edf0ed] text-[#5b665e]"
+                }`}
+              >
+                {simulationEnabled ? overdueQueuedCount : "—"}
+              </span>
+            </div>
+            <p
+              className={`text-xs leading-5 ${
+                overdueQueuedCount ? "text-[#8f1d16]" : "text-[#68726b]"
+              }`}
+            >
+              Alerte rouge après {FNE_QUEUE_OVERDUE_AFTER_HOURS} h en file
+              d’attente d’attribution dans votre zone.
+            </p>
+          </CardHeader>
+          <CardContent className="px-4 pb-4 sm:px-5">
+            {simulationEnabled && overdueQueue.length ? (
+              <ol className="divide-y divide-[#f0d6d4]">
+                {overdueQueue.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#8f1d16]">
+                        {item.candidateName}
+                      </p>
+                      <p className="text-xs text-[#7d3833]">
+                        {item.targetRole} · {item.city}, {item.region}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-xs font-bold text-[#b42318]">
+                      En attente depuis{" "}
+                      {formatElapsedQueueTime(item.queuedAt)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p
+                className={`rounded-md p-3 text-sm ${
+                  simulationEnabled
+                    ? "bg-[#f5f6f4] text-[#5b665e]"
+                    : "bg-white/70 text-[#68726b]"
+                }`}
+              >
+                {simulationEnabled
+                  ? `Aucun dossier n’a dépassé le seuil de ${FNE_QUEUE_OVERDUE_AFTER_HOURS} h.`
+                  : "Les files d’attente seront affichées lorsque le suivi sera activé."}
+              </p>
+            )}
+            {simulationEnabled && overdueQueuedCount > overdueQueue.length ? (
+              <p className="mt-3 text-xs font-medium text-[#8f1d16]">
+                Affichage des {overdueQueue.length} plus anciens dossiers en
+                retard.
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+      </section>
 
       <p className="flex items-start gap-2 text-xs leading-5 text-[#68726b]">
         <ChartNoAxesColumnIncreasing
@@ -306,6 +484,24 @@ function ValidationQueue({
       ) : null}
     </Card>
   );
+}
+
+function formatDashboardDate(date: string) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(date));
+}
+
+function formatElapsedQueueTime(queuedAt: string) {
+  const elapsedHours = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(queuedAt).getTime()) / (60 * 60 * 1000)),
+  );
+  const days = Math.floor(elapsedHours / 24);
+  const remainingHours = elapsedHours % 24;
+
+  return days ? `${days} j ${remainingHours} h` : `${elapsedHours} h`;
 }
 
 function formatAssignmentDate(assignedAt: string) {
