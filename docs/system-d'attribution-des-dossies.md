@@ -232,3 +232,9 @@ La configuration territoriale réelle des 17 agences devra être validée par la
 Dans la simulation, un dossier **en attente depuis trop longtemps** est un dossier encore dans la file d'attribution de la zone plus de **48 heures calendaires** après `queued_at`. Il apparaît en rouge dans le dashboard; les cinq plus anciens sont listés. Le dashboard affiche également les cinq validations les plus récentes de l'agent.
 
 Ce seuil de 48 heures est un repère provisoire d'interface, pas un engagement de délai ou un SLA officiel de la FNE. Il est centralisé dans `FNE_QUEUE_OVERDUE_AFTER_HOURS` et devra être confirmé ou remplacé par la FNE avant une mise en production.
+
+## Vivier national de talents (prototype)
+
+- La page **Vivier de talents** répertorie les profils dont le compte/e-mail est confirmé et dont le dossier a été approuvé par un conseiller FNE (`user.emailVerified = true`, `beneficiary_agent_assignment.status = completed`, `review_decision = approved`). Elle inclut les dossiers validés par tout conseiller, sans filtre d’affectation à l’agent courant. Ces deux conditions persistées s’appliquent également aux profils existants ; les nouvelles validations les rejoignent automatiquement. La recherche et la pagination sont servies côté serveur.
+- Cette fonctionnalité et son API sont réservées à `NODE_ENV=development`. N’y consulter ni n’y saisir des données réelles ; l’accès national aux données personnelles ne doit pas être activé en production sans habilitation, règles de partage et validation FNE adaptées.
+- Le vivier affiche séparément la confirmation de l’e-mail, l’approbation du dossier FNE et le dépôt d’une pièce d’identité. Le prototype biométrique ne conserve pas de verdict final et n’est pas utilisé pour déterminer l’éligibilité au vivier.

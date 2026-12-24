@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -28,6 +29,7 @@ export type FneAgentAssignedCase = {
   region: string;
   assignmentStatus: "queued" | "assigned" | "completed";
   assignedAt: string;
+  decidedAt: string | null;
   reviewDecision: "approved" | "needs_documents" | null;
   reviewNote: string | null;
   missingDocuments: string[];
@@ -41,11 +43,13 @@ export function FneAgentAssignedCases({
   cases,
   activeCount,
   queuedCount,
+  view = "dossiers",
 }: {
   enabled: boolean;
   cases: FneAgentAssignedCase[];
   activeCount: number;
   queuedCount: number;
+  view?: "validation" | "dossiers";
 }) {
   const router = useRouter();
   const [pendingAction, setPendingAction] = useState<{
@@ -58,7 +62,7 @@ export function FneAgentAssignedCases({
       <div className="space-y-5">
         <header className="space-y-2">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Dossiers attribués
+            {view === "validation" ? "Valider les dossiers" : "Mes dossiers"}
           </h1>
         </header>
         <Card className="border border-[#d3d8df] bg-white shadow-none">
@@ -132,7 +136,7 @@ export function FneAgentAssignedCases({
           ATTRIBUTION EN DÉVELOPPEMENT
         </p>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Dossiers attribués
+          {view === "validation" ? "Valider les dossiers" : "Mes dossiers"}
         </h1>
         <p className="max-w-3xl text-sm leading-6 text-[#5b625e]">
           Simulation locale avec des comptes et des profils de test. L’affectation
@@ -141,6 +145,10 @@ export function FneAgentAssignedCases({
           sont attribués dans l’ordre d’arrivée.
         </p>
       </header>
+
+      {view === "validation" ? (
+        <ValidatedCasesSummary cases={cases} />
+      ) : null}
 
       <section
         aria-label="Capacité de traitement"
@@ -331,6 +339,75 @@ export function FneAgentAssignedCases({
         </Card>
       )}
     </div>
+  );
+}
+
+function ValidatedCasesSummary({
+  cases,
+}: {
+  cases: FneAgentAssignedCase[];
+}) {
+  const validatedCases = cases.filter(
+    (item) => item.reviewDecision === "approved",
+  );
+
+  return (
+    <Card className="gap-0 border border-[#b8dfc4] bg-white py-0 shadow-none">
+      <CardHeader className="gap-1 px-4 py-4 sm:px-6">
+        <CardTitle className="text-lg font-semibold text-[#173b25]">
+          Dossiers validés par vous ({validatedCases.length})
+        </CardTitle>
+        <p className="text-sm text-[#626b64]">
+          Retrouvez les dossiers que vous avez validés et leur matricule.
+        </p>
+      </CardHeader>
+      <CardContent className="px-4 pb-5 sm:px-6">
+        {validatedCases.length ? (
+          <ul className="divide-y divide-[#e5eee7]">
+            {validatedCases.map((item) => (
+              <li
+                id={`validated-${item.id}`}
+                key={item.id}
+                className="flex flex-wrap items-start justify-between gap-2 py-3 first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[#26392d]">
+                    {item.candidateName}
+                  </p>
+                  <p className="text-xs text-[#5b665e]">
+                    {item.targetRole} · {item.city}, {item.region}
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-[#17643a]">
+                    Matricule : {item.matricule ?? "Non attribué"}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                  <time
+                    dateTime={item.decidedAt ?? item.assignedAt}
+                    className="text-xs text-[#5b665e]"
+                  >
+                    Validé le{" "}
+                    {new Intl.DateTimeFormat("fr-FR", {
+                      dateStyle: "medium",
+                    }).format(new Date(item.decidedAt ?? item.assignedAt))}
+                  </time>
+                  <Link
+                    href={`/espace/agent-fne/dossiers#${item.id}`}
+                    className="text-xs font-semibold text-[#087a49] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    Ouvrir le dossier
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-md bg-[#f4faf5] p-3 text-sm text-[#5b665e]">
+            Aucun dossier n’a encore été validé.
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

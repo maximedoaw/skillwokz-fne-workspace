@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BriefcaseBusiness,
@@ -10,12 +10,14 @@ import {
   FolderOpen,
   House,
   ListChecks,
+  LogOut,
   Menu,
+  Settings,
+  Users,
   X,
 } from "lucide-react";
 import { useState } from "react";
 
-import { AccountAvatarMenu } from "@/components/espace/account-avatar-menu";
 import {
   Sheet,
   SheetClose,
@@ -25,6 +27,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { authClient } from "@/lib/auth-client";
 import { workspacePaths } from "@/lib/routes";
 
 const navigationItems = [
@@ -44,6 +47,11 @@ const navigationItems = [
     Icon: FolderOpen,
   },
   {
+    label: "Vivier de talents",
+    href: `${workspacePaths.fneAgent}/vivier-talents`,
+    Icon: Users,
+  },
+  {
     label: "Offres et formations",
     href: `${workspacePaths.fneAgent}/offres`,
     Icon: BriefcaseBusiness,
@@ -57,11 +65,9 @@ const navigationItems = [
 
 export function FneAgentDesktopNavigation({
   userName,
-  email,
   agency,
 }: {
   userName: string;
-  email: string;
   agency: string;
 }) {
   const pathname = usePathname();
@@ -112,14 +118,13 @@ export function FneAgentDesktopNavigation({
       </nav>
 
       <div className="mt-auto space-y-3 rounded-md border border-[#2b6948] bg-[#0b4a2d] p-3">
-        <p className="truncate text-xs leading-5 text-[#b8e9c9]">{agency}</p>
-        <AccountAvatarMenu
-          userName={userName}
-          email={email}
-          role="fne_agent"
-          appearance="dark"
-          showName
-        />
+        <div>
+          <p className="truncate text-sm font-semibold">{userName}</p>
+          <p className="mt-1 truncate text-xs leading-5 text-[#b8e9c9]">
+            {agency}
+          </p>
+        </div>
+        <AgentSidebarActions />
       </div>
     </aside>
   );
@@ -127,11 +132,9 @@ export function FneAgentDesktopNavigation({
 
 export function FneAgentMobileNavigation({
   userName,
-  email,
   agency,
 }: {
   userName: string;
-  email: string;
   agency: string;
 }) {
   const pathname = usePathname();
@@ -205,13 +208,7 @@ export function FneAgentMobileNavigation({
         <div className="mt-auto space-y-3 border-t border-[#2b6948] p-5">
           <p className="truncate text-sm font-semibold">{userName}</p>
           <p className="mt-1 text-xs leading-5 text-[#b8e9c9]">{agency}</p>
-          <AccountAvatarMenu
-            userName={userName}
-            email={email}
-            role="fne_agent"
-            appearance="dark"
-            showName
-          />
+          <AgentSidebarActions onNavigate={() => setOpen(false)} />
         </div>
       </SheetContent>
     </Sheet>
@@ -219,43 +216,93 @@ export function FneAgentMobileNavigation({
 }
 
 export function FneAgentMobileHeader({
-  firstName,
   userName,
-  email,
   agency,
 }: {
-  firstName: string;
   userName: string;
-  email: string;
   agency: string;
 }) {
   return (
-    <header className="sticky top-0 z-40 bg-gradient-to-br from-[#07542e] via-[#087a49] to-[#1ca558] px-5 pb-4 pt-3 text-white shadow-md lg:hidden">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <FneAgentMobileNavigation
-            userName={userName}
-            email={email}
-            agency={agency}
-          />
-          <Image
-            src="/logo.png"
-            alt="SkillWokz"
-            width={38}
-            height={48}
-            className="h-12 w-[2.375rem] object-contain"
-          />
-        </div>
-        <AccountAvatarMenu
-          userName={userName}
-          email={email}
-          role="fne_agent"
-          appearance="dark"
+    <header className="sticky top-0 z-40 border-b border-[#2b6948] bg-[#087a49] px-4 py-2.5 text-white shadow-md lg:hidden">
+      <div className="flex min-h-11 items-center gap-3">
+        <FneAgentMobileNavigation userName={userName} agency={agency} />
+        <Image
+          src="/logo.png"
+          alt="SkillWokz"
+          width={34}
+          height={42}
+          className="h-10 w-[2.125rem] object-contain"
         />
       </div>
-      <p className="mt-3 text-xl font-semibold">Bonjour {firstName}</p>
-      <p className="mt-1 text-sm text-[#d3f5df]">Espace agent FNE · {agency}</p>
     </header>
+  );
+}
+
+function AgentSidebarActions({
+  onNavigate,
+}: {
+  onNavigate?: () => void;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [error, setError] = useState("");
+
+  async function signOut() {
+    if (isSigningOut) {
+      return;
+    }
+
+    setIsSigningOut(true);
+    setError("");
+    try {
+      const result = await authClient.signOut();
+      if (result.error) {
+        setError(result.error.message ?? "La déconnexion a échoué.");
+        return;
+      }
+
+      router.replace("/connexion");
+      router.refresh();
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "La déconnexion a échoué.",
+      );
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
+
+  return (
+    <div className="space-y-1 border-t border-[#2b6948] pt-3">
+      <Link
+        href={workspacePaths.fneAgentSettings}
+        onClick={onNavigate}
+        aria-current={
+          pathname === workspacePaths.fneAgentSettings ? "page" : undefined
+        }
+        className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-[#d1f1dc] transition-colors hover:bg-[#104e2f] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#42dc82]"
+      >
+        <Settings size={18} aria-hidden="true" />
+        Paramètres
+      </Link>
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        disabled={isSigningOut}
+        className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-[#d1f1dc] transition-colors hover:bg-[#104e2f] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#42dc82] disabled:cursor-wait disabled:opacity-60"
+      >
+        <LogOut size={18} aria-hidden="true" />
+        {isSigningOut ? "Déconnexion…" : "Se déconnecter"}
+      </button>
+      {error ? (
+        <p role="alert" className="px-3 pt-1 text-xs leading-5 text-[#ffd2cd]">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

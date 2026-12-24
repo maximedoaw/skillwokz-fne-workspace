@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { BriefcaseBusiness, ExternalLink, GraduationCap, Plus } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,7 +44,11 @@ const emptyForm = {
   applicationUrl: "",
 };
 
-export function FneAgentOpportunityCatalog() {
+export function FneAgentOpportunityCatalog({
+  preview = false,
+}: {
+  preview?: boolean;
+} = {}) {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [type, setType] = useState<OpportunityType>("employment");
   const [form, setForm] = useState(emptyForm);
@@ -51,6 +56,9 @@ export function FneAgentOpportunityCatalog() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const displayedOpportunities = preview
+    ? opportunities.slice(0, 3)
+    : opportunities;
 
   useEffect(() => {
     let active = true;
@@ -139,6 +147,7 @@ export function FneAgentOpportunityCatalog() {
 
   return (
     <div className="space-y-5">
+      {!preview ? (
       <Card className="gap-0 border border-[#d3d8df] bg-white py-0 shadow-none">
         <CardHeader className="border-b border-[#e5e7e5] px-4 py-4 sm:px-6">
           <CardTitle className="flex items-center gap-2 text-lg text-[#26392d]">
@@ -340,21 +349,34 @@ export function FneAgentOpportunityCatalog() {
           </form>
         </CardContent>
       </Card>
+      ) : null}
 
       <section aria-labelledby="fne-opportunities-title" className="space-y-3">
-        <h2
-          id="fne-opportunities-title"
-          className="text-lg font-semibold text-[#26392d]"
-        >
-          Mes offres et formations
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="fne-opportunities-title"
+            className="text-lg font-semibold text-[#26392d]"
+          >
+            {preview
+              ? "Mes offres et formations publiées"
+              : "Mes offres et formations"}
+          </h2>
+          {preview ? (
+            <Link
+              href="/espace/agent-fne/offres"
+              className="text-sm font-medium text-[#087a49] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              Gérer le catalogue
+            </Link>
+          ) : null}
+        </div>
         {isLoading ? (
           <p role="status" className="text-sm text-[#657168]">
             Chargement du catalogue…
           </p>
         ) : opportunities.length ? (
           <ul className="grid gap-3 lg:grid-cols-2">
-            {opportunities.map((opportunity) => (
+            {displayedOpportunities.map((opportunity) => (
               <li key={opportunity.id}>
                 <Card className="h-full gap-0 border border-[#d3d8df] bg-white py-0 shadow-none">
                   <CardHeader className="px-4 py-4 sm:px-5">
@@ -392,7 +414,11 @@ export function FneAgentOpportunityCatalog() {
                         }).format(new Date(`${opportunity.startDate}T00:00:00Z`))}
                       </p>
                     ) : null}
-                    <p className="whitespace-pre-wrap leading-6">
+                    <p
+                      className={`whitespace-pre-wrap leading-6 ${
+                        preview ? "line-clamp-3" : ""
+                      }`}
+                    >
                       {opportunity.description}
                     </p>
                     {opportunity.applicationUrl ? (
@@ -415,11 +441,21 @@ export function FneAgentOpportunityCatalog() {
           <Card className="border border-[#d3d8df] bg-white py-0 shadow-none">
             <CardContent className="p-5 text-sm leading-6 text-[#657168]">
               {error
-                ? "Le catalogue n’est pas disponible pour le moment."
+                ? error
                 : "Aucune offre ni formation n’a encore été ajoutée."}
             </CardContent>
           </Card>
         )}
+        {preview && opportunities.length > displayedOpportunities.length ? (
+          <p className="text-xs text-[#68726b]">
+            {opportunities.length - displayedOpportunities.length} autre
+            {opportunities.length - displayedOpportunities.length === 1
+              ? ""
+              : "s"}{" "}
+            opportunité{opportunities.length - displayedOpportunities.length === 1 ? "" : "s"}{" "}
+            dans le catalogue.
+          </p>
+        ) : null}
       </section>
     </div>
   );

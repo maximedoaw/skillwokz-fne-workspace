@@ -14,6 +14,8 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FneAgentOpportunityCatalog } from "@/components/espace/fne-agent-opportunity-catalog";
 import type { FneAgentAssignedCase } from "@/components/espace/fne-agent-assigned-cases";
+import { FneAgentDashboardCaseSearch } from "@/components/espace/fne-agent-dashboard-case-search";
+import { FneAgentTalentPool } from "@/components/espace/fne-agent-talent-pool";
 import {
   FNE_ACTIVE_CASE_LIMIT,
   FNE_QUEUE_OVERDUE_AFTER_HOURS,
@@ -41,6 +43,7 @@ export type FneAgentSection =
   | "dashboard"
   | "validation"
   | "dossiers"
+  | "talents"
   | "offres"
   | "impact";
 
@@ -59,6 +62,10 @@ const sectionContent: Record<
   dossiers: {
     title: "Mes dossiers",
     description: "Parcours, propositions et suivis associés aux bénéficiaires.",
+  },
+  talents: {
+    title: "Vivier de talents",
+    description: "Consultez les profils complets des chercheurs d’emploi inscrits.",
   },
   offres: {
     title: "Offres et formations",
@@ -111,6 +118,7 @@ export function FneAgentWorkspace({
       ) : null}
       {section === "validation" ? <ValidationContent /> : null}
       {section === "dossiers" ? <DossiersContent /> : null}
+      {section === "talents" ? <FneAgentTalentPool /> : null}
       {section === "offres" ? <OffersContent /> : null}
       {section === "impact" ? <ImpactContent /> : null}
     </div>
@@ -197,11 +205,9 @@ function DashboardContent({
         ))}
       </section>
 
-      <ValidationQueue
-        compact
+      <FneAgentDashboardCaseSearch
         cases={cases}
-        queuedCount={queuedCount}
-        simulationEnabled={simulationEnabled}
+        enabled={simulationEnabled}
       />
 
       <section
@@ -346,6 +352,8 @@ function DashboardContent({
           </CardContent>
         </Card>
       </section>
+
+      <FneAgentOpportunityCatalog preview />
 
       <p className="flex items-start gap-2 text-xs leading-5 text-[#68726b]">
         <ChartNoAxesColumnIncreasing

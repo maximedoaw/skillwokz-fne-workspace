@@ -31,6 +31,7 @@ export default async function FneAgentDashboardPage() {
       assignedAt:
         assignment.assignedAt?.toISOString() ??
         assignment.queuedAt.toISOString(),
+      decidedAt: assignment.decidedAt?.toISOString() ?? null,
       reviewDecision: assignment.reviewDecision,
       reviewNote: assignment.reviewNote,
       missingDocuments: assignment.missingDocuments,

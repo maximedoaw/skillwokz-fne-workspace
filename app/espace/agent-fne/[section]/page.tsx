@@ -18,11 +18,13 @@ import {
 
 type FneAgentSubsection =
   | Exclude<FneAgentSection, "dashboard">
+  | "vivier-talents"
   | "parametres";
 
 const sections = [
   "validation",
   "dossiers",
+  "vivier-talents",
   "offres",
   "impact",
   "parametres",
@@ -77,6 +79,7 @@ export default async function FneAgentSectionPage({
         assignedAt:
           assignment.assignedAt?.toISOString() ??
           assignment.queuedAt.toISOString(),
+        decidedAt: assignment.decidedAt?.toISOString() ?? null,
         reviewDecision: assignment.reviewDecision,
         reviewNote: assignment.reviewNote,
         missingDocuments: assignment.missingDocuments,
@@ -92,9 +95,14 @@ export default async function FneAgentSectionPage({
         cases={cases}
         activeCount={overview.activeCount}
         queuedCount={overview.queuedCount}
+        view={section}
       />
     );
   }
 
-  return <FneAgentWorkspace section={section} />;
+  return (
+    <FneAgentWorkspace
+      section={section === "vivier-talents" ? "talents" : section}
+    />
+  );
 }

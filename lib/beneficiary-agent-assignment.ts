@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, lt, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import {
@@ -471,16 +471,7 @@ export async function getAgentAssignmentOverview(
     .where(
       and(
         eq(beneficiaryAgentAssignment.agentUserId, agentUserId),
-        or(
-          eq(beneficiaryAgentAssignment.status, "assigned"),
-          and(
-            eq(beneficiaryAgentAssignment.status, "completed"),
-            eq(
-              beneficiaryAgentAssignment.reviewDecision,
-              "needs_documents",
-            ),
-          ),
-        ),
+        inArray(beneficiaryAgentAssignment.status, ["assigned", "completed"]),
       ),
     )
     .orderBy(
