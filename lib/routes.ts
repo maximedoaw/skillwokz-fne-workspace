@@ -6,5 +6,7 @@ export const workspacePaths = {
   beneficiaryFollowUp: "/espace/chercheur-emploi/suivi",
   beneficiaryOpportunities: "/espace/chercheur-emploi/offres",
   beneficiaryTraining: "/espace/chercheur-emploi/formation",
+  beneficiarySettings: "/espace/chercheur-emploi/parametres",
   fneAgent: "/espace/agent-fne",
+  fneAgentSettings: "/espace/agent-fne/parametres",
 } as const;

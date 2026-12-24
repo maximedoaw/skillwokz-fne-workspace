@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { AccountAvatarMenu } from "@/components/espace/account-avatar-menu";
 import {
   Sheet,
   SheetClose,
@@ -56,9 +57,11 @@ const navigationItems = [
 
 export function FneAgentDesktopNavigation({
   userName,
+  email,
   agency,
 }: {
   userName: string;
+  email: string;
   agency: string;
 }) {
   const pathname = usePathname();
@@ -108,9 +111,15 @@ export function FneAgentDesktopNavigation({
         })}
       </nav>
 
-      <div className="mt-auto rounded-md border border-[#2b6948] bg-[#0b4a2d] p-3">
-        <p className="truncate text-sm font-semibold">{userName}</p>
-        <p className="mt-1 text-xs leading-5 text-[#b8e9c9]">{agency}</p>
+      <div className="mt-auto space-y-3 rounded-md border border-[#2b6948] bg-[#0b4a2d] p-3">
+        <p className="truncate text-xs leading-5 text-[#b8e9c9]">{agency}</p>
+        <AccountAvatarMenu
+          userName={userName}
+          email={email}
+          role="fne_agent"
+          appearance="dark"
+          showName
+        />
       </div>
     </aside>
   );
@@ -118,9 +127,11 @@ export function FneAgentDesktopNavigation({
 
 export function FneAgentMobileNavigation({
   userName,
+  email,
   agency,
 }: {
   userName: string;
+  email: string;
   agency: string;
 }) {
   const pathname = usePathname();
@@ -191,9 +202,16 @@ export function FneAgentMobileNavigation({
           })}
         </nav>
 
-        <div className="mt-auto border-t border-[#2b6948] p-5">
+        <div className="mt-auto space-y-3 border-t border-[#2b6948] p-5">
           <p className="truncate text-sm font-semibold">{userName}</p>
           <p className="mt-1 text-xs leading-5 text-[#b8e9c9]">{agency}</p>
+          <AccountAvatarMenu
+            userName={userName}
+            email={email}
+            role="fne_agent"
+            appearance="dark"
+            showName
+          />
         </div>
       </SheetContent>
     </Sheet>
@@ -203,19 +221,23 @@ export function FneAgentMobileNavigation({
 export function FneAgentMobileHeader({
   firstName,
   userName,
+  email,
   agency,
 }: {
   firstName: string;
   userName: string;
+  email: string;
   agency: string;
 }) {
-  const initials = firstName.slice(0, 1).toLocaleUpperCase("fr") || "F";
-
   return (
-    <header className="bg-gradient-to-br from-[#07542e] via-[#087a49] to-[#1ca558] px-5 pb-6 pt-5 text-white lg:hidden">
+    <header className="sticky top-0 z-40 bg-gradient-to-br from-[#07542e] via-[#087a49] to-[#1ca558] px-5 pb-4 pt-3 text-white shadow-md lg:hidden">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <FneAgentMobileNavigation userName={userName} agency={agency} />
+          <FneAgentMobileNavigation
+            userName={userName}
+            email={email}
+            agency={agency}
+          />
           <Image
             src="/logo.png"
             alt="SkillWokz"
@@ -224,14 +246,14 @@ export function FneAgentMobileHeader({
             className="h-12 w-[2.375rem] object-contain"
           />
         </div>
-        <span
-          aria-label={`Profil de ${firstName}`}
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-sm font-semibold text-[#12502f]"
-        >
-          {initials}
-        </span>
+        <AccountAvatarMenu
+          userName={userName}
+          email={email}
+          role="fne_agent"
+          appearance="dark"
+        />
       </div>
-      <p className="mt-5 text-2xl font-semibold">Bonjour {firstName}</p>
+      <p className="mt-3 text-xl font-semibold">Bonjour {firstName}</p>
       <p className="mt-1 text-sm text-[#d3f5df]">Espace agent FNE · {agency}</p>
     </header>
   );

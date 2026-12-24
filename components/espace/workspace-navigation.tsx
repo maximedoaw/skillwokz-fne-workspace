@@ -4,13 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   usePathname,
-  useRouter,
   useSelectedLayoutSegment,
 } from "next/navigation";
-import { Check, LogOut, Menu, X } from "lucide-react";
+import { Check, Menu, X } from "lucide-react";
 import { Suspense, useState } from "react";
 
-import { authClient } from "@/lib/auth-client";
+import { AccountAvatarMenu } from "@/components/espace/account-avatar-menu";
 import { workspacePaths } from "@/lib/routes";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { DiagnosticTransitionLink } from "@/components/espace/diagnostic-transition-link";
@@ -48,45 +47,30 @@ const workspaceLinks = [
   { label: "Formations", href: workspacePaths.beneficiaryTraining },
 ] as const;
 
-export function WorkspaceHeader({ userName }: { userName: string }) {
+export function WorkspaceHeader({
+  userName,
+  email,
+}: {
+  userName: string;
+  email: string;
+}) {
   return (
     <Suspense fallback={<WorkspaceHeaderFallback />}>
-      <WorkspaceHeaderContent userName={userName} />
+      <WorkspaceHeaderContent userName={userName} email={email} />
     </Suspense>
   );
 }
 
-function WorkspaceHeaderContent({ userName }: { userName: string }) {
-  const router = useRouter();
+function WorkspaceHeaderContent({
+  userName,
+  email,
+}: {
+  userName: string;
+  email: string;
+}) {
   const pathname = usePathname();
   const isDiagnosticPage = pathname === workspacePaths.beneficiaryDiagnostic;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isSigningOut, setIsSigningOut] = useState(false);
-  const [error, setError] = useState("");
-
-  async function signOut() {
-    setIsSigningOut(true);
-    setError("");
-
-    try {
-      const result = await authClient.signOut();
-      if (result.error) {
-        setError(result.error.message ?? "La déconnexion a échoué.");
-        return;
-      }
-
-      router.replace("/connexion");
-      router.refresh();
-    } catch (caughtError) {
-      setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : "La déconnexion a échoué.",
-      );
-    } finally {
-      setIsSigningOut(false);
-    }
-  }
 
   return (
     <header
@@ -136,9 +120,12 @@ function WorkspaceHeaderContent({ userName }: { userName: string }) {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden max-w-36 truncate text-sm text-[#526258] lg:inline">
-            {userName}
-          </span>
+          <AccountAvatarMenu
+            userName={userName}
+            email={email}
+            role="beneficiary"
+            showName
+          />
           <button
             type="button"
             aria-label={isMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
@@ -152,20 +139,6 @@ function WorkspaceHeaderContent({ userName }: { userName: string }) {
             ) : (
               <Menu size={19} aria-hidden="true" />
             )}
-          </button>
-          <button
-            type="button"
-            aria-label={
-              isSigningOut ? "Déconnexion en cours" : "Se déconnecter"
-            }
-            onClick={() => void signOut()}
-            disabled={isSigningOut}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-[#d8e2da] px-3 text-sm font-medium text-[#31513d] transition-colors hover:bg-[#f0f7f2] disabled:cursor-wait disabled:opacity-60"
-          >
-            <LogOut size={16} aria-hidden="true" />
-            <span className="hidden sm:inline">
-              {isSigningOut ? "Déconnexion…" : "Quitter"}
-            </span>
           </button>
         </div>
       </div>
@@ -199,14 +172,6 @@ function WorkspaceHeaderContent({ userName }: { userName: string }) {
           })}
         </ul>
       </nav>
-      {error && (
-        <p
-          className="mx-auto max-w-7xl px-4 pb-2 text-xs text-[#a62920] sm:px-6 lg:px-8"
-          role="alert"
-        >
-          {error}
-        </p>
-      )}
     </header>
   );
 }

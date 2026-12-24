@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { AccountSettings } from "@/components/espace/account-settings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BeneficiaryDiagnostic } from "@/components/espace/beneficiary-diagnostic";
 import { BeneficiaryAssignmentStatusLive } from "@/components/espace/beneficiary-assignment-status-live";
@@ -163,6 +164,21 @@ async function BeneficiarySectionContent({
     if (assignment?.reviewDecision !== "approved") {
       redirect(workspacePaths.beneficiaryFollowUp);
     }
+  }
+  if (section === "parametres") {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session) {
+      redirect("/connexion");
+    }
+    const assignment = await getBeneficiaryAgentAssignment(session.user.id);
+    return (
+      <AccountSettings
+        role="beneficiary"
+        userName={session.user.name}
+        email={session.user.email}
+        matricule={assignment?.matricule ?? null}
+      />
+    );
   }
   if (section === "diagnostic") {
     const session = await auth.api.getSession({ headers: await headers() });

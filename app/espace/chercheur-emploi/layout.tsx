@@ -68,7 +68,10 @@ async function AuthenticatedWorkspace({
   return (
     <DeferredDocumentUploadProvider>
       <>
-        <WorkspaceHeader userName={session.user.name} />
+        <WorkspaceHeader
+          userName={session.user.name}
+          email={session.user.email}
+        />
         <div className="mx-auto grid max-w-7xl gap-5 px-4 py-5 sm:px-6 sm:py-7 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-7 lg:px-8">
           <aside className="min-w-0 space-y-4">
             <WorkspaceStepperCard proposalsUnlocked={proposalsUnlocked} />

@@ -253,11 +253,12 @@ export function FneAgentAssignedCases({
                     <section className="rounded-md bg-[#f5f4f1] p-4 text-sm leading-6">
                       <p className="font-semibold">Dossier validé</p>
                       {item.matricule ? (
-                        <p>Matricule FNE : {item.matricule}</p>
+                        <p>
+                          Matricule de simulation FNE : {item.matricule}
+                        </p>
                       ) : (
                         <p>
-                          Matricule non attribué : la nomenclature officielle
-                          FNE doit être confirmée.
+                          Aucun matricule n’est enregistré pour cette validation.
                         </p>
                       )}
                       {item.reviewNote ? (
@@ -419,9 +420,8 @@ function ReviewControls({
         />
       </label>
       <p className="rounded-md bg-[#fff9ed] p-3 text-xs leading-5 text-[#77400f]">
-        L’attribution automatique du matricule reste suspendue jusqu’à
-        confirmation de la nomenclature officielle FNE. Aucune référence
-        provisoire ne sera présentée comme un matricule FNE.
+        Après validation, un matricule de simulation unique préfixé FNE sera
+        attribué. Ce numéro provisoire n’est pas un matricule officiel.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <button

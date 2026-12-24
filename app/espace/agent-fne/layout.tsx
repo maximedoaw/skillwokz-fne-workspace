@@ -60,11 +60,16 @@ export default async function FneAgentLayout({
 
   return (
     <div className="min-h-screen bg-[#f5f4f1] text-[#111111] lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
-      <FneAgentDesktopNavigation userName={fullName} agency={agency} />
+      <FneAgentDesktopNavigation
+        userName={fullName}
+        email={session.user.email}
+        agency={agency}
+      />
       <div className="min-w-0">
         <FneAgentMobileHeader
           firstName={firstName}
           userName={fullName}
+          email={session.user.email}
           agency={agency}
         />
         <main className="mx-auto min-h-[calc(100vh-8rem)] max-w-[1600px] space-y-5 px-4 py-5 pb-8 sm:px-6 sm:py-7 lg:px-8 lg:pb-10">

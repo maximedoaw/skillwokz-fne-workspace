@@ -180,13 +180,19 @@ export function BeneficiaryAssignmentStatusLive({
               <strong>Dossier validé par un agent FNE.</strong>
             </p>
             {assignment.matricule ? (
-              <p className="mt-2">
-                Matricule FNE : <strong>{assignment.matricule}</strong>
-              </p>
+              <div className="mt-2">
+                <p>
+                  Matricule de simulation FNE :{" "}
+                  <strong>{assignment.matricule}</strong>
+                </p>
+                <p className="mt-1 text-xs">
+                  Ce numéro provisoire est unique dans l’environnement de
+                  développement et ne constitue pas un matricule officiel FNE.
+                </p>
+              </div>
             ) : (
               <p className="mt-2">
-                Le matricule n’a pas encore été attribué dans cette version :
-                la nomenclature officielle FNE doit être confirmée.
+                Aucun matricule n’est enregistré pour cette validation.
               </p>
             )}
           </div>

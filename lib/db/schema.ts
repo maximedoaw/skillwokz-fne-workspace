@@ -294,6 +294,43 @@ export const beneficiaryAgentAssignmentReviewEvent = pgTable(
   ],
 );
 
+export const fneAgentOpportunityType = pgEnum(
+  "fne_agent_opportunity_type",
+  ["employment", "training"],
+);
+
+export const fneAgentOpportunity = pgTable(
+  "fne_agent_opportunity",
+  {
+    id: text("id").primaryKey(),
+    agentUserId: text("agent_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    type: fneAgentOpportunityType("type").notNull(),
+    title: text("title").notNull(),
+    organizationName: text("organization_name").notNull(),
+    description: text("description").notNull(),
+    city: text("city").notNull(),
+    region: text("region").notNull(),
+    contractType: text("contract_type"),
+    duration: text("duration"),
+    startDate: text("start_date"),
+    applicationUrl: text("application_url"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("fne_agent_opportunity_agent_created_index").on(
+      table.agentUserId,
+      table.createdAt,
+    ),
+    index("fne_agent_opportunity_type_created_index").on(
+      table.type,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const authSchema = {
   user,
   session,

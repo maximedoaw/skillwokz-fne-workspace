@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
+import { AccountSettings } from "@/components/espace/account-settings";
 import {
   FneAgentAssignedCases,
   type FneAgentAssignedCase,
@@ -15,13 +16,16 @@ import {
   isFneAssignmentSimulationEnabled,
 } from "@/lib/beneficiary-agent-assignment";
 
-type FneAgentSubsection = Exclude<FneAgentSection, "dashboard">;
+type FneAgentSubsection =
+  | Exclude<FneAgentSection, "dashboard">
+  | "parametres";
 
 const sections = [
   "validation",
   "dossiers",
   "offres",
   "impact",
+  "parametres",
 ] as const satisfies readonly FneAgentSubsection[];
 
 function isFneAgentSubsection(
@@ -38,6 +42,21 @@ export default async function FneAgentSectionPage({
   const { section } = await params;
   if (!isFneAgentSubsection(section)) {
     notFound();
+  }
+
+  if (section === "parametres") {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session) {
+      redirect("/connexion");
+    }
+    return (
+      <AccountSettings
+        role="fne_agent"
+        userName={session.user.name}
+        email={session.user.email}
+        matricule={null}
+      />
+    );
   }
 
   if (section === "dossiers" || section === "validation") {

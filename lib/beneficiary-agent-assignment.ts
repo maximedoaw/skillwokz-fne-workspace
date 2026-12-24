@@ -326,7 +326,11 @@ export async function reviewBeneficiaryAgentAssignment(
           review_decision = ${decision},
           review_note = ${reviewNote},
           missing_documents = ${JSON.stringify(missingDocuments)}::jsonb,
-          matricule = null,
+          matricule = CASE
+            WHEN ${decision} = 'approved'
+              THEN 'FNE-DEV-' || upper(replace(${beneficiaryAgentAssignment.id}, '-', ''))
+            ELSE NULL
+          END,
           decided_at = now(),
           updated_at = now()
         WHERE ${beneficiaryAgentAssignment.id} = ${assignmentId}

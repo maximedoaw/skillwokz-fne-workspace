@@ -7,12 +7,12 @@ import {
   FileClock,
   FolderOpen,
   GraduationCap,
-  Search,
   Users,
 } from "lucide-react";
 import Link from "next/link";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FneAgentOpportunityCatalog } from "@/components/espace/fne-agent-opportunity-catalog";
 import type { FneAgentAssignedCase } from "@/components/espace/fne-agent-assigned-cases";
 import {
   FNE_ACTIVE_CASE_LIMIT,
@@ -575,50 +575,7 @@ function DossiersContent() {
 }
 
 function OffersContent() {
-  return (
-    <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-        <button
-          type="button"
-          disabled
-          className="min-h-11 rounded-md bg-[#111111] px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          + Ajouter une offre partenaire
-        </button>
-      </div>
-      <div className="flex flex-col gap-3 lg:flex-row">
-        <label className="relative min-w-0 flex-1">
-          <span className="sr-only">Rechercher un métier ou une formation</span>
-          <Search
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#69716b]"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            disabled
-            placeholder="Rechercher un métier, une formation…"
-            className="min-h-12 w-full rounded-md border border-[#d3d8df] bg-white pl-10 pr-3 text-sm text-[#3d4640] placeholder:text-[#737a75] disabled:cursor-not-allowed disabled:bg-[#f4f4f2]"
-          />
-        </label>
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          <FilterPill label="Tout" active />
-          <FilterPill label="Formations" />
-          <FilterPill label="Emplois" />
-          <FilterPill label="Stages" />
-          <FilterPill label="Reconversion" />
-        </div>
-      </div>
-      <Card className="border border-[#d3d8df] bg-white py-0 shadow-none">
-        <CardContent className="p-4 sm:p-6">
-          <EmptyState
-            title="Le catalogue n’est pas encore connecté"
-            description="Les offres d’emploi et de formation seront proposées ici lorsqu’un catalogue partenaire sera disponible."
-          />
-        </CardContent>
-      </Card>
-    </>
-  );
+  return <FneAgentOpportunityCatalog />;
 }
 
 function ImpactContent() {

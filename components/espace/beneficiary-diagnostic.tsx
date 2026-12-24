@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -33,12 +34,14 @@ const suggestedReplies = [
   "Je souhaite changer de métier.",
   "J’aimerais suivre une formation.",
 ];
+const diagnosticFinishedMessage = "J’ai terminé le diagnostic.";
 
 export function BeneficiaryDiagnostic({
   hasUploadedCv,
 }: {
   hasUploadedCv: boolean;
 }) {
+  const router = useRouter();
   const [mode, setMode] = useState<DiagnosticMode>("text");
   const [messages, setMessages] = useState<DiagnosticMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -52,6 +55,7 @@ export function BeneficiaryDiagnostic({
   const [isComplete, setIsComplete] = useState(false);
   const [shareSummaryConsent, setShareSummaryConsent] = useState(false);
   const [isSharingSummary, setIsSharingSummary] = useState(false);
+  const [isContinuing, setIsContinuing] = useState(false);
   const [summaryShareStatus, setSummaryShareStatus] = useState<
     "queued" | "assigned" | "completed" | null
   >(null);
@@ -104,7 +108,7 @@ export function BeneficiaryDiagnostic({
               session.messages.some(
                 (message) =>
                   message.role === "user" &&
-                  message.content === "J’ai terminé le diagnostic.",
+                  message.content === diagnosticFinishedMessage,
               ),
             );
           }
@@ -372,9 +376,9 @@ export function BeneficiaryDiagnostic({
     }
   }
 
-  async function shareDiagnosticSummary() {
+  async function shareDiagnosticSummary(): Promise<boolean> {
     if (!shareSummaryConsent || !isComplete || isSharingSummary) {
-      return;
+      return false;
     }
 
     setIsSharingSummary(true);
@@ -390,14 +394,35 @@ export function BeneficiaryDiagnostic({
       });
       setSummaryShareStatus(result.status);
       setSummaryQueuePosition(result.queuePosition);
+      return true;
     } catch (caughtError) {
       setSummaryShareError(
         caughtError instanceof Error
           ? caughtError.message
           : "La synthèse n’a pas pu être transmise.",
       );
+      return false;
     } finally {
       setIsSharingSummary(false);
+    }
+  }
+
+  async function continueToFollowUp() {
+    if (isContinuing || isSharingSummary) {
+      return;
+    }
+
+    setIsContinuing(true);
+    try {
+      if (shareSummaryConsent && summaryShareStatus === null) {
+        const shared = await shareDiagnosticSummary();
+        if (!shared) {
+          return;
+        }
+      }
+      router.push(workspacePaths.beneficiaryFollowUp);
+    } finally {
+      setIsContinuing(false);
     }
   }
 
@@ -419,7 +444,7 @@ export function BeneficiaryDiagnostic({
       );
       setMessages((current) => [
         ...current,
-        createLocalMessage("user", "J’ai terminé le diagnostic.", "text"),
+        createLocalMessage("user", diagnosticFinishedMessage, "text"),
         summary,
       ]);
       setIsComplete(true);
@@ -526,6 +551,81 @@ export function BeneficiaryDiagnostic({
     }
   }
 
+  async function analyzeSelectedConversation() {
+    if (
+      !selectedConversation ||
+      isLoading ||
+      isSending ||
+      isCompleting ||
+      isVoiceActive ||
+      isCommitting ||
+      isPreparingDocuments
+    ) {
+      return;
+    }
+
+    const contextMessages = getConversationContextForAnalysis(
+      selectedConversation.messages,
+    );
+    if (!contextMessages.some((message) => message.role === "user")) {
+      setHistoryError(
+        "Cette conversation ne contient aucun message utilisateur à analyser.",
+      );
+      return;
+    }
+
+    setHistoryError("");
+    setError("");
+    setIsLoading(true);
+    setIsCompleting(true);
+    try {
+      const session = await requestJson<DiagnosticSessionPayload>(
+        "/api/diagnostic/session",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contextMessages,
+            includeCv: includeCvContext,
+          }),
+        },
+      );
+      setMessages(session.messages);
+      setHasStarted(true);
+      setIsComplete(false);
+      setHasVoiceHistory(false);
+      setIsCvContextApplied(includeCvContext);
+      setCompanionState(getCompanionStateFromMessages(session.messages));
+      setDocumentError("");
+      setShareSummaryConsent(false);
+      setSummaryShareStatus(null);
+      setSummaryQueuePosition(null);
+      setSummaryShareError("");
+      setMode("text");
+
+      const summary = await requestJson<DiagnosticMessage>(
+        "/api/diagnostic/complete",
+        { method: "POST" },
+      );
+      setMessages((current) => [
+        ...current,
+        createLocalMessage("user", diagnosticFinishedMessage, "text"),
+        summary,
+      ]);
+      setIsComplete(true);
+      void refreshConversationHistory();
+    } catch (caughtError) {
+      setHistoryError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Cette conversation n’a pas pu être analysée.",
+      );
+    } finally {
+      setIsLoading(false);
+      setIsCompleting(false);
+    }
+  }
+
   const canComplete = messages.some((message) => message.role === "user");
 
   return (
@@ -622,10 +722,46 @@ export function BeneficiaryDiagnostic({
                   Chargement de la conversation…
                 </p>
               ) : selectedConversation ? (
-                <div className="max-h-80 space-y-3 overflow-y-auto">
-                  {selectedConversation.messages.map((message) => (
-                    <ChatBubble key={message.id} message={message} />
-                  ))}
+                <div className="space-y-3">
+                  <div className="max-h-80 space-y-3 overflow-y-auto">
+                    {selectedConversation.messages.map((message) => (
+                      <ChatBubble key={message.id} message={message} />
+                    ))}
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={() => void analyzeSelectedConversation()}
+                    disabled={
+                      isLoading ||
+                      isSending ||
+                      isCompleting ||
+                      isVoiceActive ||
+                      isCommitting ||
+                      isPreparingDocuments ||
+                      !selectedConversation.messages.some(
+                        (message) => message.role === "user",
+                      )
+                    }
+                    className="min-h-10 w-full bg-[#087a49] text-sm font-semibold text-white hover:bg-[#06663d] sm:w-auto"
+                  >
+                    {isCompleting ? (
+                      <>
+                        <LoaderCircle
+                          size={16}
+                          className="animate-spin"
+                          aria-hidden="true"
+                        />
+                        Analyse de l’échange…
+                      </>
+                    ) : (
+                      "Analyser cet échange"
+                    )}
+                  </Button>
+                  <p className="text-xs leading-5 text-[#657168]">
+                    La transcription servira à préparer une synthèse. Son
+                    partage avec un conseiller FNE demandera toujours ton
+                    accord.
+                  </p>
                 </div>
               ) : (
                 <p className="text-sm text-[#657168]">
@@ -936,7 +1072,11 @@ export function BeneficiaryDiagnostic({
                 <input
                   type="checkbox"
                   checked={shareSummaryConsent}
-                  disabled={summaryShareStatus !== null || isSharingSummary}
+                  disabled={
+                    summaryShareStatus !== null ||
+                    isSharingSummary ||
+                    isContinuing
+                  }
                   onChange={(event) =>
                     setShareSummaryConsent(event.currentTarget.checked)
                   }
@@ -945,8 +1085,10 @@ export function BeneficiaryDiagnostic({
                 <span>
                   J’autorise le partage de cette synthèse et des informations
                   de profil utiles (métier et localisation) avec un conseiller
-                  FNE de ma zone. La transcription complète et mon CV ne sont
-                  pas transmis à l’agent.
+                  FNE de ma zone. En cliquant ensuite sur « Continuer vers le
+                  suivi du dossier », cette synthèse sera transmise. La
+                  transcription complète et mon CV ne sont pas transmis à
+                  l’agent.
                 </span>
               </label>
               {summaryShareError ? (
@@ -962,25 +1104,31 @@ export function BeneficiaryDiagnostic({
                       ? "La synthèse a déjà été examinée par un conseiller."
                       : "Synthèse transmise et dossier attribué à un conseiller de ta zone."}
                 </p>
-              ) : (
-                <Button
-                  type="button"
-                  onClick={() => void shareDiagnosticSummary()}
-                  disabled={!shareSummaryConsent || isSharingSummary}
-                  className="min-h-11 w-full bg-[#087a49] px-4 text-sm font-semibold text-white hover:bg-[#06663d] sm:w-auto"
-                >
-                  {isSharingSummary
-                    ? "Transmission en cours…"
-                    : "Transmettre la synthèse à un conseiller FNE"}
-                </Button>
-              )}
-              <Link
-                href={workspacePaths.beneficiaryFollowUp}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#087a49] px-4 py-2 text-sm font-semibold text-white hover:bg-[#06663d] sm:w-auto"
+              ) : null}
+              <Button
+                type="button"
+                onClick={() => void continueToFollowUp()}
+                disabled={isContinuing || isSharingSummary}
+                className="min-h-11 w-full bg-[#087a49] px-4 text-sm font-semibold text-white hover:bg-[#06663d] sm:w-auto"
               >
-                Continuer vers le suivi du dossier
-                <ArrowRight size={17} aria-hidden="true" />
-              </Link>
+                {isContinuing ? (
+                  <>
+                    <LoaderCircle
+                      size={17}
+                      className="animate-spin"
+                      aria-hidden="true"
+                    />
+                    {shareSummaryConsent && summaryShareStatus === null
+                      ? "Transmission et ouverture du suivi…"
+                      : "Ouverture du suivi…"}
+                  </>
+                ) : (
+                  <>
+                    Continuer vers le suivi du dossier
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </>
+                )}
+              </Button>
             </div>
           ) : (
             <div className="flex flex-col gap-3 border-t border-[#e8ece8] pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1218,6 +1366,37 @@ interface DiagnosticStoredConversation {
   createdAt: string;
   updatedAt: string;
   messages: DiagnosticMessage[];
+}
+
+function getConversationContextForAnalysis(
+  messages: DiagnosticMessage[],
+): Array<{ role: "user" | "assistant"; content: string }> {
+  const finishedIndex = messages.findIndex(
+    (message) =>
+      message.role === "user" &&
+      message.content === diagnosticFinishedMessage,
+  );
+  const transcript =
+    finishedIndex >= 0 ? messages.slice(0, finishedIndex) : messages;
+  const boundedMessages: Array<{
+    role: "user" | "assistant";
+    content: string;
+  }> = [];
+  let totalCharacters = 0;
+
+  for (const message of transcript.slice(-100).reverse()) {
+    const content = message.content.trim().slice(0, 4000);
+    if (!content) {
+      continue;
+    }
+    if (totalCharacters + content.length > 60000) {
+      break;
+    }
+    boundedMessages.unshift({ role: message.role, content });
+    totalCharacters += content.length;
+  }
+
+  return boundedMessages;
 }
 
 async function requestJson<T>(url: string, init: RequestInit): Promise<T> {

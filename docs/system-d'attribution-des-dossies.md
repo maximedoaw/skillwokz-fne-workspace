@@ -218,9 +218,12 @@ La configuration territoriale réelle des 17 agences devra être validée par la
 
 ## Parcours bénéficiaire dans le MVP de développement
 
-- Le dossier issu de l'onboarding est transmis au mécanisme d'affectation lorsqu'il arrive dans l'espace **Suivi**. L'entretien avec Suzanne est facultatif ; s'il est effectué, sa synthèse n'est partagée avec l'agent qu'après consentement explicite.
+- Le dossier issu de l'onboarding est transmis au mécanisme d'affectation lorsqu'il arrive dans l'espace **Suivi**. L'entretien avec Suzanne est facultatif ; s'il est effectué, sa synthèse n'est partagée avec l'agent qu'après consentement explicite. Après ce consentement, le bouton **Continuer vers le suivi du dossier** transmet la synthèse avant la navigation ; sans consentement, seul le dossier d'onboarding suit le mécanisme d'affectation.
+- Une conversation chat ou visio sauvegardée peut être sélectionnée dans l'historique puis analysée. Le système reprend sa transcription pour générer une synthèse ; le partage de cette synthèse avec un agent nécessite toujours le consentement explicite du bénéficiaire.
 - **Suivi** est l'unique étape consacrée à l'affectation et à la revue par un agent. L'ancienne adresse `/espace/chercheur-emploi/validation-agent` redirige vers cette étape.
 - L'agent peut valider le dossier ou signaler une ou plusieurs pièces manquantes, avec un message facultatif lié à cette action. Chaque décision ou signalement est conservé dans `beneficiary_agent_assignment_review_event`; l'historique et les pièces en vert sont visibles dans Suivi et actualisés périodiquement.
+- Une validation attribue automatiquement un matricule unique commençant par `FNE-DEV-`, dérivé de l'identifiant unique du dossier. Ce format est une simulation de développement, pas une nomenclature officielle FNE ; il devra être remplacé après confirmation de la nomenclature avant la production.
+- La page **Paramètres** est disponible dans les espaces bénéficiaire et agent FNE. Elle permet de modifier le nom d’utilisateur, affiche l’adresse email en lecture seule et présente le matricule bénéficiaire en lecture seule lorsqu’il a été attribué.
 - Les confirmations et nouvelles demandes sont présentées avec `react-toastify` et le son `public/effect/notification.mp3`. Le navigateur peut bloquer la lecture automatique du son ; le toast reste affiché.
 - L'affectation et ces interactions restent simulées en développement jusqu'à validation par la FNE des agences, des zones couvertes et des règles de matricule.
 
