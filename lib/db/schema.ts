@@ -331,6 +331,34 @@ export const fneAgentOpportunity = pgTable(
   ],
 );
 
+export const fneAgentOpportunityApplication = pgTable(
+  "fne_agent_opportunity_application",
+  {
+    id: text("id").primaryKey(),
+    opportunityId: text("opportunity_id")
+      .notNull()
+      .references(() => fneAgentOpportunity.id, { onDelete: "cascade" }),
+    candidateUserId: text("candidate_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("fne_agent_opportunity_application_unique").on(
+      table.opportunityId,
+      table.candidateUserId,
+    ),
+    index("fne_agent_opportunity_application_opportunity_created_index").on(
+      table.opportunityId,
+      table.createdAt,
+    ),
+    index("fne_agent_opportunity_application_candidate_created_index").on(
+      table.candidateUserId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const authSchema = {
   user,
   session,

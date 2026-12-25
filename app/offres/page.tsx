@@ -1,8 +1,14 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowRight, BriefcaseBusiness, Building2, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { FeatureCard } from "@/components/landing/feature-card";
+import {
+  PublishedOpportunities,
+  PublishedOpportunitiesFallback,
+} from "@/components/opportunities/published-job-offers";
+import type { OfferSearchParams } from "@/components/opportunities/published-job-offers";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 
@@ -12,7 +18,11 @@ export const metadata = {
     "Découvrez comment la plateforme FNE rapproche les compétences des chercheurs d’emploi des besoins des recruteurs.",
 };
 
-export default function OffersPage() {
+export default function OffersPage({
+  searchParams,
+}: {
+  searchParams: OfferSearchParams;
+}) {
   return (
     <>
       <SiteHeader activePage="offres" />
@@ -48,6 +58,19 @@ export default function OffersPage() {
               </Button>
             </div>
           </div>
+        </section>
+
+        <section className="mx-auto max-w-[1320px] px-5 py-12 md:px-10 md:py-16">
+          <Suspense fallback={<PublishedOpportunitiesFallback />}>
+            <PublishedOpportunities
+              searchParams={searchParams}
+              pageParam="page"
+              pathname="/offres"
+              opportunityType="employment"
+              title="Toutes les offres d’emploi"
+              description="Les offres publiées par les agents FNE, classées de la plus récente à la plus ancienne."
+            />
+          </Suspense>
         </section>
 
         <section className="mx-auto max-w-[1320px] px-5 py-16 md:px-10 md:py-24">

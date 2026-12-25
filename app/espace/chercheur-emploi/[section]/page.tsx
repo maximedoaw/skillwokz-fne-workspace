@@ -14,6 +14,8 @@ import {
 import type { ReactNode } from "react";
 
 import { AccountSettings } from "@/components/espace/account-settings";
+import { PublishedOpportunities } from "@/components/opportunities/published-job-offers";
+import type { OfferSearchParams } from "@/components/opportunities/published-job-offers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BeneficiaryDiagnostic } from "@/components/espace/beneficiary-diagnostic";
 import { BeneficiaryAssignmentStatusLive } from "@/components/espace/beneficiary-assignment-status-live";
@@ -91,7 +93,7 @@ const sections = {
     description:
       "Consulte les opportunités d’emploi correspondant à ton projet professionnel et aux compétences de ton dossier.",
     status:
-      "Le catalogue d’offres n’est pas encore connecté à ton espace. Les offres disponibles ne sont donc pas affichées ici.",
+      "Retrouve les offres d’emploi publiées par les agents FNE et consulte les modalités de candidature.",
     icon: BriefcaseBusiness,
     previous: {
       label: "Retour à mon dossier",
@@ -123,8 +125,10 @@ const sections = {
 
 export default function BeneficiarySectionPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ section: string }>;
+  searchParams: OfferSearchParams;
 }) {
   return (
     <Suspense
@@ -135,15 +139,17 @@ export default function BeneficiarySectionPage({
         />
       }
     >
-      <BeneficiarySectionContent params={params} />
+      <BeneficiarySectionContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function BeneficiarySectionContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ section: string }>;
+  searchParams: OfferSearchParams;
 }) {
   const { section } = await params;
   if (section === "verifications") {
@@ -266,6 +272,24 @@ async function BeneficiarySectionContent({
         </p>
       </header>
 
+      {section === "offres" || section === "formation" ? (
+        <PublishedOpportunities
+          searchParams={searchParams}
+          pageParam="page"
+          pathname={
+            section === "offres"
+              ? workspacePaths.beneficiaryOpportunities
+              : workspacePaths.beneficiaryTraining
+          }
+          opportunityType={section === "offres" ? "employment" : "training"}
+          title={
+            section === "offres"
+              ? "Les offres d’emploi publiées"
+              : "Les formations publiées"
+          }
+        />
+      ) : null}
+
       {section === "propositions" ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <DiscoveryCard
@@ -283,40 +307,42 @@ async function BeneficiarySectionContent({
         </div>
       ) : null}
 
-      <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
-        <CardHeader className="flex flex-row items-start gap-3 px-4 pt-5 sm:px-6 sm:pt-6">
-          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#edfaf1] text-[#087a49]">
-            <Icon size={21} aria-hidden="true" />
-          </span>
-          <div className="space-y-1">
-            <CardTitle className="text-lg font-semibold text-[#22372a]">
-              État de cette étape
-            </CardTitle>
-            <p className="text-sm leading-5 text-[#657168]">
-              {section === "suivi"
-                ? "Le statut du dossier est synchronisé avec le système d’affectation en développement."
-                : "Cette page présente le parcours prévu sans laisser croire qu’un service non connecté a déjà effectué une action."}
-            </p>
-          </div>
-        </CardHeader>
-        <CardContent className="p-4 pt-4 sm:p-6 sm:pt-4">
-          {agentAssignment && section === "suivi" ? (
-            <BeneficiaryAssignmentStatusLive
-              initialEnabled={agentAssignment.enabled}
-              initialAssignment={agentAssignment.assignment}
-              initialQueuePosition={agentAssignment.queuePosition}
-              initialReviewHistory={agentAssignment.reviewHistory}
-            />
-          ) : (
-            <p
-              role="status"
-              className="rounded-md border border-[#e4e6df] bg-[#f7f7f3] p-4 text-sm leading-6 text-[#4f5c53]"
-            >
-              {content.status}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      {section !== "offres" && section !== "formation" ? (
+        <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
+          <CardHeader className="flex flex-row items-start gap-3 px-4 pt-5 sm:px-6 sm:pt-6">
+            <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#edfaf1] text-[#087a49]">
+              <Icon size={21} aria-hidden="true" />
+            </span>
+            <div className="space-y-1">
+              <CardTitle className="text-lg font-semibold text-[#22372a]">
+                État de cette étape
+              </CardTitle>
+              <p className="text-sm leading-5 text-[#657168]">
+                {section === "suivi"
+                  ? "Le statut du dossier est synchronisé avec le système d’affectation en développement."
+                  : "Cette page présente le parcours prévu sans laisser croire qu’un service non connecté a déjà effectué une action."}
+              </p>
+            </div>
+          </CardHeader>
+          <CardContent className="p-4 pt-4 sm:p-6 sm:pt-4">
+            {agentAssignment && section === "suivi" ? (
+              <BeneficiaryAssignmentStatusLive
+                initialEnabled={agentAssignment.enabled}
+                initialAssignment={agentAssignment.assignment}
+                initialQueuePosition={agentAssignment.queuePosition}
+                initialReviewHistory={agentAssignment.reviewHistory}
+              />
+            ) : (
+              <p
+                role="status"
+                className="rounded-md border border-[#e4e6df] bg-[#f7f7f3] p-4 text-sm leading-6 text-[#4f5c53]"
+              >
+                {content.status}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {content.previous.href === workspacePaths.beneficiaryDiagnostic ? (

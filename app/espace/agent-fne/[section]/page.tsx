@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { AccountSettings } from "@/components/espace/account-settings";
 import {
@@ -10,6 +11,7 @@ import {
   FneAgentWorkspace,
   type FneAgentSection,
 } from "@/components/espace/fne-agent-workspace";
+import { Card, CardContent } from "@/components/ui/card";
 import { auth } from "@/lib/auth";
 import {
   getAgentAssignmentOverview,
@@ -36,7 +38,19 @@ function isFneAgentSubsection(
   return sections.some((candidate) => candidate === section);
 }
 
-export default async function FneAgentSectionPage({
+export default function FneAgentSectionPage({
+  params,
+}: {
+  params: Promise<{ section: string }>;
+}) {
+  return (
+    <Suspense fallback={<FneAgentSectionLoading />}>
+      <FneAgentSectionContent params={params} />
+    </Suspense>
+  );
+}
+
+async function FneAgentSectionContent({
   params,
 }: {
   params: Promise<{ section: string }>;
@@ -104,5 +118,18 @@ export default async function FneAgentSectionPage({
     <FneAgentWorkspace
       section={section === "vivier-talents" ? "talents" : section}
     />
+  );
+}
+
+function FneAgentSectionLoading() {
+  return (
+    <Card className="border border-[#d3d8df] bg-white shadow-none">
+      <CardContent
+        role="status"
+        className="p-6 text-sm text-[#626b64]"
+      >
+        Chargement de l’espace agent…
+      </CardContent>
+    </Card>
   );
 }

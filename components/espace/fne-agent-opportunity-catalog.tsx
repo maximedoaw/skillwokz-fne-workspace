@@ -1,13 +1,40 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, ExternalLink, GraduationCap, Plus } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  ExternalLink,
+  GraduationCap,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 
+import { CameroonCityPicker } from "@/components/espace/cameroon-city-picker";
+import { FneAgentOpportunityApplications } from "@/components/espace/fne-agent-opportunity-applications";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
 type OpportunityType = "employment" | "training";
@@ -54,8 +81,15 @@ export function FneAgentOpportunityCatalog({
   const [form, setForm] = useState(emptyForm);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [editingOpportunityId, setEditingOpportunityId] = useState<string | null>(
+    null,
+  );
+  const [deleteTarget, setDeleteTarget] = useState<Opportunity | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
   const displayedOpportunities = preview
     ? opportunities.slice(0, 3)
     : opportunities;
@@ -103,15 +137,22 @@ export function FneAgentOpportunityCatalog({
     if (isSaving) {
       return;
     }
+    if (!form.city.trim()) {
+      setError("Choisis une ville dans la liste ou saisis-la manuellement.");
+      return;
+    }
 
     setIsSaving(true);
     setError("");
     setNotice("");
+    const isEditing = Boolean(editingOpportunityId);
     try {
       const result = await requestJson<{ opportunity: Opportunity }>(
-        "/api/fne-agent/opportunities",
+        editingOpportunityId
+          ? `/api/fne-agent/opportunities/${encodeURIComponent(editingOpportunityId)}`
+          : "/api/fne-agent/opportunities",
         {
-          method: "POST",
+          method: isEditing ? "PATCH" : "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...form,
@@ -123,17 +164,25 @@ export function FneAgentOpportunityCatalog({
           }),
         },
       );
-      setOpportunities((current) => [result.opportunity, ...current]);
+      setOpportunities((current) =>
+        editingOpportunityId
+          ? current.map((opportunity) =>
+              opportunity.id === editingOpportunityId
+                ? result.opportunity
+                : opportunity,
+            )
+          : [result.opportunity, ...current],
+      );
       setForm((current) => ({
         ...emptyForm,
         city: current.city,
         region: current.region,
       }));
-      setNotice(
-        type === "employment"
-          ? "L’offre d’emploi a été enregistrée."
-          : "La formation a été enregistrée.",
-      );
+      setEditingOpportunityId(null);
+      setIsDialogOpen(false);
+      setNotice(isEditing ? "L’opportunité a été mise à jour." : type === "employment"
+        ? "L’offre d’emploi a été publiée."
+        : "La formation a été publiée.");
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -145,59 +194,157 @@ export function FneAgentOpportunityCatalog({
     }
   }
 
+  function startEditing(opportunity: Opportunity) {
+    setEditingOpportunityId(opportunity.id);
+    setType(opportunity.type);
+    setForm({
+      title: opportunity.title,
+      organizationName: opportunity.organizationName,
+      description: opportunity.description,
+      city: opportunity.city,
+      region: opportunity.region,
+      contractType: opportunity.contractType ?? "",
+      duration: opportunity.duration ?? "",
+      startDate: opportunity.startDate ?? "",
+      applicationUrl: opportunity.applicationUrl ?? "",
+    });
+    setError("");
+    setNotice("");
+    setIsDialogOpen(true);
+  }
+
+  function cancelEditing() {
+    setEditingOpportunityId(null);
+    setIsDialogOpen(false);
+    setForm((current) => ({
+      ...emptyForm,
+      city: current.city,
+      region: current.region,
+    }));
+    setError("");
+    setNotice("");
+  }
+
+  function startCreating(opportunityType: OpportunityType) {
+    setEditingOpportunityId(null);
+    setType(opportunityType);
+    setForm((current) => ({
+      ...emptyForm,
+      city: current.city,
+      region: current.region,
+    }));
+    setError("");
+    setNotice("");
+    setIsDialogOpen(true);
+  }
+
+  async function deleteOpportunity() {
+    if (!deleteTarget || isDeleting) {
+      return;
+    }
+
+    setIsDeleting(true);
+    setDeleteError("");
+    try {
+      await requestJson<{ success: boolean }>(
+        `/api/fne-agent/opportunities/${encodeURIComponent(deleteTarget.id)}`,
+        { method: "DELETE" },
+      );
+      setOpportunities((current) =>
+        current.filter((opportunity) => opportunity.id !== deleteTarget.id),
+      );
+      if (editingOpportunityId === deleteTarget.id) {
+        cancelEditing();
+      }
+      setNotice("L’opportunité a été supprimée.");
+      setDeleteTarget(null);
+    } catch (caughtError) {
+      setDeleteError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "L’opportunité n’a pas pu être supprimée.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
+      {!preview && notice && !isDialogOpen ? (
+        <p
+          role="status"
+          className="rounded-md border border-[#a5d7b6] bg-[#eaf9ef] p-3 text-sm text-[#155e35]"
+        >
+          {notice}
+        </p>
+      ) : null}
       {!preview ? (
-      <Card className="gap-0 border border-[#d3d8df] bg-white py-0 shadow-none">
-        <CardHeader className="border-b border-[#e5e7e5] px-4 py-4 sm:px-6">
-          <CardTitle className="flex items-center gap-2 text-lg text-[#26392d]">
-            <Plus size={19} aria-hidden="true" />
-            Ajouter au catalogue
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-5 p-4 sm:p-6">
-          <div
-            role="group"
-            aria-label="Type d’opportunité à ajouter"
-            className="grid grid-cols-2 gap-2"
-          >
-            <button
-              type="button"
-              aria-pressed={type === "employment"}
-              onClick={() => {
-                setType("employment");
-                setError("");
-                setNotice("");
-              }}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold ${
-                type === "employment"
-                  ? "border-[#087a49] bg-[#eaf9ef] text-[#155e35]"
-                  : "border-[#d3d8df] bg-white text-[#526258]"
-              }`}
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-0 sm:max-w-2xl">
+            <DialogHeader className="border-b border-[#e5e7e5] px-4 py-4 pr-12 sm:px-6">
+              <DialogTitle className="flex items-center gap-2 text-lg text-[#26392d]">
+              <Plus size={19} aria-hidden="true" />
+              {editingOpportunityId
+                ? "Modifier l’opportunité"
+                : "Ajouter au catalogue"}
+              </DialogTitle>
+              <DialogDescription>
+                Publie une offre d’emploi ou une formation dans le catalogue
+                FNE.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-5 px-4 pb-4 sm:px-6 sm:pb-6">
+            <div
+              role="group"
+              aria-label="Type d’opportunité à ajouter"
+              className="grid grid-cols-2 gap-2"
             >
-              <BriefcaseBusiness size={17} aria-hidden="true" />
-              Offre d’emploi
-            </button>
-            <button
-              type="button"
-              aria-pressed={type === "training"}
-              onClick={() => {
-                setType("training");
-                setError("");
-                setNotice("");
-              }}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold ${
-                type === "training"
-                  ? "border-[#087a49] bg-[#eaf9ef] text-[#155e35]"
-                  : "border-[#d3d8df] bg-white text-[#526258]"
-              }`}
-            >
-              <GraduationCap size={18} aria-hidden="true" />
-              Formation
-            </button>
-          </div>
+              <Button
+                type="button"
+                aria-pressed={type === "employment"}
+                disabled={Boolean(editingOpportunityId)}
+                variant="outline"
+                onClick={() => {
+                  setType("employment");
+                  setError("");
+                  setNotice("");
+                }}
+                className={`flex min-h-11 h-auto w-full items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold ${
+                  type === "employment"
+                    ? "border-[#087a49] bg-[#eaf9ef] text-[#155e35]"
+                    : "border-[#d3d8df] bg-white text-[#526258]"
+                }`}
+              >
+                <BriefcaseBusiness size={17} aria-hidden="true" />
+                Offre d’emploi
+              </Button>
+              <Button
+                type="button"
+                aria-pressed={type === "training"}
+                disabled={Boolean(editingOpportunityId)}
+                variant="outline"
+                onClick={() => {
+                  setType("training");
+                  setError("");
+                  setNotice("");
+                }}
+                className={`flex min-h-11 h-auto w-full items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold ${
+                  type === "training"
+                    ? "border-[#087a49] bg-[#eaf9ef] text-[#155e35]"
+                    : "border-[#d3d8df] bg-white text-[#526258]"
+                }`}
+              >
+                <GraduationCap size={18} aria-hidden="true" />
+                Formation
+              </Button>
+            </div>
 
-          <form onSubmit={(event) => void submitOpportunity(event)} className="space-y-4">
+            <form
+              id="fne-opportunity-form"
+              onSubmit={(event) => void submitOpportunity(event)}
+              className="space-y-4"
+            >
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={type === "employment" ? "Intitulé du poste" : "Intitulé de la formation"}>
                 <Input
@@ -234,16 +381,33 @@ export function FneAgentOpportunityCatalog({
                   }
                 />
               </Field>
-              <Field label="Ville">
-                <Input
-                  required
-                  maxLength={100}
-                  value={form.city}
-                  onChange={(event) =>
-                    setForm({ ...form, city: event.currentTarget.value })
-                  }
-                />
-              </Field>
+              <div className="space-y-1.5">
+                <Field label="Ville">
+                  <CameroonCityPicker
+                    value={form.city}
+                    onSelect={(city, region) =>
+                      setForm((current) => ({
+                        ...current,
+                        city,
+                        region: region ?? "",
+                      }))
+                    }
+                  />
+                </Field>
+                <p className="text-xs leading-5 text-[#68726b]">
+                  Liste GeoNames des localités camerounaises. Si une ville
+                  manque, recherche son nom puis ajoute-la manuellement ; pour
+                  une ville ajoutée ainsi, renseigne aussi sa région.{" "}
+                  <a
+                    href="https://www.geonames.org/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    Source
+                  </a>
+                </p>
+              </div>
               <Field label="Région">
                 <Input
                   required
@@ -335,22 +499,51 @@ export function FneAgentOpportunityCatalog({
                 {notice}
               </p>
             ) : null}
-            <Button
-              type="submit"
-              disabled={isLoading || isSaving}
-              className="min-h-11 w-full bg-[#111111] px-4 text-sm font-semibold text-white hover:bg-[#2f3431] sm:w-auto"
-            >
-              {isSaving
-                ? "Enregistrement…"
-                : type === "employment"
-                  ? "Enregistrer l’offre"
-                  : "Enregistrer la formation"}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                  type="submit"
+                  disabled={isLoading || isSaving}
+                  className="min-h-11 w-full bg-[#111111] px-4 text-sm font-semibold text-white hover:bg-[#2f3431] sm:w-auto"
+                >
+                  {isSaving
+                    ? "Enregistrement…"
+                    : editingOpportunityId
+                      ? "Enregistrer les modifications"
+                      : type === "employment"
+                        ? "Enregistrer l’offre"
+                        : "Enregistrer la formation"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isSaving}
+                  onClick={cancelEditing}
+                  className="min-h-11"
+                >
+                  Annuler
+                </Button>
+              </div>
+            </form>
+            </div>
+          </DialogContent>
+        </Dialog>
       ) : null}
 
+      <Tabs defaultValue="publications" className="space-y-4">
+        {!preview ? (
+          <TabsList
+            aria-label="Gestion des opportunités"
+            className="h-auto w-full justify-start bg-[#edf1ed] p-1 sm:w-fit"
+          >
+            <TabsTrigger value="publications" className="min-h-10 flex-1 px-3 sm:flex-none">
+              Mes publications
+            </TabsTrigger>
+            <TabsTrigger value="applications" className="min-h-10 flex-1 px-3 sm:flex-none">
+              Candidatures et inscriptions
+            </TabsTrigger>
+          </TabsList>
+        ) : null}
+        <TabsContent value="publications" className="space-y-3">
       <section aria-labelledby="fne-opportunities-title" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
@@ -368,7 +561,17 @@ export function FneAgentOpportunityCatalog({
             >
               Gérer le catalogue
             </Link>
-          ) : null}
+          ) : (
+            <Button
+              type="button"
+              disabled={isLoading || isSaving}
+              onClick={() => startCreating("employment")}
+              className="min-h-10 bg-[#087a49] text-white hover:bg-[#06663d]"
+            >
+              <Plus size={17} aria-hidden="true" />
+              Publier une opportunité
+            </Button>
+          )}
         </div>
         {isLoading ? (
           <p role="status" className="text-sm text-[#657168]">
@@ -380,16 +583,47 @@ export function FneAgentOpportunityCatalog({
               <li key={opportunity.id}>
                 <Card className="h-full gap-0 border border-[#d3d8df] bg-white py-0 shadow-none">
                   <CardHeader className="px-4 py-4 sm:px-5">
-                    <p className="flex items-center gap-2 text-xs font-semibold text-[#087a49]">
-                      {opportunity.type === "employment" ? (
-                        <BriefcaseBusiness size={15} aria-hidden="true" />
-                      ) : (
-                        <GraduationCap size={16} aria-hidden="true" />
-                      )}
-                      {opportunity.type === "employment"
-                        ? "Offre d’emploi"
-                        : "Formation"}
-                    </p>
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="flex items-center gap-2 text-xs font-semibold text-[#087a49]">
+                        {opportunity.type === "employment" ? (
+                          <BriefcaseBusiness size={15} aria-hidden="true" />
+                        ) : (
+                          <GraduationCap size={16} aria-hidden="true" />
+                        )}
+                        {opportunity.type === "employment"
+                          ? "Offre d’emploi"
+                          : "Formation"}
+                      </p>
+                      {!preview ? (
+                        <div className="flex shrink-0 gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Modifier ${opportunity.title}`}
+                            disabled={isSaving || isDeleting}
+                            onClick={() => startEditing(opportunity)}
+                            className="text-[#526258] hover:bg-[#edf7f0] hover:text-[#087a49]"
+                          >
+                            <Pencil size={16} aria-hidden="true" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Supprimer ${opportunity.title}`}
+                            disabled={isSaving || isDeleting}
+                            onClick={() => {
+                              setDeleteError("");
+                              setDeleteTarget(opportunity);
+                            }}
+                            className="text-[#a42318] hover:bg-red-50 hover:text-[#8f1d16]"
+                          >
+                            <Trash2 size={16} aria-hidden="true" />
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
                     <CardTitle className="text-base text-[#26392d]">
                       {opportunity.title}
                     </CardTitle>
@@ -457,6 +691,54 @@ export function FneAgentOpportunityCatalog({
           </p>
         ) : null}
       </section>
+        </TabsContent>
+        {!preview ? (
+          <TabsContent value="applications">
+            <FneAgentOpportunityApplications />
+          </TabsContent>
+        ) : null}
+      </Tabs>
+      {!preview ? (
+        <AlertDialog
+          open={Boolean(deleteTarget)}
+          onOpenChange={(open) => {
+            if (!open && !isDeleting) {
+              setDeleteTarget(null);
+              setDeleteError("");
+            }
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Supprimer cette opportunité ?</AlertDialogTitle>
+              <AlertDialogDescription>
+                « {deleteTarget?.title} » sera définitivement supprimée du
+                catalogue.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {deleteError ? (
+              <p
+                role="alert"
+                className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+              >
+                {deleteError}
+              </p>
+            ) : null}
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isDeleting}>
+                Annuler
+              </AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                disabled={isDeleting}
+                onClick={() => void deleteOpportunity()}
+              >
+                {isDeleting ? "Suppression…" : "Supprimer"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,357 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a27e1979-5214-49f5-a4ba-f445c8216258",
+  "prevIds": [
+    "42ea0c62-90a2-4803-98e3-92029a5b75c7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "fne_agent_opportunity_application"
+      ],
+      "writes": [
+        "s|tbl|public.fne_agent_opportunity_application",
+        "n|tbl|public.fne_agent_opportunity_application",
+        "e|tbl|public.fne_agent_opportunity_application",
+        "n|rel|public.fne_agent_opportunity_application",
+        "n|type|public.fne_agent_opportunity_application",
+        "n|rel|public.fne_agent_opportunity_application_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "fne_agent_opportunity_application",
+        "fne_agent_opportunity_application_unique"
+      ],
+      "writes": [
+        "s|idx|public.fne_agent_opportunity_application_unique",
+        "n|idx|public.fne_agent_opportunity_application_unique",
+        "e|idx|public.fne_agent_opportunity_application_unique",
+        "n|rel|public.fne_agent_opportunity_application_unique"
+      ],
+      "reads": [
+        "n|tbl|public.fne_agent_opportunity_application",
+        "n|sch|public",
+        "n|col|public.fne_agent_opportunity_application.opportunity_id",
+        "n|col|public.fne_agent_opportunity_application.candidate_user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "fne_agent_opportunity_application",
+        "fne_agent_opportunity_application_opportunity_created_index"
+      ],
+      "writes": [
+        "s|idx|public.fne_agent_opportunity_application_opportunity_created_index",
+        "n|idx|public.fne_agent_opportunity_application_opportunity_created_index",
+        "e|idx|public.fne_agent_opportunity_application_opportunity_created_index",
+        "n|rel|public.fne_agent_opportunity_application_opportunity_created_index"
+      ],
+      "reads": [
+        "n|tbl|public.fne_agent_opportunity_application",
+        "n|sch|public",
+        "n|col|public.fne_agent_opportunity_application.opportunity_id",
+        "n|col|public.fne_agent_opportunity_application.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "fne_agent_opportunity_application",
+        "fne_agent_opportunity_application_candidate_created_index"
+      ],
+      "writes": [
+        "s|idx|public.fne_agent_opportunity_application_candidate_created_index",
+        "n|idx|public.fne_agent_opportunity_application_candidate_created_index",
+        "e|idx|public.fne_agent_opportunity_application_candidate_created_index",
+        "n|rel|public.fne_agent_opportunity_application_candidate_created_index"
+      ],
+      "reads": [
+        "n|tbl|public.fne_agent_opportunity_application",
+        "n|sch|public",
+        "n|col|public.fne_agent_opportunity_application.candidate_user_id",
+        "n|col|public.fne_agent_opportunity_application.created_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "fne_agent_opportunity_application"
+      ],
+      "writes": [
+        "s|fk|public.fne_agent_opportunity_application.fne_agent_opportunity_application_GirxlezeKAlU_fkey",
+        "n|fk|public.fne_agent_opportunity_application.fne_agent_opportunity_application_GirxlezeKAlU_fkey",
+        "e|fk|public.fne_agent_opportunity_application.fne_agent_opportunity_application_GirxlezeKAlU_fkey",
+        "n|con|public.fne_agent_opportunity_application.fne_agent_opportunity_application_GirxlezeKAlU_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.fne_agent_opportunity_application",
+        "n|sch|public",
+        "n|tbl|public.fne_agent_opportunity",
+        "n|sch|public",
+        "n|col|public.fne_agent_opportunity_application.opportunity_id",
+        "n|col|public.fne_agent_opportunity.id",
+        "e|uniqueness|public.fne_agent_opportunity.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "fne_agent_opportunity_application"
+      ],
+      "writes": [
+        "s|fk|public.fne_agent_opportunity_application.fne_agent_opportunity_application_XDIIWGLOsZJO_fkey",
+        "n|fk|public.fne_agent_opportunity_application.fne_agent_opportunity_application_XDIIWGLOsZJO_fkey",
+        "e|fk|public.fne_agent_opportunity_application.fne_agent_opportunity_application_XDIIWGLOsZJO_fkey",
+        "n|con|public.fne_agent_opportunity_application.fne_agent_opportunity_application_XDIIWGLOsZJO_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.fne_agent_opportunity_application",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.fne_agent_opportunity_application.candidate_user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "fne_agent_opportunity_application",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fne_agent_opportunity_application",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fne_agent_opportunity_application",
+        "name": "opportunity_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fne_agent_opportunity_application",
+        "name": "candidate_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fne_agent_opportunity_application",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fne_agent_opportunity_application",
+        "name": "fne_agent_opportunity_application_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "opportunity_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "candidate_user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fne_agent_opportunity_application",
+        "name": "fne_agent_opportunity_application_opportunity_created_index",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "opportunity_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fne_agent_opportunity_application",
+        "name": "fne_agent_opportunity_application_candidate_created_index",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "candidate_user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fne_agent_opportunity_application",
+        "name": "fne_agent_opportunity_application_GirxlezeKAlU_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "opportunity_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "fne_agent_opportunity",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fne_agent_opportunity_application",
+        "name": "fne_agent_opportunity_application_XDIIWGLOsZJO_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "candidate_user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fne_agent_opportunity_application",
+        "name": "fne_agent_opportunity_application_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

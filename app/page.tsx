@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -14,10 +15,19 @@ import {
 import { Button } from "@/components/ui/button";
 import { FeatureCard } from "@/components/landing/feature-card";
 import { FaqSection } from "@/components/landing/faq-section";
+import {
+  PublishedOpportunities,
+  PublishedOpportunitiesFallback,
+} from "@/components/opportunities/published-job-offers";
+import type { OfferSearchParams } from "@/components/opportunities/published-job-offers";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 
-export default function Home() {
+export default function Home({
+  searchParams,
+}: {
+  searchParams: OfferSearchParams;
+}) {
   return (
     <>
       <SiteHeader activePage="home" />
@@ -54,6 +64,19 @@ export default function Home() {
               </Button>
             </div>
           </div>
+        </section>
+
+        <section className="mx-auto max-w-[1320px] px-5 py-12 md:px-10 md:py-16">
+          <Suspense fallback={<PublishedOpportunitiesFallback />}>
+            <PublishedOpportunities
+              searchParams={searchParams}
+              pageParam="offersPage"
+              pathname="/"
+              opportunityType="employment"
+              title="Les offres d’emploi publiées"
+              description="Parcours les offres proposées par les agents FNE et découvre de nouvelles opportunités professionnelles."
+            />
+          </Suspense>
         </section>
 
         <section className="mx-auto max-w-[1320px] px-5 py-16 md:px-10 md:py-24">

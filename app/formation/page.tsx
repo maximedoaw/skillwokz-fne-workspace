@@ -1,8 +1,14 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowRight, ClipboardCheck, GraduationCap, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { FeatureCard } from "@/components/landing/feature-card";
+import {
+  PublishedOpportunities,
+  PublishedOpportunitiesFallback,
+} from "@/components/opportunities/published-job-offers";
+import type { OfferSearchParams } from "@/components/opportunities/published-job-offers";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 
@@ -12,7 +18,11 @@ export const metadata = {
     "Découvrez comment la plateforme FNE aide à orienter les chercheurs d’emploi vers des formations adaptées et à en suivre les résultats.",
 };
 
-export default function TrainingPage() {
+export default function TrainingPage({
+  searchParams,
+}: {
+  searchParams: OfferSearchParams;
+}) {
   return (
     <>
       <SiteHeader activePage="formation" />
@@ -48,6 +58,21 @@ export default function TrainingPage() {
               </Button>
             </div>
           </div>
+        </section>
+
+        <section className="mx-auto max-w-[1320px] px-5 py-12 md:px-10 md:py-16">
+          <Suspense
+            fallback={<PublishedOpportunitiesFallback type="training" />}
+          >
+            <PublishedOpportunities
+              searchParams={searchParams}
+              pageParam="page"
+              pathname="/formation"
+              opportunityType="training"
+              title="Les formations proposées"
+              description="Consulte les formations publiées par les agents FNE et inscris-toi directement depuis la plateforme."
+            />
+          </Suspense>
         </section>
 
         <section className="mx-auto max-w-[1320px] px-5 py-16 md:px-10 md:py-24">
