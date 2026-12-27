@@ -11,6 +11,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 type OpportunityType = "employment" | "training";
 
@@ -162,39 +170,99 @@ export function FneAgentOpportunityApplications() {
               {opportunity.region}
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
-            {candidates.map(({ id: applicationId, appliedAt, candidate }) => (
-              <article
-                key={applicationId}
-                className="min-w-0 rounded-md border border-[#e5e7e5] bg-[#fcfcfa] p-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <p className="font-semibold text-[#26392d]">
-                    {candidate.name}
-                  </p>
-                  <time
-                    dateTime={appliedAt}
-                    className="text-xs text-[#727c74]"
+          <CardContent className="p-0">
+            <div className="hidden overflow-hidden rounded-b-lg sm:block">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-[#f7f8f5] hover:bg-[#f7f8f5]">
+                    <TableHead className="pl-5">Candidat</TableHead>
+                    <TableHead>E-mail</TableHead>
+                    <TableHead>Métier recherché</TableHead>
+                    <TableHead>Ville</TableHead>
+                    <TableHead className="pr-5">Reçue le</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {candidates.map(
+                    ({ id: applicationId, appliedAt, candidate }) => (
+                      <TableRow key={applicationId}>
+                        <TableCell className="pl-5 font-medium text-[#26392d]">
+                          {candidate.name}
+                        </TableCell>
+                        <TableCell>
+                          <a
+                            href={`mailto:${candidate.email}`}
+                            className="inline-flex max-w-56 items-center gap-1.5 break-all text-[#087a49] underline underline-offset-2"
+                          >
+                            <Mail
+                              size={14}
+                              className="shrink-0"
+                              aria-hidden="true"
+                            />
+                            {candidate.email}
+                          </a>
+                        </TableCell>
+                        <TableCell className="whitespace-normal">
+                          {candidate.targetRole}
+                        </TableCell>
+                        <TableCell>
+                          {candidate.city || "Non renseignée"}
+                        </TableCell>
+                        <TableCell className="pr-5 text-[#657168]">
+                          <time dateTime={appliedAt}>
+                            {formatDate(appliedAt)}
+                          </time>
+                        </TableCell>
+                      </TableRow>
+                    ),
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+            <div className="grid gap-3 p-4 sm:hidden">
+              {candidates.map(
+                ({ id: applicationId, appliedAt, candidate }) => (
+                  <article
+                    key={applicationId}
+                    className="min-w-0 rounded-md border border-[#e5e7e5] bg-[#fcfcfa] p-4"
                   >
-                    {formatDate(appliedAt)}
-                  </time>
-                </div>
-                <a
-                  href={`mailto:${candidate.email}`}
-                  className="mt-2 inline-flex min-h-8 max-w-full items-center gap-1.5 break-all text-sm text-[#087a49] underline underline-offset-2"
-                >
-                  <Mail size={14} className="shrink-0" aria-hidden="true" />
-                  {candidate.email}
-                </a>
-                <p className="mt-2 text-sm text-[#526258]">
-                  Métier recherché : {candidate.targetRole}
-                </p>
-                <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-[#526258]">
-                  <MapPin size={14} className="shrink-0" aria-hidden="true" />
-                  {candidate.city || "Ville non renseignée"}
-                </p>
-              </article>
-            ))}
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <p className="font-semibold text-[#26392d]">
+                        {candidate.name}
+                      </p>
+                      <time
+                        dateTime={appliedAt}
+                        className="text-xs text-[#727c74]"
+                      >
+                        {formatDate(appliedAt)}
+                      </time>
+                    </div>
+                    <a
+                      href={`mailto:${candidate.email}`}
+                      className="mt-2 inline-flex min-h-8 max-w-full items-center gap-1.5 break-all text-sm text-[#087a49] underline underline-offset-2"
+                    >
+                      <Mail
+                        size={14}
+                        className="shrink-0"
+                        aria-hidden="true"
+                      />
+                      {candidate.email}
+                    </a>
+                    <p className="mt-2 text-sm text-[#526258]">
+                      Métier recherché : {candidate.targetRole}
+                    </p>
+                    <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-[#526258]">
+                      <MapPin
+                        size={14}
+                        className="shrink-0"
+                        aria-hidden="true"
+                      />
+                      {candidate.city || "Ville non renseignée"}
+                    </p>
+                  </article>
+                ),
+              )}
+            </div>
           </CardContent>
         </Card>
       ))}

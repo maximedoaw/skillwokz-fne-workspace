@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { authClient } from "@/lib/auth-client";
 
 type AccountSettingsProps = {
-  role: "beneficiary" | "fne_agent";
+  role: "beneficiary" | "fne_agent" | "entrepreneur";
   userName: string;
   email: string;
   matricule: string | null;
@@ -169,11 +169,16 @@ export function AccountSettings({
                 ton dossier par un agent FNE.
               </p>
             )
-          ) : (
+          ) : role === "fne_agent" ? (
             <p className="text-sm leading-6 text-[#657168]">
               Aucun matricule professionnel d’agent n’est géré dans cette
               simulation. Le matricule affiché aux bénéficiaires est attribué
               uniquement après validation de leur dossier.
+            </p>
+          ) : (
+            <p className="text-sm leading-6 text-[#657168]">
+              Aucun matricule FNE n’est attribué au porteur de projet à ce
+              stade. L’accompagnement est suivi dans l’espace projet.
             </p>
           )}
         </CardContent>

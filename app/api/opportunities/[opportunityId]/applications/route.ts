@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
+  beneficiaryAgentAssignment,
   fneAgentOpportunity,
   fneAgentOpportunityApplication,
   onboardingProfile,
@@ -54,14 +55,20 @@ export async function POST(
   ) {
     return Response.json(
       { error: "Un profil bénéficiaire complet est requis." },
-      { status: 403, headers: { "Cache-Control": "no-store" } },
+      {
+        status: 403,
+        headers: { "Cache-Control": "no-store" },
+      },
     );
   }
 
   const { opportunityId } = await params;
   try {
     const [opportunity] = await db
-      .select({ id: fneAgentOpportunity.id })
+      .select({
+        id: fneAgentOpportunity.id,
+        type: fneAgentOpportunity.type,
+      })
       .from(fneAgentOpportunity)
       .where(eq(fneAgentOpportunity.id, opportunityId))
       .limit(1);
@@ -71,6 +78,33 @@ export async function POST(
         { error: "Cette opportunité n’est plus disponible." },
         { status: 404, headers: { "Cache-Control": "no-store" } },
       );
+    }
+
+    if (opportunity.type === "employment") {
+      const [assignment] = await db
+        .select({
+          matricule: beneficiaryAgentAssignment.matricule,
+          reviewDecision: beneficiaryAgentAssignment.reviewDecision,
+        })
+        .from(beneficiaryAgentAssignment)
+        .where(
+          eq(beneficiaryAgentAssignment.candidateUserId, session.user.id),
+        )
+        .limit(1);
+
+      if (
+        assignment?.reviewDecision !== "approved" ||
+        !assignment.matricule?.trim()
+      ) {
+        return Response.json(
+          {
+            code: "FNE_MATRICULE_REQUIRED",
+            error:
+              "La candidature à une offre d’emploi est réservée aux bénéficiaires dont le dossier a été validé et le matricule FNE attribué.",
+          },
+          { status: 403, headers: { "Cache-Control": "no-store" } },
+        );
+      }
     }
 
     const [application] = await db

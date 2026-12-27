@@ -422,6 +422,10 @@ export function OnboardingWizard({
       router.replace(workspacePaths.fneAgent);
       return;
     }
+    if (draft.profileType === "entrepreneur") {
+      router.replace(workspacePaths.entrepreneur);
+      return;
+    }
 
     router.refresh();
   }

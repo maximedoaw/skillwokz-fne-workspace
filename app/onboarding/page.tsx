@@ -64,6 +64,14 @@ async function OnboardingContent({
   ) {
     redirect(workspacePaths.fneAgent);
   }
+  if (
+    !isEditing &&
+    profile?.completedAt &&
+    profile.data.profileType === "entrepreneur" &&
+    isOnboardingComplete(profile.data)
+  ) {
+    redirect(workspacePaths.entrepreneur);
+  }
 
   return (
     <OnboardingWizard

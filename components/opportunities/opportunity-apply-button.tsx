@@ -5,11 +5,14 @@ import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { workspacePaths } from "@/lib/routes";
 
 type OpportunityType = "employment" | "training";
+type NextStep = "login" | "onboarding" | "follow-up" | null;
 
 type ApplyResponse = {
   alreadyApplied?: boolean;
+  code?: string;
   error?: string;
 };
 
@@ -23,7 +26,7 @@ export function OpportunityApplyButton({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isApplied, setIsApplied] = useState(false);
   const [alreadyApplied, setAlreadyApplied] = useState(false);
-  const [nextStep, setNextStep] = useState<"login" | "onboarding" | null>(null);
+  const [nextStep, setNextStep] = useState<NextStep>(null);
   const [message, setMessage] = useState("");
   const actionLabel = type === "training" ? "M’inscrire" : "Postuler";
 
@@ -50,8 +53,15 @@ export function OpportunityApplyButton({
       }
 
       if (response.status === 403) {
-        setNextStep("onboarding");
-        setMessage("Complète ton profil bénéficiaire pour continuer.");
+        if (payload.code === "FNE_MATRICULE_REQUIRED") {
+          setNextStep("follow-up");
+          setMessage(
+            "Seuls les dossiers validés avec un matricule FNE peuvent candidater à une offre d’emploi.",
+          );
+        } else {
+          setNextStep("onboarding");
+          setMessage("Complète ton profil bénéficiaire pour continuer.");
+        }
         return;
       }
 
@@ -127,6 +137,13 @@ export function OpportunityApplyButton({
               className="font-semibold text-[#087a49] underline underline-offset-2"
             >
               Compléter mon profil
+            </Link>
+          ) : nextStep === "follow-up" ? (
+            <Link
+              href={workspacePaths.beneficiaryFollowUp}
+              className="font-semibold text-[#087a49] underline underline-offset-2"
+            >
+              Suivre mon dossier
             </Link>
           ) : null}
         </div>

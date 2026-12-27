@@ -9,6 +9,16 @@ import { onboardingProfile } from "@/lib/db/schema";
 import { isOnboardingComplete } from "@/lib/onboarding";
 
 export async function getBeneficiaryCandidateId(): Promise<string | Response> {
+  return getCandidateId(false);
+}
+
+export async function getIdentityVerificationCandidateId(): Promise<
+  string | Response
+> {
+  return getCandidateId(true);
+}
+
+async function getCandidateId(allowEntrepreneurs: boolean): Promise<string | Response> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {
     return Response.json(
@@ -28,11 +38,16 @@ export async function getBeneficiaryCandidateId(): Promise<string | Response> {
 
   if (
     !profile?.completedAt ||
-    profile.data.profileType !== "beneficiary" ||
+    (profile.data.profileType !== "beneficiary" &&
+      (!allowEntrepreneurs || profile.data.profileType !== "entrepreneur")) ||
     !isOnboardingComplete(profile.data)
   ) {
     return Response.json(
-      { error: "Un profil chercheur·euse d’emploi complet est requis." },
+      {
+        error: allowEntrepreneurs
+          ? "Un profil bénéficiaire ou porteur de projet complet est requis."
+          : "Un profil chercheur·euse d’emploi complet est requis.",
+      },
       { status: 403 },
     );
   }

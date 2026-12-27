@@ -17,6 +17,26 @@ import { syncIdentifyDocument } from "@/lib/skillwokz-identify";
 const upload = createUploadthing();
 
 async function requireBeneficiaryUserId(requestHeaders: Headers) {
+  return requireCompleteProfileUserId(
+    requestHeaders,
+    ["beneficiary"],
+    "Un profil chercheur d’emploi complété est nécessaire pour déposer un CV.",
+  );
+}
+
+async function requireIdentityDocumentUserId(requestHeaders: Headers) {
+  return requireCompleteProfileUserId(
+    requestHeaders,
+    ["beneficiary", "entrepreneur"],
+    "Un profil bénéficiaire ou porteur de projet complété est nécessaire pour déposer une pièce d’identité.",
+  );
+}
+
+async function requireCompleteProfileUserId(
+  requestHeaders: Headers,
+  allowedProfileTypes: readonly ("beneficiary" | "entrepreneur")[],
+  errorMessage: string,
+) {
   const session = await auth.api.getSession({ headers: requestHeaders });
 
   if (!session) {
@@ -34,12 +54,12 @@ async function requireBeneficiaryUserId(requestHeaders: Headers) {
 
   if (
     !profile?.completedAt ||
-    profile.data.profileType !== "beneficiary" ||
+    !allowedProfileTypes.some(
+      (profileType) => profileType === profile.data.profileType,
+    ) ||
     !isOnboardingComplete(profile.data)
   ) {
-    throw new UploadThingError(
-      "Un profil chercheur d’emploi complété est nécessaire pour déposer un document.",
-    );
+    throw new UploadThingError(errorMessage);
   }
 
   return session.user.id;
@@ -183,7 +203,7 @@ export const uploadRouter = {
         );
       }
 
-      return { userId: await requireBeneficiaryUserId(req.headers) };
+      return { userId: await requireIdentityDocumentUserId(req.headers) };
     })
     .onUploadComplete(async ({ metadata, file }) => {
       const [previousFile] = await db

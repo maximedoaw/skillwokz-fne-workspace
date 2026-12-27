@@ -137,7 +137,7 @@ export function IdentityDocumentUploader({
           <span>
             <span className="font-semibold">{identityFile.name}</span> est
             prêt. Il reste en mémoire dans cette session et sera téléversé
-            seulement au passage vers le diagnostic.
+            seulement au passage à l’étape suivante.
           </span>
           <button
             type="button"

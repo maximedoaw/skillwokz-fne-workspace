@@ -2,7 +2,7 @@ import {
   createLocalBiometricChallenge,
   IdentifySyncError,
 } from "@/lib/skillwokz-identify";
-import { getBeneficiaryCandidateId } from "@/lib/identify-verification-access";
+import { getIdentityVerificationCandidateId } from "@/lib/identify-verification-access";
 
 export async function GET() {
   if (process.env.NODE_ENV !== "development") {
@@ -12,7 +12,7 @@ export async function GET() {
     );
   }
 
-  const candidateId = await getBeneficiaryCandidateId();
+  const candidateId = await getIdentityVerificationCandidateId();
   if (candidateId instanceof Response) {
     return candidateId;
   }

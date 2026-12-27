@@ -30,7 +30,7 @@ export function AccountAvatarMenu({
 }: {
   userName: string;
   email: string;
-  role: "beneficiary" | "fne_agent";
+  role: "beneficiary" | "fne_agent" | "entrepreneur";
   appearance?: "light" | "dark";
   showName?: boolean;
 }) {
@@ -41,7 +41,9 @@ export function AccountAvatarMenu({
   const settingsHref =
     role === "beneficiary"
       ? workspacePaths.beneficiarySettings
-      : workspacePaths.fneAgentSettings;
+      : role === "entrepreneur"
+        ? workspacePaths.entrepreneurSettings
+        : workspacePaths.fneAgentSettings;
   const initials = userName
     .trim()
     .split(/\s+/u)

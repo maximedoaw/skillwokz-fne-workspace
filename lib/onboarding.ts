@@ -258,6 +258,28 @@ export const onboardingDraftSchema = z
     fneAdvisorType: z.enum(fneAdvisorTypes).optional(),
     sector: optionalText(120),
     region: optionalText(100),
+    projectName: optionalText(160),
+    projectProblem: optionalText(1000),
+    projectCustomers: optionalText(1000),
+    projectDescription: optionalText(2000),
+    entrepreneurCurrentStep: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]).optional(),
+    entrepreneurDiagnosticSummary: optionalText(5000),
+    entrepreneurDiagnosticValidated: z.boolean().optional(),
+    entrepreneurReviewStatus: z.enum(["draft", "requested", "reviewed"]).optional(),
+    entrepreneurOrientation: z.array(z.enum(["CIIEJ", "MICROPAR", "PADER", "Autre dispositif"])).max(4).optional(),
+    entrepreneurActivityStatus: z.enum(["not_started", "active", "growing", "paused"]).optional(),
+    entrepreneurPlanMilestones: z
+      .array(
+        z.object({
+          id: z.string().trim().min(1).max(80),
+          title: z.string().trim().min(2).max(160),
+          dueDate: optionalText(10),
+          status: z.enum(["pending", "in_progress", "done"]),
+        }).strict(),
+      )
+      .max(20)
+      .optional(),
+    entrepreneurFollowUpNotes: optionalText(5000),
     skills: z
       .array(z.string().trim().min(1).max(40))
       .max(12)

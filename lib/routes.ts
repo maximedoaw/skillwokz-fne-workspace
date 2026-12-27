@@ -7,6 +7,12 @@ export const workspacePaths = {
   beneficiaryOpportunities: "/espace/chercheur-emploi/offres",
   beneficiaryTraining: "/espace/chercheur-emploi/formation",
   beneficiarySettings: "/espace/chercheur-emploi/parametres",
+  entrepreneur: "/espace/entrepreneur",
+  entrepreneurDiagnostic: "/espace/entrepreneur/diagnostic",
+  entrepreneurReview: "/espace/entrepreneur/revue",
+  entrepreneurPlan: "/espace/entrepreneur/accompagnement",
+  entrepreneurFollowUp: "/espace/entrepreneur/suivi",
+  entrepreneurSettings: "/espace/entrepreneur/parametres",
   fneAgent: "/espace/agent-fne",
   fneAgentSettings: "/espace/agent-fne/parametres",
 } as const;

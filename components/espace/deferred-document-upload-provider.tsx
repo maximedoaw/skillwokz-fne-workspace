@@ -284,7 +284,7 @@ export function DeferredDocumentUploadProvider({
       setActiveUpload(null);
       setStatusMessage("");
       setErrorMessage(
-        `${partialUploadNotice}L’enregistrement a échoué sur l’étape Diagnostic : ${detail}`,
+        `${partialUploadNotice}L’enregistrement des documents a échoué : ${detail}`,
       );
       setIsCommitting(false);
       committingRef.current = false;
@@ -312,14 +312,14 @@ export function DeferredDocumentUploadProvider({
 
       if (cvFile && !cvPublicAccessConfirmed) {
         setErrorMessage(
-          "Confirme l’accès public du CV avant de passer au diagnostic.",
+          "Confirme l’accès public du CV avant de continuer.",
         );
         return;
       }
 
       if (identityFile && !identityPublicAccessConfirmed) {
         setErrorMessage(
-          "Confirme l’accès public de la pièce d’identité avant de passer au diagnostic.",
+          "Confirme l’accès public de la pièce d’identité avant de continuer.",
         );
         return;
       }
@@ -328,7 +328,7 @@ export function DeferredDocumentUploadProvider({
       setIsCommitting(true);
       setErrorMessage("");
       setStatusMessage(
-        "Ouverture du diagnostic avec Suzanne; les documents seront envoyés à cette étape…",
+        "Ouverture de l’étape suivante; les documents seront envoyés à cette étape…",
       );
 
       const targetPath = new URL(href, window.location.href).pathname;
@@ -352,7 +352,7 @@ export function DeferredDocumentUploadProvider({
   );
 
   const retryPendingUploads = useCallback(async () => {
-    if (pathname !== workspacePaths.beneficiaryDiagnostic) return;
+    if (!isDocumentUploadStep(pathname)) return;
     await uploadPendingDocuments();
   }, [pathname, uploadPendingDocuments]);
 
@@ -432,7 +432,7 @@ export function DeferredDocumentUploadProvider({
               <p role="alert">{errorMessage}</p>
               {(cvFile || identityFile) &&
               !isCommitting &&
-              pathname === workspacePaths.beneficiaryDiagnostic ? (
+              isDocumentUploadStep(pathname) ? (
                 <button
                   type="button"
                   onClick={() => void retryPendingUploads()}
@@ -468,4 +468,11 @@ function formatCompletedUploads(uploads: UploadDocument[]) {
     return "Le CV a été enregistré.";
   }
   return "La pièce d’identité a été enregistrée.";
+}
+
+function isDocumentUploadStep(pathname: string) {
+  return (
+    pathname === workspacePaths.beneficiaryDiagnostic ||
+    pathname === workspacePaths.entrepreneurDiagnostic
+  );
 }

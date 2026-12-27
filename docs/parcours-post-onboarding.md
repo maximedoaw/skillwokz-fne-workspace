@@ -111,15 +111,29 @@ jalons du projet.
 | Étape | Parcours cible | Intervention possible de Suzanne AI |
 |---|---|---|
 | 1. Tableau de bord du projet | Reprendre le stade choisi à l’onboarding (idée, préparation ou activité), le secteur, la localisation et les besoins exprimés. Compléter le nom du projet, le problème traité, les clients visés et l’état d’avancement. | Poser les questions manquantes et aider à distinguer les hypothèses des faits déjà vérifiés. |
-| 2. Diagnostic entrepreneurial | Explorer le besoin client, l’offre, le marché, les ressources, les compétences, les coûts et les risques. La personne corrige et valide le compte rendu avant de le partager. | Conduire un entretien guidé par chat ou vidéo si les modes sont disponibles, puis établir une synthèse et une liste de questions ou d’actions à examiner. Aucune promesse de financement ou de réussite. |
+| 2. Entretien avec Suzanne | Explorer le besoin client, l’offre, le marché, les ressources, les compétences, les coûts et les risques. La personne corrige et valide les éléments préparés avant de les partager. | Conduire un entretien guidé par chat ou vidéo si les modes sont disponibles, puis établir une synthèse et une liste de questions ou d’actions à examiner. Aucune promesse de financement ou de réussite. |
 | 3. Revue et orientation FNE | Un conseiller examine le projet et oriente, si pertinent, vers un accompagnement ou un programme. Les pistes peuvent inclure le CIIEJ pour la structuration d’une idée, MICROPAR pour la création ou le développement d’une micro-entreprise et PADER pour certains projets ruraux. | Préparer le résumé du projet et expliquer pourquoi une piste mérite d’être étudiée. Suzanne ne confirme ni l’éligibilité ni l’octroi d’un appui. |
 | 4. Plan d’accompagnement | Définir avec le conseiller des jalons concrets : étude du marché, formalisation, formation, préparation d’un plan d’affaires ou démarches adaptées au projet. Affecter un responsable et une échéance lorsque cela est convenu. | Aider à découper un objectif en tâches et rappeler les éléments attendus; les engagements sont confirmés par le porteur et le conseiller. |
 | 5. Suivi de l’activité | Mettre à jour les jalons, difficultés, besoins de formation et état de l’activité; préparer des points de suivi et mesurer les résultats avec les données déclarées et vérifiées. | Synthétiser l’avancement et faire ressortir les points nécessitant une discussion humaine, sans produire de décision de financement automatique. |
 
-**État actuel :** l’onboarding recueille le type de profil, le stade et des
-informations de projet, mais l’espace entrepreneurial, le diagnostic Suzanne et
-le suivi métier restent à implémenter. Le ciblage d’un programme doit toujours
-être confirmé par les équipes compétentes du FNE.
+**État actuel :** l’espace entrepreneurial est disponible après l’onboarding
+avec cinq étapes responsive : tableau de bord du projet, entretien avec
+Suzanne, demande de revue FNE, plan d’accompagnement et suivi de l’activité. Les
+informations sont reprises depuis l’onboarding et les données saisies dans les
+étapes sont enregistrées dans `onboarding_profile.data`. Les propositions
+CIIEJ, MICROPAR et PADER restent des pistes suggérées à confirmer par un
+conseiller humain; aucune éligibilité ni décision de financement n’est
+automatisée. Le nom du projet reprend le nom de l’organisation lorsqu’aucun
+nom de projet distinct n’a été saisi, et reste modifiable. Les champs de texte
+libre du projet, du diagnostic, des jalons et du suivi proposent une dictée
+vocale déclenchée explicitement par la personne; le navigateur peut transmettre
+l’audio à son service de reconnaissance, tandis que l’application enregistre le
+texte reconnu avec le formulaire. La rubrique Mon projet réutilise le module
+de vérification d’identité du parcours chercheur d’emploi : le dépôt de pièce
+est limité au développement et aux documents fictifs en raison du stockage
+public UploadThing; le contrôle biométrique est un prototype technique non
+décisionnel et la revue humaine reste à connecter. Un agent FNE dédié au suivi
+entrepreneurial n’est pas encore connecté.
 
 ## 4. Entreprise ou recruteur
 

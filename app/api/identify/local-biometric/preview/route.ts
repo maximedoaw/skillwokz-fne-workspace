@@ -4,7 +4,7 @@ import {
   startLocalBiometricPreview,
   stopLocalBiometricPreview,
 } from "@/lib/skillwokz-identify";
-import { getBeneficiaryCandidateId } from "@/lib/identify-verification-access";
+import { getIdentityVerificationCandidateId } from "@/lib/identify-verification-access";
 
 const maxIdentityDocumentBytes = 8 * 1024 * 1024;
 const maxFrameBytes = 2 * 1024 * 1024;
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const candidateId = await getBeneficiaryCandidateId();
+  const candidateId = await getIdentityVerificationCandidateId();
   if (candidateId instanceof Response) {
     return candidateId;
   }
@@ -147,7 +147,7 @@ export async function DELETE(request: Request) {
     );
   }
 
-  const candidateId = await getBeneficiaryCandidateId();
+  const candidateId = await getIdentityVerificationCandidateId();
   if (candidateId instanceof Response) {
     return candidateId;
   }

@@ -2,7 +2,7 @@ import {
   evaluateLocalBiometricCapture,
   IdentifySyncError,
 } from "@/lib/skillwokz-identify";
-import { getBeneficiaryCandidateId } from "@/lib/identify-verification-access";
+import { getIdentityVerificationCandidateId } from "@/lib/identify-verification-access";
 
 const maxRequestBytes = 16 * 1024 * 1024;
 const allowedDocumentTypes = new Set([
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Les fichiers sont trop volumineux." }, { status: 413 });
   }
 
-  const candidateId = await getBeneficiaryCandidateId();
+  const candidateId = await getIdentityVerificationCandidateId();
   if (candidateId instanceof Response) {
     return candidateId;
   }
