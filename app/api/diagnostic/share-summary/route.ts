@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import {
   beneficiaryDiagnosticConversation,
 } from "@/lib/db/schema";
-import { isOnboardingComplete } from "@/lib/onboarding";
+import { fneAgencyDirectory, isOnboardingComplete } from "@/lib/onboarding";
 import type { StoredDiagnosticMessage } from "@/lib/diagnostic-conversations";
 
 const diagnosticFinishedMessage = "J’ai terminé le diagnostic.";
@@ -32,6 +32,10 @@ export async function POST(request: Request) {
       { error: "Un profil chercheur·euse complet est requis." },
       { status: 403 },
     );
+  }
+
+  if (!fneAgencyDirectory.some((agency) => agency.region === access.profile.region && agency.city === access.profile.city)) {
+    return Response.json({ error: "Enregistre une ville et une région desservies par le FNE dans ton profil avant la transmission." }, { status: 422 });
   }
 
   let body: unknown;

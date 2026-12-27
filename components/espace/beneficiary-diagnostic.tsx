@@ -38,8 +38,10 @@ const diagnosticFinishedMessage = "J’ai terminé le diagnostic.";
 
 export function BeneficiaryDiagnostic({
   hasUploadedCv,
+  isEntrepreneur = false,
 }: {
   hasUploadedCv: boolean;
+  isEntrepreneur?: boolean;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<DiagnosticMode>("text");
@@ -420,7 +422,7 @@ export function BeneficiaryDiagnostic({
           return;
         }
       }
-      router.push(workspacePaths.beneficiaryFollowUp);
+      router.push(isEntrepreneur ? workspacePaths.entrepreneurReview : workspacePaths.beneficiaryFollowUp);
     } finally {
       setIsContinuing(false);
     }
@@ -636,7 +638,7 @@ export function BeneficiaryDiagnostic({
         </p>
         <div className="flex items-center gap-3">
           <Link
-            href={workspacePaths.beneficiary}
+            href={isEntrepreneur ? workspacePaths.entrepreneur : workspacePaths.beneficiary}
             aria-label="Retour à mon dossier"
             className="grid size-12 shrink-0 place-items-center rounded-full border border-[#cfd8d0] bg-white text-[#17231b] hover:bg-[#f1f8f3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d] lg:hidden"
           >
@@ -647,8 +649,7 @@ export function BeneficiaryDiagnostic({
               Diagnostic avec Suzanne
             </h1>
             <p className="max-w-2xl text-sm leading-6 text-[#5b665e] sm:text-base">
-              Un échange pour mieux comprendre ton parcours, tes compétences et
-              tes objectifs. Choisis le chat ou la visio selon ta préférence.
+              {isEntrepreneur ? "Un échange pour préciser ton projet, tes ressources et tes besoins. Choisis le chat ou la visio." : "Un échange pour mieux comprendre ton parcours, tes compétences et tes objectifs. Choisis le chat ou la visio selon ta préférence."}
             </p>
           </div>
         </div>
@@ -786,7 +787,7 @@ export function BeneficiaryDiagnostic({
                   Suzanne
                 </CardTitle>
                 <p className="text-xs text-[#68736b]">
-                  Assistante IA · Parcours chercheur d’emploi
+                  {isEntrepreneur ? "Assistante IA · Porteur de projet" : "Assistante IA · Parcours chercheur d’emploi"}
                 </p>
               </div>
             </div>
@@ -947,7 +948,7 @@ export function BeneficiaryDiagnostic({
                 ) : null}
                 {!isLoading && messages.length <= 1 && !isComplete ? (
                   <div className="flex flex-wrap gap-2 pt-1">
-                    {suggestedReplies.map((reply) => (
+                    {(isEntrepreneur ? ["Je souhaite présenter mon projet.", "Je prépare mon activité.", "Je voudrais préciser mes besoins."] : suggestedReplies).map((reply) => (
                       <button
                         key={reply}
                         type="button"
@@ -1068,6 +1069,8 @@ export function BeneficiaryDiagnostic({
                 discuter avec un agent FNE et ne vaut pas validation de ton
                 dossier.
               </p>
+              {!isEntrepreneur ? (
+                <>
               <label className="flex cursor-pointer items-start gap-3 rounded-md border border-[#dce2dc] bg-white p-3 text-sm leading-5 text-[#36443b]">
                 <input
                   type="checkbox"
@@ -1105,6 +1108,8 @@ export function BeneficiaryDiagnostic({
                       : "Synthèse transmise et dossier attribué à un conseiller de ta zone."}
                 </p>
               ) : null}
+                </>
+              ) : null}
               <Button
                 type="button"
                 onClick={() => void continueToFollowUp()}
@@ -1133,7 +1138,7 @@ export function BeneficiaryDiagnostic({
           ) : (
             <div className="flex flex-col gap-3 border-t border-[#e8ece8] pt-4 sm:flex-row sm:items-center sm:justify-between">
               <Link
-                href={workspacePaths.beneficiary}
+                href={isEntrepreneur ? workspacePaths.entrepreneur : workspacePaths.beneficiary}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-[#b8d7c1] bg-white px-4 py-2 text-sm font-semibold text-[#17643a] hover:bg-[#f1f8f3] sm:w-auto"
               >
                 <ArrowLeft size={17} aria-hidden="true" />
@@ -1168,7 +1173,7 @@ export function BeneficiaryDiagnostic({
                 </Button>
                 {!isVoiceActive ? (
                   <Link
-                    href={workspacePaths.beneficiaryFollowUp}
+                    href={(isEntrepreneur ? workspacePaths.entrepreneurReview : workspacePaths.beneficiaryFollowUp)}
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-[#b8d7c1] bg-white px-4 py-2 text-sm font-semibold text-[#17643a] hover:bg-[#f1f8f3]"
                   >
                     Passer et suivre mon dossier
@@ -1233,7 +1238,7 @@ export function BeneficiaryDiagnostic({
               />
               <span>
                 J’accepte que mes réponses et les informations utiles de mon
-                profil (situation, métier recherché, diplôme et compétences)
+                profil {isEntrepreneur ? "(projet, secteur et localisation)" : "(situation, métier recherché, diplôme et compétences)"}
                 soient transmises à SkillWokz pour ce diagnostic. Je comprends
                 que la transcription sera sauvegardée dans l’historique de mon
                 compte, que la synthèse est indicative et ne vaut pas décision
@@ -1279,7 +1284,7 @@ export function BeneficiaryDiagnostic({
               )}
             </Button>
             <Link
-              href={workspacePaths.beneficiaryFollowUp}
+              href={(isEntrepreneur ? workspacePaths.entrepreneurReview : workspacePaths.beneficiaryFollowUp)}
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-[#b8d7c1] bg-white px-4 py-2 text-sm font-semibold text-[#17643a] hover:bg-[#f1f8f3]"
             >
               Passer le diagnostic et suivre mon dossier

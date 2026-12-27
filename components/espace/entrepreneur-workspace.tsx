@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Check, Menu, Mic, MicOff, X } from "lucide-react";
@@ -21,7 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
-import type { OnboardingDraft } from "@/lib/onboarding";
+import { fneAgencyDirectory, fneRegions, type OnboardingDraft } from "@/lib/onboarding";
 import { workspacePaths } from "@/lib/routes";
 
 interface SpeechRecognitionAlternativeLike {
@@ -75,6 +75,7 @@ export function EntrepreneurWorkspace({
   email,
   settingsContent,
   identityContent,
+  diagnosticContent,
 }: {
   section: Section;
   project: OnboardingDraft;
@@ -82,16 +83,16 @@ export function EntrepreneurWorkspace({
   email: string;
   settingsContent?: ReactNode;
   identityContent?: ReactNode;
+  diagnosticContent?: ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [draft, setDraft] = useState(project);
   const [isSaving, setIsSaving] = useState(false);
+  const [shareConsent, setShareConsent] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [diagnostic, setDiagnostic] = useState(
-    draft.entrepreneurDiagnosticSummary ?? "",
-  );
   const [activityStatus, setActivityStatus] = useState<
     "not_started" | "active" | "growing" | "paused"
   >(draft.entrepreneurActivityStatus ?? "not_started");
@@ -121,8 +122,10 @@ export function EntrepreneurWorkspace({
       }
       setDraft(payload.project);
       setNotice(text);
+      return true;
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "Le projet n’a pas pu être enregistré.");
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -174,41 +177,55 @@ export function EntrepreneurWorkspace({
         ? ["PADER", "MICROPAR"]
         : ["MICROPAR", "CIIEJ"];
 
-  function saveDashboard(event: FormEvent<HTMLFormElement>) {
+  async function saveDashboard(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void save(
+    if (draft.region && !fneAgencyDirectory.some((agency) => agency.region === draft.region && agency.city === draft.city)) {
+      setError("Choisis une ville de rattachement FNE dans la région sélectionnée.");
+      return;
+    }
+    const goToDiagnostic = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("name") === "continue";
+    const saved = await save(
       {
-        projectName: draft.projectName || draft.organizationName || "",
+        ...(draft.region && draft.city ? { region: draft.region, city: draft.city } : {}),
+        projectName: draft.projectName ?? draft.organizationName ?? "",
         projectProblem: draft.projectProblem,
         projectCustomers: draft.projectCustomers,
         projectDescription: draft.projectDescription,
-        entrepreneurCurrentStep: 1,
+        entrepreneurCurrentStep: 2,
       },
       "Les informations du projet ont été enregistrées.",
     );
+    if (saved && goToDiagnostic) router.push(workspacePaths.entrepreneurDiagnostic);
   }
 
-  function saveDiagnostic(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void save(
-      {
-        entrepreneurDiagnosticSummary: diagnostic,
-        entrepreneurDiagnosticValidated: true,
-        entrepreneurCurrentStep: 2,
-      },
-      "La préparation de l’entretien avec Suzanne a été enregistrée.",
-    );
-  }
-
-  function requestReview() {
-    void save(
+  async function requestReview() {
+    if (!shareConsent) {
+      setError("Confirme le partage de la synthèse avant la transmission.");
+      return;
+    }
+    setIsSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/diagnostic/share-summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shareSummary: true }),
+      });
+      const result = await response.json() as { error?: string; status?: string };
+      if (!response.ok) throw new Error(result.error ?? "La transmission a échoué.");
+      await save(
       {
         entrepreneurReviewStatus: "requested",
         entrepreneurOrientation: reviewOrientations,
         entrepreneurCurrentStep: 3,
       },
-      "La demande de revue a été enregistrée.",
-    );
+      result.status === "queued" ? "Dossier placé en attente d’un conseiller." : "Dossier attribué à un conseiller.",
+      );
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : "La transmission a échoué.");
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   function addMilestone(event: FormEvent<HTMLFormElement>) {
@@ -348,6 +365,7 @@ export function EntrepreneurWorkspace({
                   <Info label="Avancement">{draft.entrepreneurStage === "idea" ? "J’ai une idée" : draft.entrepreneurStage === "preparing" ? "Je prépare mon activité" : draft.entrepreneurStage === "operating" ? "Mon activité existe" : "À préciser"}</Info>
                   <Info label="Secteur">{draft.sector || "À préciser"}</Info>
                   <Info label="Localisation">{[draft.city, draft.region].filter(Boolean).join(" · ") || "À préciser"}</Info>
+                  <Link href="/onboarding?mode=edit" className="text-sm font-medium text-[#087a49] underline">Modifier mon profil et mes préférences</Link>
                 </CardContent>
               </Card>
               <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
@@ -364,30 +382,50 @@ export function EntrepreneurWorkspace({
                 <CardHeader className="border-b border-[#e8ece8] px-4 py-4 sm:px-6"><CardTitle className="text-lg">Décrire mon projet</CardTitle></CardHeader>
                 <CardContent className="p-4 sm:p-6">
                   <form onSubmit={saveDashboard} className="space-y-4">
-                    <Field label="Nom du projet"><Input maxLength={160} value={draft.projectName || draft.organizationName || ""} onChange={(event) => { const value = event.currentTarget.value; setDraft((current) => ({ ...current, projectName: value })); }} /></Field>
+                    <Field label="Région pour le suivi FNE">
+                      <select value={draft.region ?? ""} onChange={(event) => setDraft((current) => ({ ...current, region: event.target.value, city: "" }))} className="min-h-11 w-full rounded-md border border-[#dce2dc] bg-white px-3">
+                        <option value="">Choisir une région</option>
+                        {fneRegions.map((region) => <option key={region} value={region}>{region}</option>)}
+                      </select>
+                    </Field>
+                    <Field label="Ville de rattachement FNE">
+                      <select value={draft.city ?? ""} onChange={(event) => setDraft((current) => ({ ...current, city: event.target.value }))} className="min-h-11 w-full rounded-md border border-[#dce2dc] bg-white px-3">
+                        <option value="">Choisir une ville</option>
+                        {[...new Set(fneAgencyDirectory.filter((agency) => agency.region === draft.region).map((agency) => agency.city))].map((city) => <option key={city} value={city}>{city}</option>)}
+                      </select>
+                    </Field>
+                    <Field label="Nom du projet"><Input maxLength={160} value={draft.projectName ?? draft.organizationName ?? ""} onChange={(event) => { const value = event.currentTarget.value; setDraft((current) => ({ ...current, projectName: value })); }} /></Field>
                     <VoiceField id="project-problem" label="Problème ou besoin traité" rows={4} maxLength={1000} value={draft.projectProblem ?? ""} onChange={(value) => setDraft((current) => ({ ...current, projectProblem: value }))} />
                     <VoiceField id="project-customers" label="Clients ou bénéficiaires visés" rows={3} maxLength={1000} value={draft.projectCustomers ?? ""} onChange={(value) => setDraft((current) => ({ ...current, projectCustomers: value }))} />
                     <VoiceField id="project-description" label="Description de l’activité" rows={5} maxLength={2000} value={draft.projectDescription ?? ""} onChange={(value) => setDraft((current) => ({ ...current, projectDescription: value }))} />
                     <p className="text-xs leading-5 text-[#657168]">La dictée nécessite l’accès au microphone. Le navigateur peut transmettre l’audio à son service vocal; l’application enregistre le texte reconnu lorsque tu sauvegardes.</p>
-                    <Button type="submit" disabled={isSaving} className="min-h-11 bg-[#087a49] text-white hover:bg-[#06663d]">{isSaving ? "Enregistrement…" : "Enregistrer mon projet"}</Button>
+                    <div className="flex flex-wrap gap-3">
+                      <Button type="submit" disabled={isSaving} variant="outline" className="min-h-11">{isSaving ? "Enregistrement…" : "Enregistrer mon projet"}</Button>
+                      <Button type="submit" name="continue" disabled={isSaving} className="min-h-11 bg-[#087a49] text-white hover:bg-[#06663d]">Enregistrer et passer à Suzanne</Button>
+                    </div>
                   </form>
                 </CardContent>
               </Card>
             </>
           ) : section === "diagnostic" ? (
             <>
-              <PageHeader step="ÉTAPE 2 SUR 5 · ENTRETIEN AVEC SUZANNE" title="Entretien avec Suzanne" description="Prépare les informations sur ton projet avant d’échanger avec Suzanne." />
               <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
-                <CardHeader className="border-b border-[#e8ece8] px-4 py-4 sm:px-6"><CardTitle className="text-lg">Éléments à aborder avec Suzanne</CardTitle></CardHeader>
-                <CardContent className="p-4 sm:p-6">
-                  {draft.entrepreneurDiagnosticSummary ? <div className="mb-5 whitespace-pre-wrap rounded-md border border-[#b8d7c1] bg-[#eff8f1] p-4 text-sm leading-6 text-[#31513d]">{draft.entrepreneurDiagnosticSummary}</div> : null}
-                  <form onSubmit={saveDiagnostic} className="space-y-4">
-                    <VoiceField id="entrepreneur-diagnostic" label="Besoin client, marché, offre, ressources, coûts et risques" rows={10} maxLength={5000} value={diagnostic} onChange={setDiagnostic} />
-                    <p className="text-xs leading-5 text-[#657168]">La dictée nécessite l’accès au microphone. Le navigateur peut transmettre l’audio à son service vocal; l’application enregistre le texte reconnu lorsque tu sauvegardes.</p>
-                    <Button type="submit" disabled={isSaving} className="min-h-11 bg-[#087a49] text-white hover:bg-[#06663d]">{isSaving ? "Enregistrement…" : "Enregistrer ma préparation"}</Button>
-                  </form>
+                <CardHeader className="px-4 py-4 sm:px-6">
+                  <CardTitle className="text-lg">Mon projet pour l’entretien</CardTitle>
+                  <CardDescription>Les informations enregistrées sont transmises à Suzanne au démarrage d’un entretien.</CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-3 px-4 pb-5 sm:grid-cols-2 sm:px-6">
+                  <Info label="Projet">{project.projectName ?? project.organizationName ?? "À préciser"}</Info>
+                  <Info label="Secteur">{project.sector || "À préciser"}</Info>
+                  <Info label="Localisation">{[project.city, project.region].filter(Boolean).join(" · ") || "À préciser"}</Info>
+                  <Info label="Avancement">{project.entrepreneurStage === "idea" ? "J’ai une idée" : project.entrepreneurStage === "preparing" ? "Je prépare mon activité" : project.entrepreneurStage === "operating" ? "Mon activité existe" : "À préciser"}</Info>
+                  <Info label="Besoin traité">{project.projectProblem || "À préciser"}</Info>
+                  <Info label="Clients visés">{project.projectCustomers || "À préciser"}</Info>
+                  <Info label="Description">{project.projectDescription || "À préciser"}</Info>
+                  <Link href={workspacePaths.entrepreneur} className="text-sm font-medium text-[#087a49] underline">Modifier les informations du projet</Link>
                 </CardContent>
               </Card>
+              {diagnosticContent}
             </>
           ) : section === "revue" ? (
             <>
@@ -402,7 +440,12 @@ export function EntrepreneurWorkspace({
                     </div>
                   ))}
                   <p className="rounded-md border border-[#efd38e] bg-[#fff9ed] p-3 text-sm leading-6 text-[#77400f]">Suzanne aide à préparer le dossier. Elle ne confirme ni l’éligibilité ni l’octroi d’un appui.</p>
-                  <Button type="button" onClick={requestReview} disabled={isSaving} className="min-h-11 bg-[#087a49] text-white hover:bg-[#06663d]">{isSaving ? "Enregistrement…" : draft.entrepreneurReviewStatus === "requested" ? "Demande déjà enregistrée" : "Demander une revue FNE"}</Button>
+                  <label className="flex items-start gap-3 text-sm text-[#36443b]">
+                    <input type="checkbox" checked={shareConsent} onChange={(event) => setShareConsent(event.target.checked)} />
+                    J’autorise la transmission de la synthèse de Suzanne à un conseiller FNE de ma zone.
+                  </label>
+                  <p className="text-sm text-[#657168]">La transmission nécessite une synthèse terminée et une ville de rattachement FNE enregistrée dans Mon projet.</p>
+                  <Button type="button" onClick={() => void requestReview()} disabled={isSaving} className="min-h-11 bg-[#087a49] text-white hover:bg-[#06663d]">{isSaving ? "Enregistrement…" : draft.entrepreneurReviewStatus === "requested" ? "Demande déjà enregistrée" : "Demander une revue FNE"}</Button>
                 </CardContent>
               </Card>
             </>

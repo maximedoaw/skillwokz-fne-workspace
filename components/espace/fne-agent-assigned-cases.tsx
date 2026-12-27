@@ -13,6 +13,11 @@ import {
 import { notify } from "@/lib/toast-notifications";
 
 type BeneficiaryAssignmentProfile = {
+  profileType?: "beneficiary" | "entrepreneur";
+  projectSector?: string | null;
+  projectDescription?: string | null;
+  projectProblem?: string | null;
+  projectCustomers?: string | null;
   situation: string | null;
   goal: string | null;
   diploma: string | null;
@@ -231,6 +236,17 @@ export function FneAgentAssignedCases({
                       Informations du dossier candidat
                     </h2>
                     <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                      {item.beneficiaryProfile.profileType === "entrepreneur" ? (
+                        <>
+                          <ProfileDetail label="Projet" value={item.beneficiaryProfile.targetRole} />
+                          <ProfileDetail label="Secteur" value={item.beneficiaryProfile.projectSector ?? null} />
+                          <ProfileDetail label="Besoin traité" value={item.beneficiaryProfile.projectProblem ?? null} />
+                          <ProfileDetail label="Clients visés" value={item.beneficiaryProfile.projectCustomers ?? null} />
+                          <ProfileDetail label="Description" value={item.beneficiaryProfile.projectDescription ?? null} />
+                          <ProfileDetail label="Accompagnement souhaité" value={item.beneficiaryProfile.focusAreas.join(", ")} />
+                        </>
+                      ) : (
+                        <>
                       <ProfileDetail
                         label="Situation"
                         value={formatSituation(item.beneficiaryProfile.situation)}
@@ -255,6 +271,8 @@ export function FneAgentAssignedCases({
                         label="Domaines d’accompagnement souhaités"
                         value={item.beneficiaryProfile.focusAreas.join(", ")}
                       />
+                        </>
+                      )}
                     </dl>
                   </section>
                   {item.reviewDecision === "approved" ? (

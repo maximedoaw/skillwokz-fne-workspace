@@ -5,10 +5,12 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { onboardingProfile } from "@/lib/db/schema";
-import { isOnboardingComplete } from "@/lib/onboarding";
+import { fneAgencyDirectory, fneRegions, isOnboardingComplete } from "@/lib/onboarding";
 
 const projectUpdateSchema = z
   .object({
+    region: z.enum(fneRegions).optional(),
+    city: z.string().trim().max(100).optional(),
     projectName: z.string().trim().max(160).optional(),
     projectProblem: z.string().trim().max(1000).optional(),
     projectCustomers: z.string().trim().max(1000).optional(),
@@ -129,6 +131,11 @@ export async function PUT(request: Request) {
     ...profile.data,
     ...parsed.data,
   };
+
+  if ((parsed.data.region !== undefined || parsed.data.city !== undefined) &&
+      !fneAgencyDirectory.some((agency) => agency.region === updatedData.region && agency.city === updatedData.city)) {
+    return Response.json({ error: "Choisis une ville et une région desservies par le FNE." }, { status: 422 });
+  }
 
   await db
     .update(onboardingProfile)

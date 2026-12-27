@@ -53,6 +53,11 @@ export type BeneficiaryAgentAssignment = {
 };
 
 export type BeneficiaryAssignmentProfile = {
+  profileType: "beneficiary" | "entrepreneur";
+  projectSector: string | null;
+  projectDescription: string | null;
+  projectProblem: string | null;
+  projectCustomers: string | null;
   situation: string | null;
   goal: string | null;
   diploma: string | null;
@@ -79,7 +84,7 @@ export async function ensureBeneficiaryAgentAssignment(
   if (!isFneAssignmentSimulationEnabled()) return null;
   const summary = diagnosticSummary?.trim() || null;
   if (
-    profile.profileType !== "beneficiary" ||
+    (profile.profileType !== "beneficiary" && profile.profileType !== "entrepreneur") ||
     profile.consent !== true ||
     !profile.region ||
     !profile.city ||
@@ -579,6 +584,11 @@ export async function getAgentAssignmentOverview(
         candidateName: getCandidateName(profile),
         targetRole: getCandidateTargetRole(profile),
         beneficiaryProfile: {
+          profileType: profile?.profileType === "entrepreneur" ? "entrepreneur" : "beneficiary",
+          projectSector: profile?.sector ?? null,
+          projectDescription: profile?.projectDescription ?? null,
+          projectProblem: profile?.projectProblem ?? null,
+          projectCustomers: profile?.projectCustomers ?? null,
           situation: profile?.situation ?? null,
           goal:
             profile?.goal === "Autre"
@@ -620,6 +630,9 @@ function getCandidateName(profile: OnboardingDraft | undefined) {
 }
 
 function getCandidateTargetRole(profile: OnboardingDraft | undefined) {
+  if (profile?.profileType === "entrepreneur") {
+    return profile.projectName || profile.organizationName || "Projet à préciser";
+  }
   return profile?.targetRole === "Autre"
     ? profile.customTargetRole || "Métier à préciser"
     : profile?.targetRole || "Métier à préciser";

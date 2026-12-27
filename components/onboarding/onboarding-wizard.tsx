@@ -833,11 +833,11 @@ export function OnboardingWizard({
                         {profileType === "entrepreneur" ? (
                           <>
                             <Field
-                              id="organizationName"
+                              id="projectName"
                               label="Nom de l’activité (facultatif)"
-                              value={draft.organizationName}
+                              value={draft.projectName ?? draft.organizationName}
                               onChange={(value) =>
-                                updateDraft("organizationName", value)
+                                updateDraft("projectName", value)
                               }
                               maxLength={160}
                               required={false}

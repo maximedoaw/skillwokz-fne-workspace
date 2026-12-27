@@ -1,3 +1,5 @@
+import { fneAgencyDirectory } from "@/lib/onboarding";
+
 export const fneDiagnosticReference = [
   "Référentiel résumé à partir des pages publiques officielles du Fonds National de l’Emploi du Cameroun, consultées le 20 décembre 2026. Présente les faits ci-dessous directement, en précisant qu’il s’agit des informations publiées à cette date. Les conditions et disponibilités peuvent évoluer.",
   "",
@@ -19,5 +21,6 @@ export const fneDiagnosticReference = [
   "",
   "Dossier de porteur de projet ou d’entreprise : les pages consultées décrivent l’inscription, l’entretien d’orientation, l’idée de projet et l’analyse de faisabilité, mais ne publient pas une liste exhaustive et uniforme de pièces obligatoires pour chaque programme/profil. Pour CIIEJ, le FNE aide à préparer le business plan; pour le financement, la procédure publiée comprend la réception du projet, la pré-faisabilité, la présélection, l’étude de rentabilité, une formation en gestion, puis éventuellement financement/installation/suivi. Le formulaire d’inscription d’une entreprise demande le nom de l’entreprise et du responsable, sa fonction, l’e-mail professionnel et le téléphone de l’entreprise, sans publier de checklist documentaire. Ne fabrique pas de pièces exigées.",
   "",
-  "Agences (https://fnecm.org/agences) : l’annuaire annonce 17 agences dans les 10 régions. Il nomme : Ngaoundéré; Agence Centrale (Yaoundé); Bafia; Mvolyé; Bertoua; Maroua; Bonabéri; Douala Bali; Douala Bassa; Nkongsamba; Garoua; Bamenda; Bafoussam; Ebolowa; Kribi; Sangmélima; Limbé. Il affiche aussi Bureau Cadres à Yaoundé comme service spécialisé. Si une adresse ou un numéro est demandé, ne l’invente pas; cette page est la source à consulter pour les coordonnées à jour.",
+  "Annuaire FNE (https://f.fnecm.org/index.php/fr/contacts/agences) : 17 agences. Les adresses ci-dessous sont des repères publiés. Ne déduis pas de quartier lorsqu’il n’est pas indiqué.",
+  ...fneAgencyDirectory.map((agency) => `${agency.region} — ${agency.city} — ${agency.name} : ${agency.address}.`),
 ].join("\n");

@@ -18,6 +18,10 @@ export async function getIdentityVerificationCandidateId(): Promise<
   return getCandidateId(true);
 }
 
+export async function getDiagnosticCandidateId(): Promise<string | Response> {
+  return getCandidateId(true);
+}
+
 async function getCandidateId(allowEntrepreneurs: boolean): Promise<string | Response> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {

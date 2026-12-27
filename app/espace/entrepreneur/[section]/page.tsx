@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AccountSettings } from "@/components/espace/account-settings";
+import { BeneficiaryDiagnostic } from "@/components/espace/beneficiary-diagnostic";
 import { EntrepreneurWorkspace } from "@/components/espace/entrepreneur-workspace";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -44,6 +45,18 @@ async function EntrepreneurSectionContent({
 
   if (!profile || profile.data.profileType !== "entrepreneur") {
     redirect("/onboarding");
+  }
+
+  if (section === "diagnostic") {
+    return (
+      <EntrepreneurWorkspace
+        section="diagnostic"
+        project={profile.data}
+        userName={session.user.name}
+        email={session.user.email}
+        diagnosticContent={<BeneficiaryDiagnostic hasUploadedCv={false} isEntrepreneur />}
+      />
+    );
   }
 
   if (section === "parametres") {
