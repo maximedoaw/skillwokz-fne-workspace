@@ -172,6 +172,8 @@ export function findFneAgency(
   );
 }
 
+export const fneAdvisorSpecialties = ["orientation", "cadres", "competences", "entrepreneuriat", "agropastoral", "microentreprise"] as const;
+
 export const fneAdvisorTypes = [
   "Conseiller emploi (orientation et placement)",
   "Conseiller Emploi du Bureau Cadres",
@@ -256,6 +258,8 @@ export const onboardingDraftSchema = z
     organizationName: optionalText(160),
     position: optionalText(120),
     fneAdvisorType: z.enum(fneAdvisorTypes).optional(),
+    fneRequestedSpecialty: z.enum(["orientation", "cadres", "competences"]).optional(),
+    fneAdvisorSpecialties: z.array(z.enum(fneAdvisorSpecialties)).max(6).optional(),
     sector: optionalText(120),
     region: optionalText(100),
     projectName: optionalText(160),
@@ -372,6 +376,7 @@ function requireProfileBasics(
   }
 
   if (draft.profileType === "entrepreneur") {
+    requireFneGeography(draft, ctx);
     requireText(
       draft.entrepreneurStage,
       "entrepreneurStage",

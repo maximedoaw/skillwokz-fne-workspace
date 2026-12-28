@@ -11,6 +11,7 @@ import {
   beneficiaryDiagnosticConversation,
 } from "@/lib/db/schema";
 import { fneAgencyDirectory, isOnboardingComplete } from "@/lib/onboarding";
+import { generateEntrepreneurBusinessModelReport, SkillwokzDiagnosticError } from "@/lib/skillwokz-diagnostic";
 import type { StoredDiagnosticMessage } from "@/lib/diagnostic-conversations";
 
 const diagnosticFinishedMessage = "J’ai terminé le diagnostic.";
@@ -65,15 +66,31 @@ export async function POST(request: Request) {
     .orderBy(desc(beneficiaryDiagnosticConversation.updatedAt))
     .limit(50);
 
-  const diagnosticSummary = conversations
-    .map(({ messages }) => getCompletedDiagnosticSummary(messages))
-    .find((summary) => summary);
+  const completedConversation = conversations
+    .map(({ messages }) => ({ messages, summary: getCompletedDiagnosticSummary(messages) }))
+    .find((conversation) => conversation.summary);
 
-  if (!diagnosticSummary) {
+  if (!completedConversation?.summary) {
     return Response.json(
       { error: "Termine le diagnostic avec Suzanne avant de partager sa synthèse." },
       { status: 409 },
     );
+  }
+
+  let diagnosticSummary = completedConversation.summary;
+  if (access.profile.profileType === "entrepreneur") {
+    try {
+      diagnosticSummary = await generateEntrepreneurBusinessModelReport(
+        access.profile,
+        completedConversation.messages,
+      );
+    } catch (error) {
+      if (!(error instanceof SkillwokzDiagnosticError)) throw error;
+      return Response.json(
+        { error: "Le rapport entrepreneurial n’a pas pu être préparé. Réessaie la transmission." },
+        { status: error.status },
+      );
+    }
   }
 
   const assignment = await ensureBeneficiaryAgentAssignment(

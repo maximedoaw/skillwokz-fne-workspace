@@ -34,6 +34,7 @@ import {
   beneficiaryTargetRoles,
   entrepreneurStages,
   fneAdvisorTypes,
+  fneAdvisorSpecialties,
   fneAgencyDirectory,
   fneRegions,
   focusOptions,
@@ -278,7 +279,7 @@ export function OnboardingWizard({
       ...current,
       region,
       city: undefined,
-      organizationName: undefined,
+      ...(current.profileType === "fne_agent" ? { organizationName: undefined } : {}),
     }));
     setIsComplete(false);
     setSavedNotice("");
@@ -296,8 +297,7 @@ export function OnboardingWizard({
     setDraft((current) => ({
       ...current,
       city,
-      organizationName:
-        matchingAgencies.length === 1 ? matchingAgencies[0].name : undefined,
+      ...(current.profileType === "fne_agent" ? { organizationName: matchingAgencies.length === 1 ? matchingAgencies[0].name : undefined } : {}),
     }));
     setIsComplete(false);
     setSavedNotice("");
@@ -451,6 +451,8 @@ export function OnboardingWizard({
       organizationName: undefined,
       position: undefined,
       fneAdvisorType: undefined,
+      fneAdvisorSpecialties: [],
+      fneRequestedSpecialty: undefined,
       sector: undefined,
       region: undefined,
       skills: keepLegacyBeneficiaryData ? current.skills ?? [] : [],
@@ -671,12 +673,12 @@ export function OnboardingWizard({
                       value={draft.lastName}
                       onChange={(value) => updateDraft("lastName", value)}
                     />
-                    {profileType === "fne_agent" || isBeneficiary ? (
+                    {profileType === "fne_agent" || isBeneficiary || profileType === "entrepreneur" ? (
                       <>
                         <div className="space-y-2">
                           <Label htmlFor="region">
-                            {isBeneficiary
-                              ? "Région de résidence"
+                            {isBeneficiary || profileType === "entrepreneur"
+                              ? "Région de rattachement FNE"
                               : "Région d’intervention"}
                           </Label>
                           <Select
@@ -708,8 +710,8 @@ export function OnboardingWizard({
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="city">
-                            {isBeneficiary
-                              ? "Ville de résidence"
+                            {isBeneficiary || profileType === "entrepreneur"
+                              ? "Ville de rattachement FNE"
                               : "Ville de l’agence"}
                           </Label>
                           <Select
@@ -740,7 +742,7 @@ export function OnboardingWizard({
                             </SelectContent>
                           </Select>
                           <p className="text-xs leading-5 text-[#68726b]">
-                            {isBeneficiary
+                            {isBeneficiary || profileType === "entrepreneur"
                               ? "Les villes proposées correspondent aux zones desservies par les agences FNE."
                               : "Les villes proposées correspondent aux agences répertoriées pour cette région."}
                           </p>
@@ -757,6 +759,19 @@ export function OnboardingWizard({
 
                     {isBeneficiary ? (
                       <>
+                        <div className="space-y-2">
+                          <Label htmlFor="fneRequestedSpecialty">Accompagnement souhaité</Label>
+                          <select id="fneRequestedSpecialty" value={draft.fneRequestedSpecialty ?? "orientation"}
+                            onChange={(event) => {
+                              const value = event.target.value;
+                              if (value === "orientation" || value === "cadres" || value === "competences") updateDraft("fneRequestedSpecialty", value);
+                            }}
+                            className="h-12 w-full rounded-md border border-[#d3d8df] bg-white px-3">
+                            <option value="orientation">Orientation et placement</option>
+                            <option value="cadres">Accompagnement Bureau Cadres</option>
+                            <option value="competences">Évaluation des compétences</option>
+                          </select>
+                        </div>
                         <Field
                           id="diploma"
                           label="Diplôme ou formation (facultatif)"
@@ -1011,6 +1026,20 @@ export function OnboardingWizard({
                                 spécialisés présentés par le FNE.
                               </p>
                             </div>
+                            <fieldset className="space-y-2">
+                              <legend className="font-medium">Spécialités d’accompagnement</legend>
+                              {fneAdvisorSpecialties.map((specialty) => (
+                                <label key={specialty} className="flex items-center gap-2 text-sm">
+                                  <input type="checkbox" checked={draft.fneAdvisorSpecialties?.includes(specialty) ?? false}
+                                    onChange={(event) => {
+                                      const current = draft.fneAdvisorSpecialties ?? [];
+                                      updateDraft("fneAdvisorSpecialties", event.target.checked ? [...current, specialty] : current.filter((item) => item !== specialty));
+                                    }} />
+                                  {({ orientation: "Orientation et placement", cadres: "Bureau Cadres", competences: "Évaluation des compétences", entrepreneuriat: "Entrepreneuriat et CIIEJ", agropastoral: "Accompagnement agro-pastoral", microentreprise: "Micro-entreprises" })[specialty]}
+                                </label>
+                              ))}
+                            </fieldset>
+
                             {draft.fneAdvisorType ===
                               "Autre fonction au FNE" && (
                               <Field

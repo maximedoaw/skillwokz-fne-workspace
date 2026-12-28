@@ -220,76 +220,85 @@ export async function promoteQueuedAssignments(region: string, city: string) {
 
   const promoted = await db.execute<PromotedAssignment>(
     sql`
-      WITH zone_lock AS MATERIALIZED (
+      WITH RECURSIVE zone_lock AS MATERIALIZED (
         SELECT pg_advisory_xact_lock(hashtext(${region}), hashtext(${city}))
       ),
       active_agent_load AS MATERIALIZED (
-        SELECT
-          profiles.user_id,
-          count(assignments.id) FILTER (
-            WHERE assignments.status = 'assigned'
-          )::int AS active_count,
+        SELECT profiles.user_id, profiles.data,
+          count(assignments.id) FILTER (WHERE assignments.status = 'assigned')::int AS active_count,
           max(assignments.assigned_at) AS last_assigned_at
         FROM onboarding_profile AS profiles
         CROSS JOIN zone_lock
-        LEFT JOIN ${beneficiaryAgentAssignment} AS assignments
-          ON assignments.agent_user_id = profiles.user_id
+        LEFT JOIN ${beneficiaryAgentAssignment} AS assignments ON assignments.agent_user_id = profiles.user_id
         WHERE profiles.completed_at IS NOT NULL
           AND profiles.data->>'profileType' = 'fne_agent'
-          AND profiles.data->>'region' = ${region}
-          AND profiles.data->>'city' = ${city}
-        GROUP BY profiles.user_id
+          AND profiles.data->>'region' = ${region} AND profiles.data->>'city' = ${city}
+        GROUP BY profiles.user_id, profiles.data
       ),
       available_slots AS MATERIALIZED (
-        SELECT
-          agents.user_id,
-          row_number() OVER (
-            ORDER BY
-              slot.level,
-              agents.last_assigned_at NULLS FIRST,
-              agents.user_id
-          ) AS slot_number
+        SELECT agents.user_id, agents.data, slot.level, agents.last_assigned_at,
+          row_number() OVER (ORDER BY slot.level, agents.last_assigned_at NULLS FIRST, agents.user_id) AS slot_number
         FROM active_agent_load AS agents
-        CROSS JOIN LATERAL generate_series(
-          agents.active_count + 1,
-          ${FNE_ACTIVE_CASE_LIMIT}
-        ) AS slot(level)
+        CROSS JOIN LATERAL generate_series(agents.active_count + 1, ${FNE_ACTIVE_CASE_LIMIT}) AS slot(level)
       ),
       locked_queue AS MATERIALIZED (
-        SELECT
-          queue.id,
-          queue.queued_at,
-          queue.created_at
+        SELECT queue.id, queue.queued_at, queue.created_at,
+          CASE
+            WHEN candidate.data->>'profileType' <> 'entrepreneur' THEN coalesce(nullif(candidate.data->>'fneRequestedSpecialty', ''), 'orientation')
+            WHEN lower(coalesce(candidate.data->>'sector', '')) ~ 'agric|élev|elev|pêche|peche|sylvic|agro|rural' THEN 'agropastoral'
+            WHEN candidate.data->>'entrepreneurStage' = 'operating' OR
+              coalesce(candidate.data->'focusAreas', '[]'::jsonb)::text ILIKE '%micro-entreprise%' THEN 'microentreprise'
+            ELSE 'entrepreneuriat'
+          END AS need,
+          candidate.data->>'profileType' AS candidate_type
         FROM ${beneficiaryAgentAssignment} AS queue
+        JOIN onboarding_profile AS candidate ON candidate.user_id = queue.candidate_user_id
         CROSS JOIN zone_lock
-        WHERE queue.region = ${region}
-          AND queue.city = ${city}
-          AND queue.status = 'queued'
+        WHERE queue.region = ${region} AND queue.city = ${city} AND queue.status = 'queued'
         ORDER BY queue.queued_at, queue.created_at, queue.id
         FOR UPDATE OF queue
       ),
       ranked_queue AS MATERIALIZED (
-        SELECT
-          id,
-          row_number() OVER (
-            ORDER BY queued_at, created_at, id
-          ) AS queue_number
-        FROM locked_queue
+        SELECT *, row_number() OVER (ORDER BY queued_at, created_at, id) AS queue_number FROM locked_queue
+      ),
+      allocation AS (
+        SELECT 0::bigint AS queue_number, ARRAY[]::bigint[] AS used_slots,
+          NULL::text AS assignment_id, NULL::text AS agent_id
+        UNION ALL
+        SELECT queue.queue_number,
+          CASE WHEN chosen.slot_number IS NULL THEN allocation.used_slots
+            ELSE array_append(allocation.used_slots, chosen.slot_number) END,
+          queue.id::text, chosen.user_id::text
+        FROM allocation
+        JOIN ranked_queue AS queue ON queue.queue_number = allocation.queue_number + 1
+        LEFT JOIN LATERAL (
+          SELECT slots.user_id, slots.slot_number FROM available_slots AS slots
+          WHERE NOT (slots.slot_number = ANY(allocation.used_slots))
+            AND (
+              coalesce(slots.data->'fneAdvisorSpecialties', '[]'::jsonb) ? queue.need
+              OR (queue.candidate_type = 'entrepreneur' AND
+                coalesce(slots.data->'fneAdvisorSpecialties', '[]'::jsonb) ? 'entrepreneuriat')
+              OR (queue.need = 'orientation' AND slots.data->>'fneAdvisorType' = 'Conseiller emploi (orientation et placement)')
+              OR (queue.need = 'cadres' AND slots.data->>'fneAdvisorType' = 'Conseiller Emploi du Bureau Cadres')
+              OR (queue.need = 'competences' AND slots.data->>'fneAdvisorType' = 'Expert évaluateur du Centre d’Évaluation des Compétences (CEC)')
+            )
+          ORDER BY
+            CASE WHEN coalesce(slots.data->'fneAdvisorSpecialties', '[]'::jsonb) ? queue.need THEN 0 ELSE 1 END,
+            slots.level, slots.last_assigned_at NULLS FIRST, slots.user_id
+          LIMIT 1
+        ) AS chosen ON true
       ),
       assignments_to_promote AS (
-        SELECT queue.id, slots.user_id AS agent_user_id
-        FROM ranked_queue AS queue
-        JOIN available_slots AS slots
-          ON slots.slot_number = queue.queue_number
+        SELECT assignment_id, agent_id FROM allocation WHERE agent_id IS NOT NULL
       )
       UPDATE ${beneficiaryAgentAssignment} AS assignments
       SET
-        agent_user_id = assignments_to_promote.agent_user_id,
+        agent_user_id = assignments_to_promote.agent_id,
         status = 'assigned',
         assigned_at = now(),
         updated_at = now()
       FROM assignments_to_promote
-      WHERE assignments.id = assignments_to_promote.id
+      WHERE assignments.id::text = assignments_to_promote.assignment_id
       RETURNING
         assignments.id,
         assignments.candidate_user_id,
