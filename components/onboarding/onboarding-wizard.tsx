@@ -35,6 +35,8 @@ import {
   entrepreneurStages,
   fneAdvisorTypes,
   fneAdvisorSpecialties,
+  fneOtherFunctions,
+  specialtyForAdvisorType,
   fneAgencyDirectory,
   fneRegions,
   focusOptions,
@@ -991,6 +993,10 @@ export function OnboardingWizard({
                                   );
                                   if (advisorType) {
                                     updateDraft("fneAdvisorType", advisorType);
+                                    const previous = specialtyForAdvisorType(draft.fneAdvisorType);
+                                    const selected = specialtyForAdvisorType(advisorType);
+                                    const specialties = (draft.fneAdvisorSpecialties ?? []).filter((item) => item !== previous);
+                                    updateDraft("fneAdvisorSpecialties", selected ? [...new Set([...specialties, selected])] : specialties);
                                     if (
                                       advisorType !== "Autre fonction au FNE"
                                     ) {
@@ -1022,7 +1028,7 @@ export function OnboardingWizard({
                                 </SelectContent>
                               </Select>
                               <p className="text-xs leading-5 text-[#68726b]">
-                                Les fonctions proposées reprennent les services
+                                Les choix comprennent des fonctions et des spécialités d’accompagnement
                                 spécialisés présentés par le FNE.
                               </p>
                             </div>
@@ -1030,7 +1036,7 @@ export function OnboardingWizard({
                               <legend className="font-medium">Spécialités d’accompagnement</legend>
                               {fneAdvisorSpecialties.map((specialty) => (
                                 <label key={specialty} className="flex items-center gap-2 text-sm">
-                                  <input type="checkbox" checked={draft.fneAdvisorSpecialties?.includes(specialty) ?? false}
+                                  <input type="checkbox" checked={specialtyForAdvisorType(draft.fneAdvisorType) === specialty || (draft.fneAdvisorSpecialties?.includes(specialty) ?? false)} disabled={specialtyForAdvisorType(draft.fneAdvisorType) === specialty}
                                     onChange={(event) => {
                                       const current = draft.fneAdvisorSpecialties ?? [];
                                       updateDraft("fneAdvisorSpecialties", event.target.checked ? [...current, specialty] : current.filter((item) => item !== specialty));
@@ -1042,14 +1048,16 @@ export function OnboardingWizard({
 
                             {draft.fneAdvisorType ===
                               "Autre fonction au FNE" && (
-                              <Field
-                                id="position"
-                                label="Précise ta fonction au FNE"
-                                value={draft.position}
-                                onChange={(value) =>
-                                  updateDraft("position", value)
-                                }
-                              />
+                              <div className="space-y-2">
+                                <Label htmlFor="otherFneFunction">Fonction au FNE</Label>
+                                <select id="otherFneFunction" value={draft.position ?? ""}
+                                  onChange={(event) => updateDraft("position", event.target.value)}
+                                  className="h-12 w-full rounded-md border border-[#d3d8df] bg-white px-3">
+                                  <option value="">Choisir une fonction</option>
+                                  {draft.position && !fneOtherFunctions.some((item) => item === draft.position) ? <option value={draft.position}>{draft.position}</option> : null}
+                                  {fneOtherFunctions.map((functionName) => <option key={functionName} value={functionName}>{functionName}</option>)}
+                                </select>
+                              </div>
                             )}
                           </>
                         )}

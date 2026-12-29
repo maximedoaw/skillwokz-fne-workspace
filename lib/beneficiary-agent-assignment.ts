@@ -278,6 +278,9 @@ export async function promoteQueuedAssignments(region: string, city: string) {
               coalesce(slots.data->'fneAdvisorSpecialties', '[]'::jsonb) ? queue.need
               OR (queue.candidate_type = 'entrepreneur' AND
                 coalesce(slots.data->'fneAdvisorSpecialties', '[]'::jsonb) ? 'entrepreneuriat')
+              OR (queue.need = 'entrepreneuriat' AND slots.data->>'fneAdvisorType' = 'Conseiller en accompagnement entrepreneurial')
+              OR (queue.need = 'agropastoral' AND slots.data->>'fneAdvisorType' = 'Conseiller en accompagnement agro-pastoral')
+              OR (queue.need = 'microentreprise' AND slots.data->>'fneAdvisorType' = 'Conseiller en accompagnement des micro-entreprises')
               OR (queue.need = 'orientation' AND slots.data->>'fneAdvisorType' = 'Conseiller emploi (orientation et placement)')
               OR (queue.need = 'cadres' AND slots.data->>'fneAdvisorType' = 'Conseiller Emploi du Bureau Cadres')
               OR (queue.need = 'competences' AND slots.data->>'fneAdvisorType' = 'Expert évaluateur du Centre d’Évaluation des Compétences (CEC)')

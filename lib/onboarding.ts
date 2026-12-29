@@ -178,8 +178,30 @@ export const fneAdvisorTypes = [
   "Conseiller emploi (orientation et placement)",
   "Conseiller Emploi du Bureau Cadres",
   "Expert évaluateur du Centre d’Évaluation des Compétences (CEC)",
+  "Conseiller en accompagnement entrepreneurial",
+  "Conseiller en accompagnement agro-pastoral",
+  "Conseiller en accompagnement des micro-entreprises",
   "Autre fonction au FNE",
 ] as const;
+
+export const fneOtherFunctions = [
+  "Coordination d’agence",
+  "Accueil et information",
+  "Suivi administratif des dossiers",
+  "Appui à la formation",
+] as const;
+
+export function specialtyForAdvisorType(type: string | undefined) {
+  switch (type) {
+    case "Conseiller emploi (orientation et placement)": return "orientation" as const;
+    case "Conseiller Emploi du Bureau Cadres": return "cadres" as const;
+    case "Expert évaluateur du Centre d’Évaluation des Compétences (CEC)": return "competences" as const;
+    case "Conseiller en accompagnement entrepreneurial": return "entrepreneuriat" as const;
+    case "Conseiller en accompagnement agro-pastoral": return "agropastoral" as const;
+    case "Conseiller en accompagnement des micro-entreprises": return "microentreprise" as const;
+    default: return undefined;
+  }
+}
 
 export const beneficiaryTargetRoles = [
   "Assistant administratif",

@@ -9,6 +9,7 @@ import {
 import { db } from "@/lib/db";
 import { onboardingProfile } from "@/lib/db/schema";
 import {
+  specialtyForAdvisorType,
   onboardingCompletionSchema,
   onboardingStepOneSchema,
   onboardingStepTwoSchema,
@@ -61,6 +62,10 @@ export async function PUT(request: Request) {
   }
 
   const { data, complete } = parsedRequest.data;
+  if (data.profileType === "fne_agent") {
+    const specialty = specialtyForAdvisorType(data.fneAdvisorType);
+    if (specialty) data.fneAdvisorSpecialties = [...new Set([...(data.fneAdvisorSpecialties ?? []), specialty])];
+  }
 
   if (complete && data.step !== 3) {
     return Response.json(
