@@ -1,0 +1,57 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c730093f-d68e-4614-9482-a3321a6457d8",
+  "prevIds": [
+    "4199f883-fd36-4513-96bf-9ac07c8efc02"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "opportunity_video_attempt",
+        "video_base64"
+      ],
+      "writes": [
+        "s|col|public.opportunity_video_attempt.video_base64",
+        "n|col|public.opportunity_video_attempt.video_base64",
+        "e|col|public.opportunity_video_attempt.video_base64"
+      ],
+      "reads": [
+        "n|tbl|public.opportunity_video_attempt",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "opportunity_video_attempt",
+        "mime_type"
+      ],
+      "writes": [
+        "s|col|public.opportunity_video_attempt.mime_type",
+        "n|col|public.opportunity_video_attempt.mime_type",
+        "e|col|public.opportunity_video_attempt.mime_type"
+      ],
+      "reads": [
+        "n|tbl|public.opportunity_video_attempt",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"opportunity_video_attempt\",\"video_base64\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"opportunity_video_attempt\",\"mime_type\"]"
+    }
+  ]
+}

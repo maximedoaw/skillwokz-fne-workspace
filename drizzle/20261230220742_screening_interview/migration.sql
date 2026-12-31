@@ -1,0 +1,1 @@
+ALTER TABLE "fne_agent_opportunity_application" ADD COLUMN "screening_interview" jsonb;

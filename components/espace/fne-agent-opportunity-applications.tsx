@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { BriefcaseBusiness, GraduationCap, Mail, MapPin } from "lucide-react";
+import type { InterviewReport } from "@/lib/opportunity-interview-report";
+import { Button } from "@/components/ui/button";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -25,6 +27,8 @@ type OpportunityType = "employment" | "training";
 type OpportunityApplication = {
   id: string;
   appliedAt: string;
+  interview: { status: string; messages: { role: string; content: string }[]; report: InterviewReport | null } | null;
+  videoAttempts: { id: string; number: number; status: string }[];
   opportunity: {
     id: string;
     type: OpportunityType;
@@ -171,6 +175,21 @@ export function FneAgentOpportunityApplications() {
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
+            <div className="space-y-3 p-4">
+              {candidates.filter((candidate) => candidate.interview || candidate.videoAttempts.length).map((candidate) => (
+                <details key={candidate.id} className="rounded-md border p-3">
+                  <summary className="cursor-pointer font-semibold">Entretien de {candidate.candidate.name}</summary>
+                  <p className="my-2 text-sm">{candidate.interview?.status === "completed" ? "Terminé" : "En cours"}</p>
+                  {candidate.videoAttempts.map((attempt) => (
+                    <p key={attempt.id} className="my-2 text-sm">Tentative {attempt.number} · {attempt.status === "saved" ? "Transcription enregistrée" : "Commencée"}</p>
+                  ))}
+                  <InterviewAnalysis applicationId={candidate.id} initialReport={candidate.interview?.report ?? null} completed={candidate.interview?.status === "completed"} />
+                  {candidate.interview?.messages.map((message, index) => (
+                    <p key={index} className="my-2 text-sm"><strong>{message.role === "assistant" ? "Suzanne" : "Candidat"} · </strong>{message.content}</p>
+                  ))}
+                </details>
+              ))}
+            </div>
             <div className="hidden overflow-hidden rounded-b-lg sm:block">
               <Table>
                 <TableHeader>
@@ -267,6 +286,52 @@ export function FneAgentOpportunityApplications() {
         </Card>
       ))}
     </div>
+  );
+}
+
+export function InterviewAnalysis({ applicationId, initialReport, completed, onReport }: {
+  applicationId: string; initialReport: InterviewReport | null; completed: boolean;
+  onReport?: (report: InterviewReport) => void;
+}) {
+  const [report, setReport] = useState(initialReport);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function analyze() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/fne-agent/opportunities/applications", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ applicationId }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Analyse indisponible.");
+      setReport(result.report as InterviewReport);
+      onReport?.(result.report as InterviewReport);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Analyse indisponible.");
+    } finally { setBusy(false); }
+  }
+  if (!completed) return null;
+  return (
+    <section className="my-3 space-y-3 rounded-md bg-[#f4faf5] p-3">
+      <h3 className="font-semibold">Rapport de présélection</h3>
+      {report ? <>
+        <p className="text-sm">{report.summary}</p>
+        {report.competencies.map((item) => (
+          <div key={item.skill} className="space-y-1 text-sm">
+            <p className="font-semibold">{item.skill} · {item.assessment === "documented" ? "Déclarée avec éléments" : item.assessment === "to_clarify" ? "À clarifier" : "Non abordée"}</p>
+            <p>{item.notes}</p>
+            {item.evidence.map((quote, i) => <blockquote key={i} className="border-l-2 pl-2">« {quote} »</blockquote>)}
+          </div>
+        ))}
+        {report.questionsToVerify.length ? <div className="text-sm"><p className="font-semibold">Questions à vérifier</p><ul className="list-disc pl-5">{report.questionsToVerify.map((question, i) => <li key={i}>{question}</li>)}</ul></div> : null}
+        <p className="text-xs text-[#526258]">Analyse des déclarations du candidat. La décision appartient au conseiller.</p>
+      </> : <>
+        <p className="text-sm">Le rapport n’est pas encore disponible.</p>
+        <Button disabled={busy} onClick={() => void analyze()}>{busy ? "Analyse…" : "Générer le rapport"}</Button>
+      </>}
+      {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+    </section>
   );
 }
 

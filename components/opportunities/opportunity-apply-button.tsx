@@ -12,6 +12,7 @@ type NextStep = "login" | "onboarding" | "follow-up" | null;
 
 type ApplyResponse = {
   alreadyApplied?: boolean;
+  interviewRequired?: boolean;
   code?: string;
   error?: string;
 };
@@ -28,6 +29,7 @@ export function OpportunityApplyButton({
   const [alreadyApplied, setAlreadyApplied] = useState(false);
   const [nextStep, setNextStep] = useState<NextStep>(null);
   const [message, setMessage] = useState("");
+  const [interviewRequired, setInterviewRequired] = useState(false);
   const actionLabel = type === "training" ? "M’inscrire" : "Postuler";
 
   async function apply() {
@@ -75,11 +77,14 @@ export function OpportunityApplyButton({
       }
 
       const hasAppliedBefore = payload.alreadyApplied === true;
+      setInterviewRequired(payload.interviewRequired === true);
       setAlreadyApplied(hasAppliedBefore);
       setIsApplied(true);
       setMessage(
         hasAppliedBefore
           ? "Tu as déjà envoyé ta candidature pour cette opportunité."
+          : payload.interviewRequired
+            ? "Ta candidature est enregistrée. Tu peux maintenant commencer ton entretien avec Suzanne."
           : type === "training"
             ? "Ton inscription a bien été transmise à l’organisme."
             : "Ta candidature a bien été transmise à l’organisme.",
@@ -147,6 +152,12 @@ export function OpportunityApplyButton({
             </Link>
           ) : null}
         </div>
+      ) : null}
+      {interviewRequired ? (
+        <Link href={`/espace/chercheur-emploi/entretiens/${encodeURIComponent(opportunityId)}`}
+          className="inline-block rounded-md bg-[#087a49] px-4 py-2 text-sm font-semibold text-white">
+          Entretien avec Suzanne
+        </Link>
       ) : null}
     </div>
   );

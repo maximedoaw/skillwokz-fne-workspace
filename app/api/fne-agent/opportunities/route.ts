@@ -27,6 +27,7 @@ export async function GET() {
         duration: fneAgentOpportunity.duration,
         startDate: fneAgentOpportunity.startDate,
         applicationUrl: fneAgentOpportunity.applicationUrl,
+        screening: fneAgentOpportunity.screening,
         createdAt: fneAgentOpportunity.createdAt,
       })
       .from(fneAgentOpportunity)
@@ -89,6 +90,7 @@ export async function POST(request: Request) {
         duration: parsed.data.duration || null,
         startDate: parsed.data.startDate || null,
         applicationUrl: parsed.data.applicationUrl || null,
+        screening: parsed.data.type === "employment" ? parsed.data.screening : null,
       })
       .returning({
         id: fneAgentOpportunity.id,
@@ -102,6 +104,7 @@ export async function POST(request: Request) {
         duration: fneAgentOpportunity.duration,
         startDate: fneAgentOpportunity.startDate,
         applicationUrl: fneAgentOpportunity.applicationUrl,
+        screening: fneAgentOpportunity.screening,
         createdAt: fneAgentOpportunity.createdAt,
       });
 

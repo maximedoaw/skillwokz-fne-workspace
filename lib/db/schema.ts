@@ -10,6 +10,8 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { OpportunityScreening } from "@/lib/opportunity-screening";
+import type { InterviewReport } from "@/lib/opportunity-interview-report";
 
 export const user = pgTable(
   "user",
@@ -316,6 +318,7 @@ export const fneAgentOpportunity = pgTable(
     duration: text("duration"),
     startDate: text("start_date"),
     applicationUrl: text("application_url"),
+    screening: jsonb("screening").$type<OpportunityScreening>(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -341,6 +344,13 @@ export const fneAgentOpportunityApplication = pgTable(
     candidateUserId: text("candidate_user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    screeningInterview: jsonb("screening_interview").$type<{
+      sessionId: string;
+      startedAt?: string;
+      report?: InterviewReport;
+      messages: { role: "user" | "assistant"; content: string }[];
+      status: "in_progress" | "completed";
+    }>(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => [
@@ -358,6 +368,14 @@ export const fneAgentOpportunityApplication = pgTable(
     ),
   ],
 );
+
+export const opportunityVideoAttempt = pgTable("opportunity_video_attempt", {
+  id: text("id").primaryKey(),
+  applicationId: text("application_id").notNull().references(() => fneAgentOpportunityApplication.id, { onDelete: "cascade" }),
+  attemptNumber: integer("attempt_number").notNull(),
+  status: text("status").$type<"started" | "saved">().notNull().default("started"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => [uniqueIndex("opportunity_video_attempt_number_unique").on(table.applicationId, table.attemptNumber)]);
 
 export const authSchema = {
   user,

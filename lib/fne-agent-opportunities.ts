@@ -9,6 +9,7 @@ import { isFneAssignmentSimulationEnabled } from "@/lib/beneficiary-agent-assign
 import { db } from "@/lib/db";
 import { onboardingProfile } from "@/lib/db/schema";
 import { isOnboardingComplete } from "@/lib/onboarding";
+import { opportunityScreeningSchema } from "@/lib/opportunity-screening";
 
 const optionalHttpUrl = z
   .string()
@@ -47,6 +48,7 @@ export const fneAgentOpportunitySchema = z.discriminatedUnion("type", [
     contractType: z.string().trim().max(100).optional(),
     duration: z.string().trim().max(100).optional(),
     startDate: z.iso.date().optional(),
+    screening: opportunityScreeningSchema,
   }),
   z.object({
     ...commonFields,

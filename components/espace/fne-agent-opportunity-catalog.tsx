@@ -13,7 +13,7 @@ import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 
 import { CameroonCityPicker } from "@/components/espace/cameroon-city-picker";
-import { FneAgentOpportunityApplications } from "@/components/espace/fne-agent-opportunity-applications";
+import { FneAgentScreeningDashboard } from "@/components/espace/fne-agent-screening-dashboard";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,6 +36,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  createScreeningQuestion,
+  opportunityScreeningSchema,
+  type OpportunityScreening,
+} from "@/lib/opportunity-screening";
 
 type OpportunityType = "employment" | "training";
 
@@ -51,6 +56,7 @@ type Opportunity = {
   duration: string | null;
   startDate: string | null;
   applicationUrl: string | null;
+  screening: OpportunityScreening | null;
   createdAt: string;
 };
 
@@ -71,6 +77,17 @@ const emptyForm = {
   applicationUrl: "",
 };
 
+function emptyScreening(): OpportunityScreening {
+  return {
+    enabled: false,
+    mode: "chat",
+    chatDurationMinutes: 15,
+    videoMaxAttempts: 1,
+    criteria: [{ skill: "", importance: "essential", question: "" }],
+    conditions: "",
+  };
+}
+
 export function FneAgentOpportunityCatalog({
   preview = false,
 }: {
@@ -79,6 +96,7 @@ export function FneAgentOpportunityCatalog({
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [type, setType] = useState<OpportunityType>("employment");
   const [form, setForm] = useState(emptyForm);
+  const [screening, setScreening] = useState<OpportunityScreening>(emptyScreening);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -141,6 +159,13 @@ export function FneAgentOpportunityCatalog({
       setError("Choisis une ville dans la liste ou saisis-la manuellement.");
       return;
     }
+    if (type === "employment") {
+      const parsed = opportunityScreeningSchema.safeParse(screening.enabled ? screening : { ...screening, criteria: [] });
+      if (!parsed.success) {
+        setError("Vérifie les compétences et questions de présélection.");
+        return;
+      }
+    }
 
     setIsSaving(true);
     setError("");
@@ -157,6 +182,7 @@ export function FneAgentOpportunityCatalog({
           body: JSON.stringify({
             ...form,
             type,
+            screening: type === "employment" ? { ...screening, criteria: screening.enabled ? screening.criteria : [] } : undefined,
             contractType: type === "employment" ? form.contractType : "",
             duration: form.duration,
             startDate: form.startDate || undefined,
@@ -197,6 +223,7 @@ export function FneAgentOpportunityCatalog({
   function startEditing(opportunity: Opportunity) {
     setEditingOpportunityId(opportunity.id);
     setType(opportunity.type);
+    setScreening(opportunity.screening ? { ...emptyScreening(), ...opportunity.screening, enabled: opportunity.screening.enabled ?? true } : emptyScreening());
     setForm({
       title: opportunity.title,
       organizationName: opportunity.organizationName,
@@ -214,6 +241,7 @@ export function FneAgentOpportunityCatalog({
   }
 
   function cancelEditing() {
+    setScreening(emptyScreening());
     setEditingOpportunityId(null);
     setIsDialogOpen(false);
     setForm((current) => ({
@@ -226,6 +254,7 @@ export function FneAgentOpportunityCatalog({
   }
 
   function startCreating(opportunityType: OpportunityType) {
+    setScreening(emptyScreening());
     setEditingOpportunityId(null);
     setType(opportunityType);
     setForm((current) => ({
@@ -483,6 +512,91 @@ export function FneAgentOpportunityCatalog({
               />
             </Field>
 
+            {type === "employment" ? (
+              <section className="space-y-4 rounded-lg border border-[#cbded1] bg-[#f4faf5] p-4" aria-label="Présélection avec Suzanne">
+                <div className="space-y-1">
+                  <h3 className="font-semibold text-[#155e35]">Présélection avec Suzanne</h3>
+                  <p className="text-sm text-[#526258]">Définis les compétences du poste et une question pour chacune. Ces éléments seront enregistrés avec l’offre pour préparer l’entretien.</p>
+                </div>
+                <label className="flex items-center gap-2 text-sm font-semibold">
+                  <input type="checkbox" checked={screening.enabled} onChange={(event) => {
+                    const enabled = event.currentTarget.checked;
+                    setScreening((current) => ({ ...current, enabled }));
+                  }} />
+                  Activer la présélection avec Suzanne pour cette offre
+                </label>
+                {screening.enabled ? <>
+                <Field label="Mode de présélection">
+                  <select className="w-full rounded-md border bg-white p-2" value={screening.mode} onChange={(event) => {
+                    const mode = event.currentTarget.value as "chat" | "video";
+                    setScreening((current) => ({ ...current, mode }));
+                  }}>
+                    <option value="chat">Chat avec Suzanne</option>
+                    <option value="video">Entretien vidéo avec Suzanne</option>
+                  </select>
+                </Field>
+                {screening.mode === "chat" ? (
+                  <Field label="Durée maximale du chat (minutes)">
+                    <Input type="number" min={1} max={60} required value={screening.chatDurationMinutes} onChange={(event) => {
+                      const value = Number(event.currentTarget.value);
+                      setScreening((current) => ({ ...current, chatDurationMinutes: value }));
+                    }} />
+                  </Field>
+                ) : (
+                  <Field label="Nombre maximal de tentatives vidéo">
+                    <Input type="number" min={1} max={5} required value={screening.videoMaxAttempts} onChange={(event) => {
+                      const value = Number(event.currentTarget.value);
+                      setScreening((current) => ({ ...current, videoMaxAttempts: value }));
+                    }} />
+                  </Field>
+                )}
+                {screening.criteria.map((criterion, index) => (
+                  <div key={index} className="space-y-3 rounded-md border border-[#dce2dc] bg-white p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold">Compétence {index + 1}</span>
+                      {screening.criteria.length > 1 ? (
+                        <Button type="button" variant="outline" onClick={() => setScreening((current) => ({ ...current, criteria: current.criteria.filter((_, i) => i !== index) }))}>Retirer</Button>
+                      ) : null}
+                    </div>
+                    <Field label="Compétence professionnelle">
+                      <Input required minLength={2} maxLength={120} value={criterion.skill} placeholder="Ex. Rapprochement bancaire" onChange={(event) => {
+                        const skill = event.currentTarget.value;
+                        setScreening((current) => ({ ...current, criteria: current.criteria.map((item, i) => i === index ? { ...item, skill } : item) }));
+                      }} />
+                    </Field>
+                    <Field label="Importance pour le poste">
+                      <select className="w-full rounded-md border border-[#d3d8df] bg-white p-2 text-sm" value={criterion.importance} onChange={(event) => {
+                        const importance = event.currentTarget.value as "essential" | "desirable";
+                        setScreening((current) => ({ ...current, criteria: current.criteria.map((item, i) => i === index ? { ...item, importance } : item) }));
+                      }}>
+                        <option value="essential">Indispensable</option>
+                        <option value="desirable">Souhaitée</option>
+                      </select>
+                    </Field>
+                    <Field label="Question de présélection">
+                      <Textarea required minLength={5} maxLength={500} rows={3} value={criterion.question} placeholder="Ex. Comment vérifies-tu un écart bancaire ?" onChange={(event) => {
+                        const question = event.currentTarget.value;
+                        setScreening((current) => ({ ...current, criteria: current.criteria.map((item, i) => i === index ? { ...item, question } : item) }));
+                      }} />
+                    </Field>
+                    <Button type="button" variant="outline" disabled={criterion.skill.trim().length < 2} onClick={() => setScreening((current) => ({ ...current, criteria: current.criteria.map((item, i) => i === index ? { ...item, question: createScreeningQuestion(item.skill) } : item) }))}>
+                      Proposer une question à adapter
+                    </Button>
+                  </div>
+                ))}
+                <Button type="button" variant="outline" disabled={screening.criteria.length >= 8} onClick={() => setScreening((current) => ({ ...current, criteria: [...current.criteria, { skill: "", importance: "desirable", question: "" }] }))}>
+                  <Plus size={16} aria-hidden="true" /> Ajouter une compétence
+                </Button>
+                <Field label="Conditions professionnelles à clarifier (facultatif)">
+                  <Textarea maxLength={1000} rows={2} value={screening.conditions} placeholder="Ex. Présence sur site à Douala du lundi au vendredi" onChange={(event) => {
+                    const conditions = event.currentTarget.value;
+                    setScreening((current) => ({ ...current, conditions }));
+                  }} />
+                </Field>
+                </> : <p className="text-sm text-[#526258]">La candidature sera envoyée directement sans entretien Suzanne.</p>}
+              </section>
+            ) : null}
+
             {error ? (
               <p
                 role="alert"
@@ -694,7 +808,7 @@ export function FneAgentOpportunityCatalog({
         </TabsContent>
         {!preview ? (
           <TabsContent value="applications">
-            <FneAgentOpportunityApplications />
+            <FneAgentScreeningDashboard />
           </TabsContent>
         ) : null}
       </Tabs>

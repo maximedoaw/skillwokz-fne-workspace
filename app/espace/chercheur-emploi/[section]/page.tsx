@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 
 import { AccountSettings } from "@/components/espace/account-settings";
 import { PublishedOpportunities } from "@/components/opportunities/published-job-offers";
+import { CandidateInterviewList } from "@/components/opportunities/candidate-interview-list";
 import type { OfferSearchParams } from "@/components/opportunities/published-job-offers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BeneficiaryDiagnostic } from "@/components/espace/beneficiary-diagnostic";
@@ -344,6 +345,7 @@ async function BeneficiarySectionContent({
         </Card>
       ) : null}
 
+      {section === "suivi" ? <CandidateInterviewList /> : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {content.previous.href === workspacePaths.beneficiaryDiagnostic ? (
           <DiagnosticTransitionLink

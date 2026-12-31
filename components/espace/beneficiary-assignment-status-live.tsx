@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { fnePhysicalDossierDocuments } from "@/lib/fne-physical-dossier";
-import { notify } from "@/lib/toast-notifications";
 import type {
   BeneficiaryAgentAssignment,
   BeneficiaryAgentReviewHistoryEntry,
@@ -91,20 +90,7 @@ export function BeneficiaryAssignmentStatusLive({
           latestReviewEvent.id !== lastReviewEventId.current
         ) {
           lastReviewEventId.current = latestReviewEvent.id;
-          if (latestReviewEvent.action === "approved") {
-            notify(
-              "success",
-              "Ton dossier vient d’être validé par l’agent FNE.",
-            );
-            router.refresh();
-          } else if (latestReviewEvent.action === "needs_documents") {
-            notify(
-              "warning",
-              "L’agent FNE a demandé des pièces complémentaires pour ton dossier.",
-            );
-          } else {
-            notify("info", "Tu as reçu un message de ton agent FNE.");
-          }
+          if (latestReviewEvent.action === "approved") router.refresh();
         }
         setEnabled(result.enabled);
         setAssignment(

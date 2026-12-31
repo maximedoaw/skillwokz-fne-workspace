@@ -3,6 +3,7 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 import "react-toastify/dist/ReactToastify.css";
 
+import { AssignmentNotificationListener } from "@/components/espace/assignment-notification-listener";
 import { NotificationToaster } from "@/components/ui/notification-toaster";
 
 const geistSans = Geist({
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         {children}
         <NotificationToaster />
+        <AssignmentNotificationListener />
       </body>
     </html>
   );

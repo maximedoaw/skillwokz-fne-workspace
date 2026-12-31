@@ -1,0 +1,260 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4199f883-fd36-4513-96bf-9ac07c8efc02",
+  "prevIds": [
+    "4ef83fc7-b377-4dd8-ba30-230c79c4c247"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "opportunity_video_attempt"
+      ],
+      "writes": [
+        "s|tbl|public.opportunity_video_attempt",
+        "n|tbl|public.opportunity_video_attempt",
+        "e|tbl|public.opportunity_video_attempt",
+        "n|rel|public.opportunity_video_attempt",
+        "n|type|public.opportunity_video_attempt",
+        "n|rel|public.opportunity_video_attempt_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "opportunity_video_attempt",
+        "opportunity_video_attempt_number_unique"
+      ],
+      "writes": [
+        "s|idx|public.opportunity_video_attempt_number_unique",
+        "n|idx|public.opportunity_video_attempt_number_unique",
+        "e|idx|public.opportunity_video_attempt_number_unique",
+        "n|rel|public.opportunity_video_attempt_number_unique"
+      ],
+      "reads": [
+        "n|tbl|public.opportunity_video_attempt",
+        "n|sch|public",
+        "n|col|public.opportunity_video_attempt.application_id",
+        "n|col|public.opportunity_video_attempt.attempt_number"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "opportunity_video_attempt"
+      ],
+      "writes": [
+        "s|fk|public.opportunity_video_attempt.opportunity_video_attempt_7qJj9B69YlB1_fkey",
+        "n|fk|public.opportunity_video_attempt.opportunity_video_attempt_7qJj9B69YlB1_fkey",
+        "e|fk|public.opportunity_video_attempt.opportunity_video_attempt_7qJj9B69YlB1_fkey",
+        "n|con|public.opportunity_video_attempt.opportunity_video_attempt_7qJj9B69YlB1_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.opportunity_video_attempt",
+        "n|sch|public",
+        "n|tbl|public.fne_agent_opportunity_application",
+        "n|sch|public",
+        "n|col|public.opportunity_video_attempt.application_id",
+        "n|col|public.fne_agent_opportunity_application.id",
+        "e|uniqueness|public.fne_agent_opportunity_application.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "opportunity_video_attempt",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "opportunity_video_attempt",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "opportunity_video_attempt",
+        "name": "application_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "opportunity_video_attempt",
+        "name": "attempt_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "opportunity_video_attempt",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'started'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "opportunity_video_attempt",
+        "name": "video_base64",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "opportunity_video_attempt",
+        "name": "mime_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "opportunity_video_attempt",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "opportunity_video_attempt",
+        "name": "opportunity_video_attempt_number_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "application_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "attempt_number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "opportunity_video_attempt",
+        "name": "opportunity_video_attempt_7qJj9B69YlB1_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "application_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "fne_agent_opportunity_application",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "opportunity_video_attempt",
+        "name": "opportunity_video_attempt_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

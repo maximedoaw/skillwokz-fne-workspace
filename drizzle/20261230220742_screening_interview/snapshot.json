@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4ef83fc7-b377-4dd8-ba30-230c79c4c247",
+  "prevIds": [
+    "1fad4099-3365-4d33-aab1-9e1a94dbba57"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "fne_agent_opportunity_application",
+        "screening_interview"
+      ],
+      "writes": [
+        "s|col|public.fne_agent_opportunity_application.screening_interview",
+        "n|col|public.fne_agent_opportunity_application.screening_interview",
+        "e|col|public.fne_agent_opportunity_application.screening_interview"
+      ],
+      "reads": [
+        "n|tbl|public.fne_agent_opportunity_application",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fne_agent_opportunity_application",
+        "name": "screening_interview",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

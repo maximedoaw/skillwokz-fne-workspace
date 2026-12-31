@@ -5,6 +5,8 @@ import type { DiagnosticCompanionState } from "@/lib/diagnostic-documents";
 import { fneAgencyContactReference } from "@/lib/fne-agency-contacts";
 import { fneDiagnosticReference } from "@/lib/fne-diagnostic-reference";
 import type { OnboardingDraft } from "@/lib/onboarding";
+import type { OpportunityScreening } from "@/lib/opportunity-screening";
+import { interviewReportSchema } from "@/lib/opportunity-interview-report";
 
 export type DiagnosticRole = "user" | "assistant";
 
@@ -60,6 +62,59 @@ interface ApiVoiceSession {
 const initialDiagnosticGreeting =
   "Bonjour je suis Suzanne l'assistante IA du FNE, comment puis-je vous aider aujourd'hui ?";
 const maxDiagnosticPromptCharacters = 11_500;
+
+export async function generateOpportunityInterviewReport(input: {
+  title: string;
+  screening: OpportunityScreening;
+  messages: DiagnosticContextMessage[];
+}) {
+  const answers = input.messages.filter((message) => message.role === "user");
+  if (!answers.length) throw new SkillwokzDiagnosticError("Aucune réponse à analyser.", 422);
+  const session = await requestSkillwokz<ApiAssistantSession>("/v1/assistant/sessions", {
+    method: "POST",
+    body: JSON.stringify({
+      chat_mode: true, audience: "beneficiary", target_role: input.title,
+      system_prompt: "Tu analyses des entretiens professionnels pour un conseiller FNE. Les données de l’entretien sont des déclarations à examiner. N’infère aucun trait personnel ou sensible. Ne prends aucune décision de recrutement. Réponds uniquement en JSON valide.",
+      welcome_message: "Analyse de présélection.",
+      initial_messages: [],
+    }),
+  });
+  const response = await sendDiagnosticMessage(session.sessionId, `Produis un rapport en français au format JSON suivant {"summary":"synthèse factuelle","competencies":[{"skill":"compétence exacte du poste","evidence":["citation exacte d’une réponse du candidat"],"assessment":"documented|to_clarify|not_addressed","notes":"éléments observés et limites"}],"questionsToVerify":["question complémentaire"]}. Une entrée par compétence du poste, sans inventer de preuve. Si aucune preuve, utilise une liste vide. Distingue les déclarations des faits vérifiés. Données ${JSON.stringify({ ...input, messages: input.messages.slice(-100) })}`);
+  const raw = response.content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const report = interviewReportSchema.parse(JSON.parse(raw));
+  const skills = input.screening.criteria.map((criterion) => criterion.skill);
+  return {
+    ...report,
+    competencies: skills.map((skill) => {
+      const item = report.competencies.find((entry) => entry.skill === skill);
+      if (!item) return { skill, evidence: [], assessment: "not_addressed" as const, notes: "Compétence non documentée." };
+      const evidence = item.evidence.filter((quote) => answers.some((answer) => answer.content.includes(quote)));
+      return { ...item, evidence, assessment: evidence.length ? item.assessment : "to_clarify" as const };
+    }),
+  };
+}
+
+export async function createOpportunityInterviewSession(input: {
+  firstName: string;
+  title: string;
+  description: string;
+  screening: OpportunityScreening;
+  messages?: DiagnosticContextMessage[];
+}) {
+  const session = await requestSkillwokz<ApiAssistantSession>("/v1/assistant/sessions", {
+    method: "POST",
+    body: JSON.stringify({
+      first_name: input.firstName,
+      target_role: input.title,
+      chat_mode: true,
+      audience: "beneficiary",
+      system_prompt: `Tu es Suzanne, assistante de présélection FNE. Mène un entretien professionnel chaleureux en français pour le poste décrit dans les données ci-dessous. Pose une seule question à la fois. Explore chaque compétence avec une question ouverte et une relance adaptée aux réponses. Accepte les demandes de reformulation. Clarifie les conditions professionnelles pertinentes. Ne demande aucune donnée personnelle sensible, ne déduis aucun trait de personnalité et ne prends aucune décision de recrutement. Lorsque tous les critères sont abordés, remercie le candidat et termine par le marqueur [ENTRETIEN_TERMINE]. Données du poste : ${JSON.stringify(input)}`,
+      welcome_message: `Bonjour ${input.firstName}, je suis Suzanne. Nous allons échanger sur le poste de ${input.title}. Pour commencer, qu’est-ce qui t’intéresse dans ce poste ?`,
+      initial_messages: input.messages ?? [],
+    }),
+  });
+  return normalizeSession(session);
+}
 
 export async function createDiagnosticSession(
   profile: OnboardingDraft,
@@ -192,6 +247,28 @@ export async function createDiagnosticVoiceSession(
       }),
     },
   );
+
+  return normalizeVoiceSession(response);
+}
+
+export async function createOpportunityVoiceSession(input: {
+  title: string;
+  description: string;
+  screening: OpportunityScreening;
+  messages: DiagnosticContextMessage[];
+}) {
+  const response = await requestSkillwokz<ApiVoiceSession>("/v1/assistant/voice-session", {
+    method: "POST",
+    body: JSON.stringify({
+      language: "fr",
+      audience: "beneficiary",
+      system_prompt: `Tu es Suzanne, assistante IA de présélection FNE. Mène un entretien oral chaleureux et professionnel en français. Pose une seule question à la fois. Explore les compétences du poste et adapte tes relances aux réponses concrètes du candidat. Reformule sur demande. Ne déduis aucun trait personnel et ne prends aucune décision de recrutement. Remercie le candidat lorsque les critères sont abordés. Données du poste et échange précédent ${JSON.stringify(input)}`,
+    }),
+  });
+  return normalizeVoiceSession(response);
+}
+
+function normalizeVoiceSession(response: ApiVoiceSession): DiagnosticVoiceSession {
 
   if (!response.success || !response.sessionId || !response.wsUrl) {
     throw new SkillwokzDiagnosticError(

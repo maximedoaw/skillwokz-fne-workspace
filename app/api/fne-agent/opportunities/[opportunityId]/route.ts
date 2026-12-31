@@ -53,6 +53,7 @@ export async function PATCH(
         duration: parsed.data.duration || null,
         startDate: parsed.data.startDate || null,
         applicationUrl: parsed.data.applicationUrl || null,
+        screening: parsed.data.type === "employment" ? parsed.data.screening : null,
         updatedAt: new Date(),
       })
       .where(
@@ -73,6 +74,7 @@ export async function PATCH(
         duration: fneAgentOpportunity.duration,
         startDate: fneAgentOpportunity.startDate,
         applicationUrl: fneAgentOpportunity.applicationUrl,
+        screening: fneAgentOpportunity.screening,
         createdAt: fneAgentOpportunity.createdAt,
       });
 

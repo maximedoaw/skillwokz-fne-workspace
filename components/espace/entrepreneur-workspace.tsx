@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Check, Menu, Mic, MicOff, X } from "lucide-react";
 
+import { BeneficiaryAssignmentStatusLive } from "@/components/espace/beneficiary-assignment-status-live";
 import { AccountAvatarMenu } from "@/components/espace/account-avatar-menu";
 import { DiagnosticTransitionLink } from "@/components/espace/diagnostic-transition-link";
 import { Badge } from "@/components/ui/badge";
@@ -135,7 +136,7 @@ export function EntrepreneurWorkspace({
     section === "dashboard" ? 1 :
     section === "diagnostic" ? 2 :
     section === "revue" ? 3 :
-    section === "accompagnement" ? 4 : 5;
+    section === "suivi" ? 4 : 0;
 
   const headerLinks = [
     { label: "Mon projet", href: workspacePaths.entrepreneur },
@@ -146,15 +147,10 @@ export function EntrepreneurWorkspace({
     { id: 1, label: "Mon projet", href: workspacePaths.entrepreneur },
     { id: 2, label: "Entretien avec Suzanne", href: workspacePaths.entrepreneurDiagnostic },
     { id: 3, label: "Revue FNE", href: workspacePaths.entrepreneurReview },
-    { id: 4, label: "Accompagnement", href: workspacePaths.entrepreneurPlan },
-    { id: 5, label: "Suivi", href: workspacePaths.entrepreneurFollowUp },
+    { id: 4, label: "Suivi", href: workspacePaths.entrepreneurFollowUp },
   ];
 
   const milestones = draft.entrepreneurPlanMilestones ?? [];
-  const doneCount = milestones.filter((item) => item.status === "done").length;
-  const planPercent = milestones.length
-    ? Math.round((doneCount / milestones.length) * 100)
-    : 0;
   const projectFields = [
     draft.projectName || draft.organizationName,
     draft.projectProblem,
@@ -351,7 +347,7 @@ export function EntrepreneurWorkspace({
 
           {section === "parametres" ? settingsContent : section === "dashboard" ? (
             <>
-              <PageHeader step="ÉTAPE 1 SUR 5 · MON PROJET" title="Tableau de bord du projet" description="Reprends les informations de ton onboarding et précise les éléments utiles à ton accompagnement." />
+              <PageHeader step="ÉTAPE 1 SUR 4 · MON PROJET" title="Tableau de bord du projet" description="Reprends les informations de ton onboarding et précise les éléments utiles à ton accompagnement." />
               <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
                 <CardHeader className="border-b border-[#e8ece8] px-4 py-4 sm:px-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -429,7 +425,7 @@ export function EntrepreneurWorkspace({
             </>
           ) : section === "revue" ? (
             <>
-              <PageHeader step="ÉTAPE 3 SUR 5 · REVUE FNE" title="Revue et orientation" description="Prépare ton dossier pour une revue humaine. Les pistes ci-dessous sont des suggestions à confirmer par le FNE." />
+              <PageHeader step="ÉTAPE 3 SUR 4 · REVUE FNE" title="Revue et orientation" description="Prépare ton dossier pour une revue humaine. Les pistes ci-dessous sont des suggestions à confirmer par le FNE." />
               <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
                 <CardHeader className="px-4 py-4 sm:px-6"><CardTitle className="text-lg">Dispositifs à examiner</CardTitle></CardHeader>
                 <CardContent className="space-y-4 px-4 pb-5 sm:px-6">
@@ -451,7 +447,7 @@ export function EntrepreneurWorkspace({
             </>
           ) : section === "accompagnement" ? (
             <>
-              <PageHeader step="ÉTAPE 4 SUR 5 · ACCOMPAGNEMENT" title="Plan d’accompagnement" description="Découpe les prochaines démarches en jalons concrets à suivre avec ton conseiller." />
+              <PageHeader step="ACCOMPAGNEMENT" title="Plan d’accompagnement" description="Découpe les prochaines démarches en jalons concrets à suivre avec ton conseiller." />
               <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
                 <CardHeader className="border-b border-[#e8ece8] px-4 py-4 sm:px-6"><CardTitle className="text-lg">Ajouter un jalon</CardTitle></CardHeader>
                 <CardContent className="p-4 sm:p-6">
@@ -483,12 +479,15 @@ export function EntrepreneurWorkspace({
             </>
           ) : (
             <>
-              <PageHeader step="ÉTAPE 5 SUR 5 · SUIVI" title="Suivi de l’activité" description="Actualise ton avancement, tes difficultés et tes prochains besoins pour préparer les points de suivi." />
+              <PageHeader step="ÉTAPE 4 SUR 4 · SUIVI" title="Suivi de l’activité" description="Consulte les demandes de pièces et les messages du conseiller FNE, puis actualise ton activité." />
               <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
-                <CardHeader className="border-b border-[#e8ece8] px-4 py-4 sm:px-6">
-                  <div className="flex items-center justify-between gap-3"><CardTitle className="text-lg">Progression du plan</CardTitle><span className="text-sm font-semibold text-[#087a49]">{planPercent} %</span></div>
-                  <Progress value={planPercent} className="mt-3" />
-                </CardHeader>
+                <CardHeader className="px-4 py-4 sm:px-6"><CardTitle className="text-lg">Messages et signalements FNE</CardTitle></CardHeader>
+                <CardContent className="px-4 pb-5 sm:px-6">
+                  <BeneficiaryAssignmentStatusLive initialEnabled={true} initialAssignment={null} initialQueuePosition={null} initialReviewHistory={[]} />
+                </CardContent>
+              </Card>
+              <Card className="gap-0 border border-[#dce2dc] bg-white py-0 shadow-sm ring-0">
+                <CardHeader className="border-b border-[#e8ece8] px-4 py-4 sm:px-6"><CardTitle className="text-lg">Mon suivi</CardTitle></CardHeader>
                 <CardContent className="p-4 sm:p-6">
                   <form onSubmit={saveFollowUp} className="space-y-4">
                     <Field label="État actuel de l’activité">

@@ -68,6 +68,7 @@ export async function POST(
       .select({
         id: fneAgentOpportunity.id,
         type: fneAgentOpportunity.type,
+        screening: fneAgentOpportunity.screening,
       })
       .from(fneAgentOpportunity)
       .where(eq(fneAgentOpportunity.id, opportunityId))
@@ -118,7 +119,7 @@ export async function POST(
       .returning({ id: fneAgentOpportunityApplication.id });
 
     return Response.json(
-      { success: true, alreadyApplied: !application },
+      { success: true, alreadyApplied: !application, interviewRequired: opportunity.type === "employment" && !!opportunity.screening && opportunity.screening.enabled !== false },
       {
         status: application ? 201 : 200,
         headers: { "Cache-Control": "no-store" },
