@@ -62,7 +62,7 @@ async function OnboardingContent({
     profile.data.profileType === "fne_agent" &&
     isOnboardingComplete(profile.data)
   ) {
-    redirect(workspacePaths.fneAgent);
+    redirect(profile.data.fneAgencyRole === "head" ? "/espace/chef-agence" : workspacePaths.fneAgent);
   }
   if (
     !isEditing &&

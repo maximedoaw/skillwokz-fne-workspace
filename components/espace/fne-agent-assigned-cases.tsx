@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FNE_ACTIVE_CASE_LIMIT } from "@/lib/fne-agent-assignment-constants";
+import { FneTransferRequest } from "@/components/espace/fne-transfer-request";
 import {
   fnePhysicalDossierDocuments,
   type FnePhysicalDossierDocumentId,
@@ -206,6 +207,9 @@ export function FneAgentAssignedCases({
                   </p>
                 </CardHeader>
                 <CardContent>
+                  {(item.assignmentStatus === "assigned" || item.reviewDecision === "needs_documents") ? (
+                    <div className="mb-4"><FneTransferRequest assignmentId={item.id} /></div>
+                  ) : null}
                   {item.diagnosticSummary ? (
                     <section className="mb-4 rounded-md bg-[#f5f4f1] p-4">
                       <h2 className="text-sm font-semibold text-[#26392d]">

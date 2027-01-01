@@ -28,12 +28,14 @@ type SubtitleSpeaker = "Suzanne" | "Vous" | null;
 type VoiceContextMessage = Pick<DiagnosticMessage, "role" | "content">;
 
 export function BeneficiaryDiagnosticVoice({
+  opportunityId,
   includeCvContext,
   contextMessages,
   onTranscript,
   onTranscriptUpdate,
   onActiveChange,
 }: {
+  opportunityId?: string;
   includeCvContext: boolean;
   contextMessages: VoiceContextMessage[];
   onTranscript: (messages: DiagnosticMessage[], conversationId: string) => void;
@@ -270,10 +272,12 @@ export function BeneficiaryDiagnosticVoice({
       });
       setHasCameraStream(true);
 
-      const response = await fetch("/api/diagnostic/voice-session", {
+      const response = await fetch(opportunityId
+        ? `/api/opportunities/${encodeURIComponent(opportunityId)}/interview`
+        : "/api/diagnostic/voice-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(opportunityId ? { action: "voice-start" } : {
           contextMessages: contextMessages.map(({ role, content }) => ({
             role,
             content,
@@ -286,7 +290,12 @@ export function BeneficiaryDiagnosticVoice({
       if (!response.ok) {
         throw new Error(readError(payload, "Impossible de démarrer la visio."));
       }
-      const session = parseVoiceSession(payload);
+      const session = opportunityId && payload && typeof payload === "object" &&
+        "sessionId" in payload && typeof payload.sessionId === "string" &&
+        "wsUrl" in payload && typeof payload.wsUrl === "string" &&
+        "attemptId" in payload && typeof payload.attemptId === "string"
+        ? { sessionId: payload.sessionId, wsUrl: payload.wsUrl, conversationId: payload.attemptId }
+        : parseVoiceSession(payload);
       conversationIdRef.current = session.conversationId;
 
       const client = new PipecatClient({
@@ -635,8 +644,9 @@ export function BeneficiaryDiagnosticVoice({
               />
               <span>
                 J’accepte de transmettre le son de mon microphone au service
-                SkillWokz. En mode Visio, l’image reste un aperçu local et
-                n’est pas envoyée à l’agent.
+                SkillWokz. {opportunityId
+                  ? "La transcription sera conservée pour le conseiller FNE. Ma caméra reste locale."
+                  : "En mode Visio, l’image reste un aperçu local et n’est pas envoyée à l’agent."}
               </span>
             </label>
             {error ? (
@@ -681,9 +691,9 @@ export function BeneficiaryDiagnosticVoice({
               </button>
             ) : null}
             <div className={isFullscreen ? "text-center" : ""}>
-              <p className="text-sm font-semibold">Diagnostic FNE en visio</p>
+              <p className="text-sm font-semibold">{opportunityId ? "Présélection FNE en visio" : "Diagnostic FNE en visio"}</p>
               <p className="text-xs text-[#c5d2c9]">
-                {isFullscreen ? "Étape 2 sur 5 · " : ""}
+                {isFullscreen && !opportunityId ? "Étape 2 sur 5 · " : ""}
                 {phase === "live" ? "En direct avec Suzanne" : "Connexion à Suzanne…"}
               </p>
             </div>

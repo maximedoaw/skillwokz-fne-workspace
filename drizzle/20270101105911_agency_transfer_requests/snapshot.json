@@ -1,0 +1,536 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7b3f25b7-69f5-44a8-890f-3ee438107c0c",
+  "prevIds": [
+    "c730093f-d68e-4614-9482-a3321a6457d8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_agent_transfer_request"
+      ],
+      "writes": [
+        "s|tbl|public.beneficiary_agent_transfer_request",
+        "n|tbl|public.beneficiary_agent_transfer_request",
+        "e|tbl|public.beneficiary_agent_transfer_request",
+        "n|rel|public.beneficiary_agent_transfer_request",
+        "n|type|public.beneficiary_agent_transfer_request",
+        "n|rel|public.beneficiary_agent_transfer_request_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "beneficiary_agent_transfer_request",
+        "beneficiary_transfer_agency_status_index"
+      ],
+      "writes": [
+        "s|idx|public.beneficiary_transfer_agency_status_index",
+        "n|idx|public.beneficiary_transfer_agency_status_index",
+        "e|idx|public.beneficiary_transfer_agency_status_index",
+        "n|rel|public.beneficiary_transfer_agency_status_index"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_transfer_request",
+        "n|sch|public",
+        "n|col|public.beneficiary_agent_transfer_request.agency_name",
+        "n|col|public.beneficiary_agent_transfer_request.status",
+        "n|col|public.beneficiary_agent_transfer_request.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "beneficiary_agent_transfer_request",
+        "beneficiary_transfer_pending_unique"
+      ],
+      "writes": [
+        "s|idx|public.beneficiary_transfer_pending_unique",
+        "n|idx|public.beneficiary_transfer_pending_unique",
+        "e|idx|public.beneficiary_transfer_pending_unique",
+        "n|rel|public.beneficiary_transfer_pending_unique"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_transfer_request",
+        "n|sch|public",
+        "n|col|public.beneficiary_agent_transfer_request.assignment_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_agent_transfer_request"
+      ],
+      "writes": [
+        "s|fk|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_HGaKz4clmEkz_fkey",
+        "n|fk|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_HGaKz4clmEkz_fkey",
+        "e|fk|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_HGaKz4clmEkz_fkey",
+        "n|con|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_HGaKz4clmEkz_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_transfer_request",
+        "n|sch|public",
+        "n|tbl|public.beneficiary_agent_assignment",
+        "n|sch|public",
+        "n|col|public.beneficiary_agent_transfer_request.assignment_id",
+        "n|col|public.beneficiary_agent_assignment.id",
+        "e|uniqueness|public.beneficiary_agent_assignment.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_agent_transfer_request"
+      ],
+      "writes": [
+        "s|fk|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_requester_id_user_id_fkey",
+        "n|fk|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_requester_id_user_id_fkey",
+        "e|fk|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_requester_id_user_id_fkey",
+        "n|con|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_requester_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_transfer_request",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.beneficiary_agent_transfer_request.requester_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_agent_transfer_request"
+      ],
+      "writes": [
+        "s|fk|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_target_id_user_id_fkey",
+        "n|fk|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_target_id_user_id_fkey",
+        "e|fk|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_target_id_user_id_fkey",
+        "n|con|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_target_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_transfer_request",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.beneficiary_agent_transfer_request.target_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "beneficiary_agent_transfer_request"
+      ],
+      "writes": [
+        "s|fk|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_reviewer_id_user_id_fkey",
+        "n|fk|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_reviewer_id_user_id_fkey",
+        "e|fk|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_reviewer_id_user_id_fkey",
+        "n|con|public.beneficiary_agent_transfer_request.beneficiary_agent_transfer_request_reviewer_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.beneficiary_agent_transfer_request",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.beneficiary_agent_transfer_request.reviewer_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "beneficiary_agent_transfer_request",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "assignment_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "requester_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "target_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "agency_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "justification",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "attachment_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "attachment_base64",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "reviewer_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "review_note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "reviewed_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "beneficiary_transfer_agency_status_index",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "agency_name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "beneficiary_transfer_pending_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "assignment_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "status = 'pending'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "beneficiary_agent_transfer_request_HGaKz4clmEkz_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "assignment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "beneficiary_agent_assignment",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "beneficiary_agent_transfer_request_requester_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "requester_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "beneficiary_agent_transfer_request_target_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "target_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "beneficiary_agent_transfer_request_reviewer_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "reviewer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "beneficiary_agent_transfer_request",
+        "name": "beneficiary_agent_transfer_request_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

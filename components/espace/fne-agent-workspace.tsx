@@ -13,6 +13,7 @@ import Link from "next/link";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FneAgentOpportunityCatalog } from "@/components/espace/fne-agent-opportunity-catalog";
+import { FneAgentQueue } from "@/components/espace/fne-agent-queue";
 import type { FneAgentAssignedCase } from "@/components/espace/fne-agent-assigned-cases";
 import { FneAgentDashboardCaseSearch } from "@/components/espace/fne-agent-dashboard-case-search";
 import { FneAgentTalentPool } from "@/components/espace/fne-agent-talent-pool";
@@ -353,6 +354,7 @@ function DashboardContent({
         </Card>
       </section>
 
+      {simulationEnabled ? <FneAgentQueue /> : null}
       <FneAgentOpportunityCatalog preview />
 
       <p className="flex items-start gap-2 text-xs leading-5 text-[#68726b]">

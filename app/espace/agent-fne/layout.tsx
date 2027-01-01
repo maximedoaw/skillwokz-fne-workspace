@@ -38,6 +38,9 @@ export default async function FneAgentLayout({
   if (profile?.data.profileType === "beneficiary") {
     redirect(workspacePaths.beneficiary);
   }
+  if (profile?.completedAt && profile.data.profileType === "fne_agent" && profile.data.fneAgencyRole === "head") {
+    redirect("/espace/chef-agence");
+  }
   if (
     !profile?.completedAt ||
     profile.data.profileType !== "fne_agent" ||

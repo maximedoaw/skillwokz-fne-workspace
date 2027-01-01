@@ -61,6 +61,7 @@ type OnboardingStep = 1 | 2 | 3;
 
 const profileOptions: {
   value: ProfileType;
+  agencyRole?: "advisor" | "head";
   label: string;
   description: string;
   Icon: typeof UserRound;
@@ -87,10 +88,18 @@ const profileOptions: {
   },
   {
     value: "fne_agent",
+    agencyRole: "advisor",
     label: "Agent ou conseiller FNE",
     description:
       "Déclarer mon agence, ma fonction et mes domaines d’intervention.",
     Icon: ClipboardCheck,
+  },
+  {
+    value: "fne_agent",
+    agencyRole: "head",
+    label: "Chef d’agence FNE",
+    description: "Suivre les dossiers de mon agence et examiner les demandes de transfert.",
+    Icon: Building2,
   },
 ];
 
@@ -421,7 +430,7 @@ export function OnboardingWizard({
       return;
     }
     if (draft.profileType === "fne_agent") {
-      router.replace(workspacePaths.fneAgent);
+      router.replace(draft.fneAgencyRole === "head" ? "/espace/chef-agence" : workspacePaths.fneAgent);
       return;
     }
     if (draft.profileType === "entrepreneur") {
@@ -453,6 +462,7 @@ export function OnboardingWizard({
       organizationName: undefined,
       position: undefined,
       fneAdvisorType: undefined,
+      fneAgencyRole: "advisor",
       fneAdvisorSpecialties: [],
       fneRequestedSpecialty: undefined,
       sector: undefined,
@@ -473,7 +483,17 @@ export function OnboardingWizard({
       ? draft.customTargetRole
       : draft.targetRole;
   const isBeneficiary = profileType === "beneficiary";
-  const roleJourneys = profileType ? actorJourneys[profileType] : [];
+  const isAgencyHead = profileType === "fne_agent" && draft.fneAgencyRole === "head";
+  const selectedProfileLabel = isAgencyHead
+    ? "Chef d’agence FNE"
+    : profileType ? profileLabels[profileType] : "";
+  const roleJourneys = isAgencyHead
+    ? [
+        "Consulter les dossiers de ton agence dans l’espace chef d’agence.",
+        "Examiner les demandes de transfert et leurs justificatifs.",
+        "Valider ou refuser les demandes de transfert.",
+      ]
+    : profileType ? actorJourneys[profileType] : [];
   const fneCities = draft.region
     ? Array.from(
         new Set(
@@ -493,6 +513,8 @@ export function OnboardingWizard({
       ? "Je confirme que les informations fournies sur mon projet sont exactes et j’accepte leur utilisation pour me proposer un accompagnement adapté."
       : profileType === "recruiter"
         ? "Je confirme être autorisé(e) à renseigner les informations de cette entreprise et j’accepte leur utilisation pour le suivi des recrutements."
+        : isAgencyHead
+          ? "Je confirme l’exactitude des informations professionnelles déclarées et comprends que ce rôle est utilisé dans la simulation de développement."
         : "Je confirme l’exactitude des informations professionnelles déclarées. Je comprends que ce profil ne vérifie pas mon identité d’agent et ne donne aucun accès aux dossiers ou outils internes.";
   const completionMessage = isBeneficiary
     ? "Ton profil est prêt à démarrer le dossier FNE. Suzanne pourra te guider dans les démarches et le diagnostic, si tu choisis d’utiliser son aide."
@@ -500,6 +522,8 @@ export function OnboardingWizard({
       ? "Ton projet est enregistré. Un conseiller pourra t’orienter vers les dispositifs correspondant à ta situation et à ton activité."
       : profileType === "recruiter"
         ? "Le profil de ton entreprise est enregistré pour préparer le suivi de ses recrutements."
+        : isAgencyHead
+          ? "Ton profil de chef d’agence est enregistré. Tu peux ouvrir ton espace de simulation."
         : "Ton profil professionnel est enregistré. Pour accéder à des outils ou dossiers internes, rapproche-toi des responsables habilités du FNE. Cette inscription ne donne aucun accès privilégié.";
 
   return (
@@ -580,26 +604,32 @@ export function OnboardingWizard({
                   </p>
 
                   <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                    {profileOptions.map(({ value, label, description, Icon }) => (
+                    {profileOptions.map(({ value, agencyRole, label, description, Icon }) => {
+                      const selected = profileType === value &&
+                        (value !== "fne_agent" || (draft.fneAgencyRole ?? "advisor") === agencyRole);
+                      return (
                       <button
-                        key={value}
+                        key={agencyRole ? `${value}-${agencyRole}` : value}
                         type="button"
-                        aria-pressed={profileType === value}
-                        onClick={() => updateProfileType(value)}
+                        aria-pressed={selected}
+                        onClick={() => {
+                          updateProfileType(value);
+                          if (agencyRole) updateDraft("fneAgencyRole", agencyRole);
+                        }}
                         className={`flex min-h-28 w-full items-start gap-3 rounded-lg border-2 p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16854d] ${
-                          profileType === value
+                          selected
                           ? "border-[#20ae5a] bg-[#e7f8ed]"
                             : "border-[#d3d8df] bg-white hover:border-[#42dc82]"
                         }`}
                       >
                         <span
                           className={`grid size-10 shrink-0 place-items-center rounded-full ${
-                            profileType === value
+                            selected
                               ? "bg-[#20ae5a] text-white"
                               : "bg-[#f0f2ef] text-[#42604d]"
                           }`}
                         >
-                          {profileType === value ? (
+                          {selected ? (
                             <Check size={20} aria-hidden="true" />
                           ) : (
                             <Icon size={20} aria-hidden="true" />
@@ -612,7 +642,7 @@ export function OnboardingWizard({
                           </span>
                         </span>
                       </button>
-                    ))}
+                    );})}
                   </div>
 
                   <div className="mt-6 flex justify-end">
@@ -632,7 +662,7 @@ export function OnboardingWizard({
               {step === 2 && profileType && (
                 <section aria-labelledby="profile-title">
                   <p className="text-sm font-medium text-[#16854d]">
-                    {profileLabels[profileType].toLocaleUpperCase("fr")}
+                    {selectedProfileLabel.toLocaleUpperCase("fr")}
                   </p>
                   <h1
                     id="profile-title"
@@ -649,7 +679,7 @@ export function OnboardingWizard({
                     <span className="text-sm text-[#555b56]">
                       Profil choisi :{" "}
                       <strong className="text-[#111111]">
-                        {profileLabels[profileType]}
+                        {selectedProfileLabel}
                       </strong>
                     </span>
                     <Button
@@ -982,6 +1012,22 @@ export function OnboardingWizard({
                               </p>
                             </div>
                             <div className="space-y-2">
+                              <Label htmlFor="fneAgencyRole">Rôle dans l’agence</Label>
+                              <select id="fneAgencyRole" className="h-12 w-full rounded-md border bg-white px-3"
+                                value={draft.fneAgencyRole ?? "advisor"} onChange={(event) => {
+                                  const role = event.currentTarget.value as "advisor" | "head";
+                                  updateDraft("fneAgencyRole", role);
+                                  if (role === "head") {
+                                    updateDraft("fneAdvisorType", undefined);
+                                    updateDraft("fneAdvisorSpecialties", []);
+                                  }
+                                }}>
+                                <option value="advisor">Agent ou conseiller FNE</option>
+                                <option value="head">Chef d’agence FNE</option>
+                              </select>
+                            </div>
+                            {draft.fneAgencyRole !== "head" && <>
+                            <div className="space-y-2">
                               <Label htmlFor="fneAdvisorType">
                                 Type de fonction au FNE
                               </Label>
@@ -1059,6 +1105,7 @@ export function OnboardingWizard({
                                 </select>
                               </div>
                             )}
+                            </>}
                           </>
                         )}
                       </>
@@ -1195,7 +1242,7 @@ export function OnboardingWizard({
                   </h1>
                   <p className="mt-2 max-w-xl text-base leading-7 text-[#666965]">
                     Voici les prochaines étapes prévues pour{" "}
-                    {profileLabels[profileType].toLocaleLowerCase("fr")}.
+                    {selectedProfileLabel.toLocaleLowerCase("fr")}.
                   </p>
 
                   <div className="mt-6 rounded-xl border border-[#d3d8df] bg-white p-5 sm:p-6">
@@ -1326,7 +1373,7 @@ export function OnboardingWizard({
                         </div>
                       </fieldset>
                     </>
-                  ) : (
+                  ) : !isAgencyHead && (
                     <fieldset className="mt-6">
                       <legend className="mb-3 text-lg font-medium">
                         Les sujets que tu souhaites suivre
@@ -1374,11 +1421,10 @@ export function OnboardingWizard({
                     </div>
                   ) : profileType === "fne_agent" ? (
                     <div className="mt-6 rounded-lg border border-[#f1d59a] bg-[#fff8e8] p-4 text-sm leading-6 text-[#5b4822]">
-                      <strong>Profil déclaratif uniquement.</strong> Le choix
-                      « Agent FNE » ne vérifie pas ton identité et n’ouvre aucun
-                      accès aux dossiers de bénéficiaires ni aux outils internes.
-                      Ces accès nécessitent une autorisation distincte des
-                      responsables habilités.
+                      <strong>Profil déclaratif.</strong>{" "}
+                      {isAgencyHead
+                        ? "En développement, ce rôle ouvre l’espace de simulation du chef d’agence. L’inscription ne vérifie pas ton identité professionnelle."
+                        : "Le choix « Agent FNE » ne vérifie pas ton identité professionnelle. Les accès de production nécessitent une autorisation distincte."}
                     </div>
                   ) : null}
 
@@ -1400,14 +1446,14 @@ export function OnboardingWizard({
                     <div className="mt-5 rounded-lg border border-[#d9ddd8] bg-white p-4">
                       <p className="text-sm font-semibold">Ton récapitulatif</p>
                       <p className="mt-2 text-sm text-[#5b625e]">
-                        {profileLabels[profileType]} · {draft.city || "Ville à préciser"}
+                        {selectedProfileLabel} · {draft.city || "Ville à préciser"}
                         {draft.organizationName
                           ? ` · ${draft.organizationName}`
                           : ""}
                         {draft.position && profileType !== "fne_agent"
                           ? ` · ${draft.position}`
                           : ""}
-                        {profileType === "fne_agent" &&
+                        {profileType === "fne_agent" && !isAgencyHead &&
                         draft.fneAdvisorType
                           ? ` · ${draft.fneAdvisorType}`
                           : ""}
@@ -1484,7 +1530,7 @@ export function OnboardingWizard({
               </p>
 
               <div className="mt-8 rounded-xl border border-[#d9ddd8] bg-white p-5 text-left">
-                <h2 className="font-semibold">{profileLabels[profileType]}</h2>
+                <h2 className="font-semibold">{selectedProfileLabel}</h2>
                 <p className="mt-1 text-[#5b625e]">
                   {isBeneficiary
                     ? selectedTargetRole || "Poste à préciser"

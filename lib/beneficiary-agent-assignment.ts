@@ -232,6 +232,7 @@ export async function promoteQueuedAssignments(region: string, city: string) {
         LEFT JOIN ${beneficiaryAgentAssignment} AS assignments ON assignments.agent_user_id = profiles.user_id
         WHERE profiles.completed_at IS NOT NULL
           AND profiles.data->>'profileType' = 'fne_agent'
+          AND coalesce(profiles.data->>'fneAgencyRole', 'advisor') <> 'head'
           AND profiles.data->>'region' = ${region} AND profiles.data->>'city' = ${city}
         GROUP BY profiles.user_id, profiles.data
       ),
@@ -630,6 +631,36 @@ export async function getAgentAssignmentOverview(
         getProfile(assignment.candidateUserId),
       ),
       decidedAt: assignment.decidedAt ?? assignment.updatedAt,
+    })),
+  };
+}
+
+export async function getAgentQueuePage(agentUserId: string, requestedPage: number) {
+  if (!isFneAssignmentSimulationEnabled()) return null;
+  const [agent] = await db.select({ data: onboardingProfile.data, completedAt: onboardingProfile.completedAt })
+    .from(onboardingProfile).where(eq(onboardingProfile.userId, agentUserId)).limit(1);
+  if (!agent?.completedAt || agent.data.profileType !== "fne_agent" || !agent.data.region || !agent.data.city) return null;
+  const { region, city } = agent.data;
+  const pageSize = 10;
+  const filter = and(eq(beneficiaryAgentAssignment.region, region), eq(beneficiaryAgentAssignment.city, city),
+    eq(beneficiaryAgentAssignment.status, "queued"));
+  const [totalRow] = await db.select({ total: count() }).from(beneficiaryAgentAssignment).where(filter);
+  const total = totalRow?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.max(1, Math.min(requestedPage, pageCount));
+  const rows = await db.select({
+    id: beneficiaryAgentAssignment.id, queuedAt: beneficiaryAgentAssignment.queuedAt,
+    profile: onboardingProfile.data,
+  }).from(beneficiaryAgentAssignment)
+    .innerJoin(onboardingProfile, eq(beneficiaryAgentAssignment.candidateUserId, onboardingProfile.userId))
+    .where(filter)
+    .orderBy(asc(beneficiaryAgentAssignment.queuedAt), asc(beneficiaryAgentAssignment.createdAt), asc(beneficiaryAgentAssignment.id))
+    .limit(pageSize).offset((page - 1) * pageSize);
+  return {
+    page, pageCount, total, city, region,
+    items: rows.map((row) => ({
+      id: row.id, queuedAt: row.queuedAt.toISOString(),
+      candidateName: getCandidateName(row.profile), targetRole: getCandidateTargetRole(row.profile),
     })),
   };
 }

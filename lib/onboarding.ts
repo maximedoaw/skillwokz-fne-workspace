@@ -280,6 +280,7 @@ export const onboardingDraftSchema = z
     organizationName: optionalText(160),
     position: optionalText(120),
     fneAdvisorType: z.enum(fneAdvisorTypes).optional(),
+    fneAgencyRole: z.enum(["advisor", "head"]).optional(),
     fneRequestedSpecialty: z.enum(["orientation", "cadres", "competences"]).optional(),
     fneAdvisorSpecialties: z.array(z.enum(fneAdvisorSpecialties)).max(6).optional(),
     sector: optionalText(120),
@@ -413,7 +414,7 @@ function requireProfileBasics(
   } else {
     requireText(draft.organizationName, "organizationName", "L’agence FNE", ctx);
     requireFneGeography(draft, ctx);
-    requireText(draft.fneAdvisorType, "fneAdvisorType", "Le type de fonction au FNE", ctx);
+    if (draft.fneAgencyRole !== "head") requireText(draft.fneAdvisorType, "fneAdvisorType", "Le type de fonction au FNE", ctx);
     if (
       draft.region &&
       draft.city &&
@@ -483,7 +484,7 @@ export const onboardingCompletionSchema = onboardingDraftSchema.superRefine(
           message: "Choisis la langue préférée pour ton accompagnement.",
         });
       }
-    } else if (draft.profileType && !draft.focusAreas?.length) {
+    } else if (draft.profileType && draft.fneAgencyRole !== "head" && !draft.focusAreas?.length) {
       ctx.addIssue({
         code: "custom",
         path: ["focusAreas"],

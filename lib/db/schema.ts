@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -266,6 +267,25 @@ export const beneficiaryAgentAssignment = pgTable(
     ),
   ],
 );
+
+export const beneficiaryAgentTransferRequest = pgTable("beneficiary_agent_transfer_request", {
+  id: text("id").primaryKey(),
+  assignmentId: text("assignment_id").notNull().references(() => beneficiaryAgentAssignment.id, { onDelete: "cascade" }),
+  requesterId: text("requester_id").notNull().references(() => user.id),
+  targetId: text("target_id").notNull().references(() => user.id),
+  agencyName: text("agency_name").notNull(),
+  justification: text("justification").notNull(),
+  attachmentName: text("attachment_name"),
+  attachmentBase64: text("attachment_base64"),
+  status: text("status").$type<"pending" | "approved" | "rejected">().notNull().default("pending"),
+  reviewerId: text("reviewer_id").references(() => user.id),
+  reviewNote: text("review_note"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
+}, (table) => [
+  index("beneficiary_transfer_agency_status_index").on(table.agencyName, table.status, table.createdAt),
+  uniqueIndex("beneficiary_transfer_pending_unique").on(table.assignmentId).where(sql`status = 'pending'`),
+]);
 
 export const beneficiaryAgentAssignmentReviewEvent = pgTable(
   "beneficiary_agent_assignment_review_event",
