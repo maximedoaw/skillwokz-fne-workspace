@@ -37,8 +37,8 @@ const navigationItems = [
     Icon: House,
   },
   {
-    label: "À valider",
-    href: `${workspacePaths.fneAgent}/validation`,
+    label: "Transfert",
+    href: `${workspacePaths.fneAgent}/transfert`,
     Icon: ListChecks,
   },
   {

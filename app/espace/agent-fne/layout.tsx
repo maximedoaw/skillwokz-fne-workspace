@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { TransferNotificationListener } from "@/components/espace/transfer-notification-listener";
 
 import {
   FneAgentDesktopHeader,
@@ -63,6 +64,7 @@ export default async function FneAgentLayout({
 
   return (
     <div className="min-h-screen bg-[#f5f4f1] text-[#111111] lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+      <TransferNotificationListener role="agent" />
       <FneAgentDesktopNavigation
         userName={fullName}
         agency={agency}

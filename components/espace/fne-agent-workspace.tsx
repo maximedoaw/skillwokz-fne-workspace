@@ -16,6 +16,7 @@ import { FneAgentOpportunityCatalog } from "@/components/espace/fne-agent-opport
 import { FneAgentQueue } from "@/components/espace/fne-agent-queue";
 import type { FneAgentAssignedCase } from "@/components/espace/fne-agent-assigned-cases";
 import { FneAgentDashboardCaseSearch } from "@/components/espace/fne-agent-dashboard-case-search";
+import { FneDashboardTransfers } from "@/components/espace/fne-dashboard-transfers";
 import { FneAgentTalentPool } from "@/components/espace/fne-agent-talent-pool";
 import {
   FNE_ACTIVE_CASE_LIMIT,
@@ -210,6 +211,7 @@ function DashboardContent({
         cases={cases}
         enabled={simulationEnabled}
       />
+      <FneDashboardTransfers cases={cases} enabled={simulationEnabled} />
 
       <section
         aria-label="Dossiers récemment validés et dossiers en retard"

@@ -9,6 +9,18 @@ import { FNE_ACTIVE_CASE_LIMIT } from "@/lib/fne-agent-assignment-constants";
 
 type Context = { params: Promise<{ requestId: string }> };
 export async function POST(request: Request, { params }: Context) {
+  try {
+    return await decideTransfer(request, { params });
+  } catch (error) {
+    console.error("Impossible de traiter la demande de transfert.", error);
+    return Response.json(
+      { error: "La décision n’a pas pu être confirmée. Actualise la liste avant de réessayer." },
+      { status: 500 },
+    );
+  }
+}
+
+async function decideTransfer(request: Request, { params }: Context) {
   const session = await auth.api.getSession({ headers: await headers() });
   const head = session && await getFneAgencyActor(session.user.id);
   if (!head?.isHead) return Response.json({ error: "Chef d’agence requis." }, { status: 403 });
